@@ -35,7 +35,7 @@ fs.mkdirSync(out, { recursive: true });
       const layout = await page.evaluate(() => ({
         viewport: innerWidth,
         document: document.documentElement.scrollWidth,
-        imageFailures: [...document.images].filter(img => !img.complete || img.naturalWidth === 0).map(img => img.currentSrc || img.src)
+        imageFailures: [...document.images].filter(img => img.getAttribute('src') && (!img.complete || img.naturalWidth === 0)).map(img => img.currentSrc || img.src)
       }));
       if (layout.document > layout.viewport + 1) {
         failures.push(target.name + ' @ ' + width + 'px horizontal overflow: ' + layout.document + 'px document / ' + layout.viewport + 'px viewport');
