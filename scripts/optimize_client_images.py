@@ -131,7 +131,7 @@ def main():
             old_path = match.group(0)
             key = metadata_key(page.relative_to(ROOT), old_path)
             return BASE + ASSETS[key][0] if key else old_path
-        updated = re.sub(r"images/(?:hero|services|gallery|projects|maintenance)/[A-Za-z0-9_./@-]+\.(?:webp|png|avif|jpe?g)", update_metadata, updated, flags=re.I)
+        updated = re.sub(r"images/(?:client-library/)?(?:hero|services|gallery|projects|maintenance)/[A-Za-z0-9_./@-]+\.(?:webp|png|avif|jpe?g)", update_metadata, updated, flags=re.I)
         if updated != original:
             page.write_text(updated, encoding="utf-8")
             changed_pages += 1
