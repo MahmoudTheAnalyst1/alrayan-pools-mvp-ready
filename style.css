@@ -311,3 +311,67 @@ html{scroll-padding-top:92px}
 @media(prefers-reduced-motion:reduce){
   .luxury-site *, .luxury-site *:before, .luxury-site *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Premium Arabic typography and imagery system — Phase 2 content upgrade */
+:root{--font-arabic:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif}
+html{font-family:var(--font-arabic)}
+body{font-family:var(--font-arabic);font-weight:400;letter-spacing:0}
+h1,h2,h3,h4,.brand,.btn,.lux-btn,.header-cta{font-family:var(--font-arabic)}
+h1,h2,h3{letter-spacing:-.025em}
+p,li,summary{font-family:var(--font-arabic);line-height:1.9}
+.lux-service-card{position:relative;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.lux-service-image{display:block;width:100%;height:178px;object-fit:cover;border-radius:14px;margin:8px 0 18px;transition:transform .5s ease,filter .5s ease}
+.lux-service-card:hover .lux-service-image{transform:scale(1.025);filter:saturate(1.08)}
+.lux-service-card h3{margin-top:0}
+.lux-service-card>a{margin-top:auto}
+.lux-why-section,.lux-process-section,.lux-reviews-section{padding:92px 0;background:#f5f9fa}
+.lux-process-section{background:#082f47;color:#fff}
+.lux-process-section .lux-section-heading p{color:#c8dce4}
+.lux-why-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.lux-why-grid article,.lux-process-grid article{min-width:0;padding:26px 24px;border:1px solid rgba(7,55,78,.1);background:#fff;border-radius:16px;box-shadow:0 14px 36px rgba(4,37,57,.055)}
+.lux-why-grid article>span,.lux-process-grid article>b{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:#e4f5f5;color:#087f8e;font-size:13px;font-weight:700}
+.lux-why-grid h3,.lux-process-grid h3{font-size:20px;margin:18px 0 10px;color:#082f47}
+.lux-why-grid p,.lux-process-grid p{color:#5b707c;margin:0;font-size:15px}
+.lux-process-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.lux-process-grid article{background:#0d3c55;border:1px solid rgba(255,255,255,.12);box-shadow:none}
+.lux-process-grid article>b{background:rgba(49,207,204,.12);color:#55d7d2}
+.lux-process-grid h3{color:#fff;font-size:18px}
+.lux-process-grid p{color:#d0e0e6}
+.lux-reviews-section{background:#fff;padding:86px 0}
+.lux-reviews-inner{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.lux-reviews-inner h2{font-size:clamp(28px,3vw,40px);color:#082f47;line-height:1.35}
+.lux-reviews-inner>div:first-child>p{max-width:620px;color:#617682}
+.lux-review-placeholder{padding:34px;border:1px solid #dce8eb;border-radius:18px;background:linear-gradient(145deg,#f5f9fa,#fff)}
+.lux-review-placeholder>span{color:#078a9b;font-size:12px;font-weight:700;letter-spacing:.12em}
+.lux-review-placeholder h3{font-size:22px;color:#082f47}
+.lux-review-placeholder p{margin:0;color:#617682}
+.lux-gallery-item img,.lux-project-card img{display:block;width:100%;height:100%;object-fit:cover}
+.lux-gallery-item{overflow:hidden}
+.lux-gallery-item img{transition:transform .55s ease}
+.lux-gallery-item:hover img{transform:scale(1.035)}
+.lux-gallery-item figcaption b,.lux-project-content h3{font-family:var(--font-arabic)}
+.lux-image-disclaimer,.lux-project-note{font-size:13px;line-height:1.8;color:#94a9b3;margin-top:16px}
+.lux-project-note{color:#647985}
+@media(max-width:980px){
+ .lux-why-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lux-process-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:720px){
+ .lux-why-section,.lux-process-section,.lux-reviews-section{padding:62px 0}
+ .lux-reviews-inner{grid-template-columns:1fr;gap:22px}
+ .lux-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lux-gallery-large{grid-column:span 2}
+ .lux-service-image{height:154px}
+}
+@media(max-width:520px){
+ .lux-why-grid,.lux-process-grid{grid-template-columns:1fr}
+ .lux-why-grid article,.lux-process-grid article{padding:21px}
+ .lux-gallery-grid{grid-template-columns:1fr}
+ .lux-gallery-large{grid-column:auto}
+ .lux-service-image{height:185px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
