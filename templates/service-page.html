@@ -3,6 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+  (function () {
+    var projectBase = "/alrayan-pools-mvp-ready/";
+    var onGitHubProjectPages = window.location.hostname === "mahmoudtheanalyst1.github.io" &&
+      window.location.pathname.indexOf(projectBase) === 0;
+    var base = document.createElement("base");
+    base.href = onGitHubProjectPages ? projectBase : "/";
+    document.head.appendChild(base);
+  })();
+</script>
 <title>{{TITLE}}</title>
 <meta name="description" content="{{DESCRIPTION}}">
 <meta name="robots" content="noindex,follow">
@@ -17,31 +27,31 @@
 <meta name="twitter:title" content="{{TITLE}}">
 <meta name="twitter:description" content="{{DESCRIPTION}}">
 <meta name="twitter:image" content="https://DOMAIN_PLACEHOLDER/assets/og-cover.svg">
-<link rel="stylesheet" href="/style.css">
-<script defer src="/assets/site-config.js"></script>
-<script defer src="/script.js"></script>
+<link rel="stylesheet" href="style.css">
+<script defer src="assets/site-config.js"></script>
+<script defer src="script.js"></script>
 <script type="application/ld+json">{{STRUCTURED_DATA}}</script>
 </head>
 <body>
 <header class="header"><div class="container header-inner">
-<a class="brand" href="/"><span class="brand-icon">ر</span><span><b>الريان</b><small>إنشاء وصيانة حمامات السباحة</small></span></a>
+<a class="brand" href="./"><span class="brand-icon">ر</span><span><b>الريان</b><small>إنشاء وصيانة حمامات السباحة</small></span></a>
 <button class="nav-toggle" aria-label="فتح القائمة" aria-expanded="false">☰</button>
-<nav class="nav"><a href="/#services">الخدمات</a><a href="/#emirates">الإمارات</a><a href="/#contact">تواصل</a></nav>
+<nav class="nav"><a href="./#services">الخدمات</a><a href="./#emirates">الإمارات</a><a href="./#contact">اطلب تقييماً فنياً</a></nav>
 </div></header>
 <main>
 <section class="page-hero"><div class="container">
-<nav class="breadcrumbs"><a href="/">الرئيسية</a><span>←</span><a href="/{{EMIRATE_SLUG}}/">{{EMIRATE_NAME}}</a><span>←</span><span>{{SERVICE_NAME}}</span></nav>
+<nav class="breadcrumbs"><a href="/">الرئيسية</a><span>←</span><a href="{{EMIRATE_SLUG}}/">{{EMIRATE_NAME}}</a><span>←</span><span>{{SERVICE_NAME}}</span></nav>
 <p class="eyebrow">{{EMIRATE_NAME}} | خدمات المسابح</p>
 <h1>{{SERVICE_NAME}} في {{EMIRATE_NAME}}</h1>
 <p>{{INTRO}}</p>
-<a class="btn btn-primary" href="/#contact" data-cta="generated_service_quote">اطلب تقييم الطلب</a>
+<a class="btn btn-primary" href="./#contact" data-cta="generated_service_quote">اطلب استشارة فنية وعرض سعر مخصص</a>
 </div></section>
 <section class="section container"><div class="city-intro-grid">
 <article><h2>تفاصيل الخدمة في {{EMIRATE_NAME}}</h2><p>{{DETAILS}}</p><p>{{LOCAL_NOTE}}</p></article>
-<aside class="coverage-note"><h2>تأكيد نطاق الخدمة</h2><p>يجب تأكيد توفر الخدمة في المنطقة والموعد قبل ترتيب الزيارة أو اعتماد نطاق العمل.</p><a class="btn btn-primary full" href="/#contact">تواصل معنا</a></aside>
+<aside class="coverage-note"><h2>تأكيد نطاق الخدمة</h2><p>نراجع الإمارة والمنطقة ونوع العقار وإمكانية الوصول، ثم نؤكد توفر الخدمة والموعد قبل ترتيب الزيارة أو اعتماد نطاق العمل.</p><a class="btn btn-primary full" href="/#contact">تحقق من إمكانية الخدمة</a></aside>
 </div></section>
 <section class="section section-soft"><div class="container"><div class="section-head"><h2>أسئلة شائعة</h2></div><div class="faq-list">{{FAQ_HTML}}</div></div></section>
-<section class="section contact-section"><div class="container"><h2>اطلب الخدمة في {{EMIRATE_NAME}}</h2><p>أرسل اسم المنطقة ونوع العقار وتفاصيل المسبح لتأكيد التغطية والموعد.</p><a class="btn btn-primary" href="/#contact" data-service="{{SERVICE_NAME}}" data-service-inquiry>إرسال استفسار</a></div></section>
+<section class="section contact-section"><div class="container"><h2>اطلب الخدمة في {{EMIRATE_NAME}}</h2><p>أرسل اسم المنطقة ونوع العقار وأبعاد المسبح التقريبية وصور الحوض والمعدات إن توفرت، لنراجع احتياجك ونحدد الخطوة التالية.</p><a class="btn btn-primary" href="/#contact" data-service="{{SERVICE_NAME}}" data-service-inquiry>أرسل تفاصيل الخدمة واطلب التقييم</a></div></section>
 </main>
-<footer class="footer"><div class="container"><a href="/">الريان — الصفحة الرئيسية</a><p>يتم تأكيد نطاق الخدمة الفعلي قبل التنفيذ.</p></div></footer>
+<footer class="footer"><div class="container"><a href="/">الريان — الصفحة الرئيسية</a><p>يُعتمد نطاق الخدمة والمواد والموعد بعد مراجعة حالة المسبح وتفاصيل الموقع.</p></div></footer>
 </body></html>
