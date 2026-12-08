@@ -1,7 +1,7 @@
 {
   "status": "MVP image assets generated",
   "total_assets": 15,
-  "note": "15 image library entries total: 14 existing assets plus the user-provided, optimized homepage hero. The hero is an AVIF payload (1000×667, 38,897 decoded bytes) split into 10 Base64 text parts under images/hero/optimized-parts/ and assembled by script.js at runtime. The previous WebP hero remains the fallback.",
+  "note": "14 existing illustrative image assets plus the user-provided luxury homepage banner, now stored as one optimized AVIF file for direct browser loading. The previous segmented text payload is no longer required. Existing WebP hero remains as a fallback for browsers without AVIF support.",
   "assets": [
     {
       "file": "images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp",
@@ -116,27 +116,15 @@
       "format": "WebP"
     },
     {
-      "file": "images/hero/optimized-parts/",
-      "parts": [
-        "hero-01.txt",
-        "hero-02.txt",
-        "hero-03.txt",
-        "hero-04.txt",
-        "hero-05a.txt",
-        "hero-05b.txt",
-        "hero-06a.txt",
-        "hero-06b.txt",
-        "hero-07a.txt",
-        "hero-07b.txt"
-      ],
-      "alt": "فيلا فاخرة ومسبح مضاء مع هوية Al Rayan Pools وخدمات المسابح في الإمارات",
+      "file": "images/hero/alrayan-luxury-uae-pools-hero.avif",
+      "alt": "بانر الريان للمسابح: فيلا فاخرة ومسبح مضاء وأفق دبي مع هوية خدمات المسابح في الإمارات",
       "title": "Al Rayan Pools — Luxury Pools & Pool Services in UAE",
-      "caption": "صورة البانر التي وفرها المستخدم، مجهزة بصيغة AVIF بمقاس 1000×667 وبحجم 38,897 بايت قبل ترميز Base64. تجمعها الصفحة الرئيسية من عشرة أجزاء صغيرة وقت التحميل. الصورة مادة تعريفية وليست توثيقاً لمشروع منفذ.",
+      "caption": "الصورة الرئيسية التي وفرها المستخدم، تم ضغطها إلى صيغة AVIF بمقاس 1000×667 وحجم 38,897 بايت. مادة تعريفية وليست توثيقاً لمشروع منفذ.",
       "type": "User-provided optimized hero banner",
-      "format": "AVIF (10 Base64 text segments)",
+      "format": "AVIF",
       "width": 1000,
       "height": 667,
-      "decodedBytes": 38897
+      "file_size_bytes": 38897
     }
   ]
 }
