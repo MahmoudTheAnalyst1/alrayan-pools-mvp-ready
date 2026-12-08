@@ -64,7 +64,7 @@
 ## Luxury homepage visual refresh
 - Reworked the root homepage with a full-width hero banner and a midnight-blue, aqua, ivory, and restrained-gold palette.
 - Added service cards, an illustrative gallery, clearly labelled project concepts, transparent statistics placeholders, UAE navigation, FAQ, and prominent contact CTAs.
-- The user-provided hero banner is stored at `images/hero/alrayan-luxury-uae-pools-hero.webp` as an optimized 1200×800 WebP image.
+- The user-provided hero image is encoded as a 1000×667 AVIF payload (38,897 decoded bytes) split across ten small text segments in `images/hero/optimized-parts/`. `script.js` fetches and assembles the segments at runtime; the existing WebP hero is retained as a visual fallback.
 - Existing service and emirate URLs were kept; new homepage navigation uses project-relative paths.
 - Gallery and project-card images are illustrative. No actual project/customer count or years of experience were invented.
 - Contact data remains configured through `assets/site-config.js` placeholders.
