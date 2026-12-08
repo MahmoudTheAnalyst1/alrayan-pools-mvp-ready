@@ -59,3 +59,13 @@
 - The seven emirate hub documents were confirmed present in this branch. They remain `noindex,follow` until the business verifies operational coverage and local proof for each emirate.
 - The Phase 1 `/cities/dubai/` service pages remain preserved; the 84-page matrix remains ungenerated pending unique reviewed local content.
 - This is a GitHub branch delivery, not a deployment. Production IDs, contact details, legal review, provider-side event validation, viewport/device QA, and Lighthouse/field metrics remain deployment tasks.
+
+
+## Luxury homepage visual refresh
+- Reworked the root homepage with a full-width hero banner and a midnight-blue, aqua, ivory, and restrained-gold palette.
+- Added service cards, an illustrative gallery, clearly labelled project concepts, transparent statistics placeholders, UAE navigation, FAQ, and prominent contact CTAs.
+- The user-provided hero banner is stored at `images/hero/alrayan-luxury-uae-pools-hero.webp` as an optimized 1200×800 WebP image.
+- Existing service and emirate URLs were kept; new homepage navigation uses project-relative paths.
+- Gallery and project-card images are illustrative. No actual project/customer count or years of experience were invented.
+- Contact data remains configured through `assets/site-config.js` placeholders.
+- Mobile layouts include 720px, 520px, and 360px breakpoints, with reduced-motion support and 44px minimum touch targets.
