@@ -23,6 +23,16 @@
       },
       "parentOrganization": {
         "@id": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/#organization"
+      },
+      "telephone": "+971568020563",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+971568020563",
+        "contactType": "customer service",
+        "availableLanguage": [
+          "Arabic",
+          "English"
+        ]
       }
     },
     {
