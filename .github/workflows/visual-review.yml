@@ -1,20 +1,16 @@
 name: Capture Al Rayan visual review screenshots
 
 on:
-  workflow_run:
-    workflows:
-      - pages build and deployment
-    types:
-      - completed
+  push:
+    branches:
+      - content/premium-arabic-copy
   workflow_dispatch:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
   screenshots:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Check out responsive test script
@@ -27,15 +23,17 @@ jobs:
           npm install --no-save playwright@1.58.2
           npx playwright install --with-deps chromium
 
-      - name: Wait for deployed pages to become available
+      - name: Wait for this revision to reach GitHub Pages
         run: |
-          for attempt in $(seq 1 24); do
-            if curl -fsS "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/" >/dev/null; then
+          BASE="https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready"
+          for attempt in $(seq 1 36); do
+            if curl -fsS "$BASE/style.css" | grep -q "Luxury resort visual system"; then
+              echo "Luxury visual stylesheet is deployed."
               exit 0
             fi
             sleep 10
           done
-          echo "GitHub Pages site did not become available in time."
+          echo "The updated visual stylesheet did not become available."
           exit 1
 
       - name: Test 360, 390, 768, 1024 and 1440 pixel layouts
