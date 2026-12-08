@@ -1,7 +1,7 @@
 {
   "status": "MVP image assets generated",
-  "total_assets": 15,
-  "note": "14 existing illustrative assets plus one user-provided, optimized hero banner. The library does not contain verified project or staff photos.",
+  "total_assets": 14,
+  "note": "14 existing image assets plus the user-provided hero image, delivered as a compressed AVIF payload split into 10 text segments under images/hero/optimized-parts/ and assembled by script.js at runtime. The existing images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp remains the fallback.",
   "assets": [
     {
       "file": "images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp",
@@ -116,14 +116,27 @@
       "format": "WebP"
     },
     {
-      "file": "images/hero/alrayan-luxury-uae-pools-hero.webp",
-      "alt": "صورة بانر الريان للمسابح: فيلا فاخرة ومسبح مضاء وأفق دبي",
+      "file": "images/hero/optimized-parts/",
+      "parts": [
+        "hero-01.txt",
+        "hero-02.txt",
+        "hero-03.txt",
+        "hero-04.txt",
+        "hero-05a.txt",
+        "hero-05b.txt",
+        "hero-06a.txt",
+        "hero-06b.txt",
+        "hero-07a.txt",
+        "hero-07b.txt"
+      ],
+      "alt": "فيلا فاخرة ومسبح مضاء مع هوية Al Rayan Pools وخدمات المسابح في الإمارات",
       "title": "Al Rayan Pools — Luxury Pools & Pool Services in UAE",
-      "caption": "الصورة الرئيسية التي وفرها المستخدم وتم تجهيز نسخة WebP محسّنة للويب. لا تمثل هذه الصورة وحدها مشروعاً منفذاً للشركة.",
+      "caption": "صورة البانر التي وفرها المستخدم، مجهزة بصيغة AVIF بمقاس 1000×667 وبحجم 38,897 بايت قبل ترميز Base64. تجمعها الصفحة الرئيسية من عشرة أجزاء صغيرة وقت التحميل. الصورة مادة تعريفية وليست توثيقاً لمشروع منفذ.",
       "type": "User-provided optimized hero banner",
-      "format": "WebP",
-      "width": 1200,
-      "height": 800
+      "format": "AVIF (10 Base64 text segments)",
+      "width": 1000,
+      "height": 667,
+      "decodedBytes": 38897
     }
   ]
 }
