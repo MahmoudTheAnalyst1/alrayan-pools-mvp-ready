@@ -186,7 +186,7 @@
     if (city && emirateNames[city] && !serviceLabels[service]) {
       const hero = document.querySelector('.page-hero .container');
       if (hero) {
-        const existingHeroImage = hero.querySelector('img');
+        const existingHeroImage = hero.querySelector('img') || document.querySelector('.service-page-image img');
         if (existingHeroImage) {
           existingHeroImage.src = cityImages[city];
           existingHeroImage.alt = 'مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية';
