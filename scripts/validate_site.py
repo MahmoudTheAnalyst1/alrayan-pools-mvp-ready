@@ -74,7 +74,7 @@ for source in [ROOT / "script.js", ROOT / "style.css"]:
     if not source.exists():
         continue
     content = source.read_text(encoding="utf-8")
-    for ref in re.findall(r'images/[A-Za-z0-9_./-]+\\.(?:webp|png|avif|jpe?g|svg)', content, re.I):
+    for ref in re.findall(r'images/[A-Za-z0-9_./-]+[.](?:webp|png|avif|jpe?g|svg)', content, re.I):
         image_refs.add(ref)
         if not (ROOT / ref).exists():
             errors.append(f"Missing dynamic image: {source.name} -> {ref}")
