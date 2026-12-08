@@ -1,11 +1,11 @@
 User-agent: *
 Allow: /
 
-# Keep noindex pages crawlable so search engines can read their robots meta directives.
+# Private working material and template sources are not public landing pages.
 Disallow: /docs/
 Disallow: /scripts/
 Disallow: /templates/
 Disallow: /data/
 Disallow: /private/
 
-Sitemap: https://DOMAIN_PLACEHOLDER/sitemap.xml
+Sitemap: https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/sitemap.xml
