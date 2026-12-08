@@ -1,15 +1,123 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  Phase 2 sitemap.
-  Only the homepage is indexable by default.
-  UAE hubs and legacy service pages remain noindex until operational coverage,
-  local evidence, contact details, and page content are verified.
-  Replace DOMAIN_PLACEHOLDER with the production hostname before deployment.
--->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://DOMAIN_PLACEHOLDER/</loc>
-    <changefreq>monthly</changefreq>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/dubai/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/abu-dhabi/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/sharjah/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/ajman/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/ras-al-khaimah/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/fujairah/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/umm-al-quwain/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/cities/dubai/pool-construction.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/cities/dubai/pool-design.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/cities/dubai/pool-building.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/cities/dubai/pool-maintenance.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/cities/dubai/pool-cleaning.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/cities/dubai/pool-repair.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/cities/dubai/leak-detection.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/cities/dubai/filter-maintenance.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/cities/dubai/pump-maintenance.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/cities/dubai/water-disinfection.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/cities/dubai/equipment-supply.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/cities/dubai/equipment-installation.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
 </urlset>
