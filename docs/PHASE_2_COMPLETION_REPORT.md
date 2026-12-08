@@ -69,3 +69,10 @@
 - Gallery and project-card images are illustrative. No actual project/customer count or years of experience were invented.
 - Contact data remains configured through `assets/site-config.js` placeholders.
 - Mobile layouts include 720px, 520px, and 360px breakpoints, with reduced-motion support and 44px minimum touch targets.
+
+
+## Hero asset delivery optimization
+- Reconstructed the supplied hero AVIF into one binary asset at `images/hero/alrayan-luxury-uae-pools-hero.avif` (1000×667, 38,897 bytes).
+- Homepage now uses a native `picture/source` AVIF with the existing WebP image as fallback and preloads the AVIF at high priority.
+- Removed the JavaScript process that fetched and concatenated 10 text chunks on page load; this removes 10 network requests and avoids delaying the hero image behind client-side assembly.
+- Added explicit hero dimensions to reserve layout space and retained lazy loading for gallery and portfolio images.
