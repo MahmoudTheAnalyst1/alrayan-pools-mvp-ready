@@ -85,37 +85,6 @@
   };
 
 
-  const loadOptimizedHero = async () => {
-    const hero = document.querySelector('[data-hero-parts]');
-    if (!hero) return;
-
-    const files = [
-      'hero-01.txt', 'hero-02.txt', 'hero-03.txt', 'hero-04.txt',
-      'hero-05a.txt', 'hero-05b.txt', 'hero-06a.txt', 'hero-06b.txt',
-      'hero-07a.txt', 'hero-07b.txt'
-    ];
-
-    try {
-      const pieces = await Promise.all(files.map(async (file) => {
-        const url = new URL('images/hero/optimized-parts/' + file, document.baseURI);
-        const response = await fetch(url.href, { cache: 'force-cache' });
-        if (!response.ok) throw new Error('Hero segment unavailable: ' + file);
-        return (await response.text()).trim();
-      }));
-
-      const encoded = pieces.join('');
-      if (!encoded.startsWith('AAAAIGZ0eXBhdmlm')) {
-        throw new Error('Hero AVIF header is invalid');
-      }
-
-      hero.src = 'data:image/avif;base64,' + encoded;
-      hero.dataset.heroLoaded = 'true';
-    } catch (error) {
-      // Keep the existing optimized WebP fallback visible if an AVIF segment fails.
-      console.warn('Al Rayan hero AVIF assembly failed; using fallback image.', error);
-    }
-  };
-
   const configureContactLinks = () => {
     const phone = (CONFIG.phoneNumber || '').replace(/[^0-9+]/g, '');
     const wa = (CONFIG.whatsappNumber || '').replace(/[^0-9]/g, '');
@@ -133,7 +102,6 @@
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
     configureContactLinks();
-    loadOptimizedHero();
     showConsentBanner();
 
     document.querySelectorAll('.nav-toggle').forEach((toggle) => {

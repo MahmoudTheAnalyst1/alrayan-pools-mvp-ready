@@ -31,7 +31,7 @@
   <meta name="twitter:description" content="تصميم وإنشاء وصيانة وتنظيف وتجديد حمامات السباحة في الإمارات.">
   <meta name="twitter:image" content="https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preload" as="image" href="images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="images/hero/alrayan-luxury-uae-pools-hero.avif" type="image/avif" fetchpriority="high">
   <link rel="stylesheet" href="style.css">
   <script defer src="assets/site-config.js"></script>
   <script defer src="script.js"></script>
@@ -62,9 +62,10 @@
         "inLanguage": "ar-AE",
         "primaryImageOfPage": {
           "@type": "ImageObject",
-          "url": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp",
-          "width": 1200,
-          "height": 800
+          "url": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/images/hero/alrayan-luxury-uae-pools-hero.avif",
+          "width": 1000,
+          "height": 667,
+          "encodingFormat": "image/avif"
         },
         "isPartOf": {"@id": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/#website"}
       },
@@ -103,16 +104,20 @@
 
 <main>
   <section class="lux-hero" aria-label="الريان للمسابح">
-    <img
-      class="lux-hero-image"
-      data-hero-parts="10"
-      src="images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp"
-      alt="مشهد فيلا فاخرة ومسبح مضاء في الإمارات، مع هوية Al Rayan Pools"
-      width="1200"
-      height="800"
-      fetchpriority="high"
-      loading="eager"
-      decoding="async">
+    <picture class="lux-hero-picture">
+      <source
+        srcset="images/hero/alrayan-luxury-uae-pools-hero.avif"
+        type="image/avif">
+      <img
+        class="lux-hero-image"
+        src="images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp"
+        alt="بانر Al Rayan Pools: فيلا فاخرة ومسبح مضاء وأفق دبي، مع هوية خدمات المسابح في الإمارات"
+        width="1000"
+        height="667"
+        fetchpriority="high"
+        loading="eager"
+        decoding="async">
+    </picture>
     <div class="lux-hero-copy">
       <div class="container lux-hero-copy-inner">
         <div class="lux-kicker"><span></span> رفاهية التفاصيل تبدأ من الماء</div>

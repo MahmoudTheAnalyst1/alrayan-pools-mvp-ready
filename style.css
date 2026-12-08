@@ -109,6 +109,7 @@ html{scroll-padding-top:92px}
 .lux-header-cta:hover{background:var(--lux-gold-light);color:var(--lux-midnight);transform:translateY(-2px)}
 .lux-nav-toggle{color:#fff}
 .lux-hero{position:relative;width:100%;overflow:hidden;background:var(--lux-midnight);border-bottom:1px solid var(--lux-gold)}
+.lux-hero-picture{display:block;width:100%}
 .lux-hero-image{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;object-position:center;background:#082b46}
 .lux-hero-copy{position:relative;background:radial-gradient(ellipse at 83% 0%,rgba(38,191,208,.17),transparent 38%),linear-gradient(110deg,#061d32,#0a3655 64%,#062740);color:#fff;border-bottom:1px solid rgba(215,179,106,.35);overflow:hidden}
 .lux-hero-copy:after{content:"";position:absolute;inset:0 auto 0 7%;width:1px;background:linear-gradient(transparent,rgba(215,179,106,.7),transparent);pointer-events:none}
