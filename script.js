@@ -98,14 +98,14 @@
   const configureContactLinks = () => {
     const phone = (CONFIG.phoneNumber || '').replace(/[^0-9+]/g, '');
     const wa = (CONFIG.whatsappNumber || '').replace(/[^0-9]/g, '');
-    if (phone && !phone.includes('PLACEHOLDER') && phone.length >= 7) {
-      document.querySelectorAll('[data-phone-link], a[href^="tel:"], ').forEach((link) => {
+    if (phone && phone.length >= 7) {
+      document.querySelectorAll('[data-phone-link], a[href^="tel:"]').forEach((link) => {
         link.href = 'tel:' + phone;
-        link.textContent = link.textContent.replace(/YOUR_PHONE_NUMBER|PHONE_PLACEHOLDER|\+971568020563/g, '056 802 0563');
+        if (link.textContent.includes('YOUR_') || link.textContent.includes('PLACEHOLDER')) link.textContent = '056 802 0563';
         link.setAttribute('aria-label', 'اتصل بالريان على 056 802 0563');
       });
     }
-    if (wa && !wa.includes('PLACEHOLDER') && wa.length >= 8) {
+    if (wa && wa.length >= 8) {
       document.querySelectorAll('[data-wa-link], a[href*="wa.me"]').forEach((link) => {
         link.href = 'https://wa.me/' + wa;
         if (link.textContent.includes('YOUR_') || link.textContent.includes('PLACEHOLDER')) link.textContent = '056 802 0563';
