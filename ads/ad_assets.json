@@ -1,0 +1,61 @@
+{
+  "Sitelinks": [
+    {
+      "Text": "إنشاء المسابح",
+      "Description1": "خطوات التصميم والتنفيذ",
+      "Description2": "اطلب مراجعة مشروعك",
+      "Final URL": "https://YOUR_DOMAIN/#service-pool-construction"
+    },
+    {
+      "Text": "صيانة المسابح",
+      "Description1": "فحص المضخة والفلتر",
+      "Description2": "حدد احتياج مسبحك",
+      "Final URL": "https://YOUR_DOMAIN/#service-pool-maintenance"
+    },
+    {
+      "Text": "تنظيف المسابح",
+      "Description1": "تنظيف الأسطح والمياه",
+      "Description2": "اطلب تنظيف مسبحك",
+      "Final URL": "https://YOUR_DOMAIN/#service-pool-cleaning"
+    },
+    {
+      "Text": "كشف التسربات",
+      "Description1": "فحص مؤشرات فقد المياه",
+      "Description2": "اطلب فحصاً للتسرب",
+      "Final URL": "https://YOUR_DOMAIN/#service-leak-detection"
+    },
+    {
+      "Text": "المناطق المستهدفة",
+      "Description1": "دبي وأبوظبي والشارقة",
+      "Description2": "راجع نطاق التغطية",
+      "Final URL": "https://YOUR_DOMAIN/#areas"
+    },
+    {
+      "Text": "طلب عرض سعر",
+      "Description1": "أرسل تفاصيل الخدمة والموقع",
+      "Description2": "اطلب معاينة وعرض سعر",
+      "Final URL": "https://YOUR_DOMAIN/#quote"
+    }
+  ],
+  "Callouts": [
+    "طلب معاينة",
+    "نطاق عمل واضح",
+    "خدمات منزلية وتجارية",
+    "فحص قبل استبدال المعدات",
+    "تواصل عبر واتساب",
+    "دبي وأبوظبي والشارقة"
+  ],
+  "Structured Snippets": {
+    "Header": "الخدمات",
+    "Values": [
+      "إنشاء المسابح",
+      "تصميم المسابح",
+      "صيانة المسابح",
+      "تنظيف المسابح",
+      "كشف التسربات",
+      "صيانة المضخات",
+      "صيانة الفلاتر",
+      "تعقيم المياه"
+    ]
+  }
+}

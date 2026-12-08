@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AL RAYAN POOLS - PRODUCTION SITEMAP
+  Replace DOMAIN_PLACEHOLDER with the real site hostname before deployment.
+  Only indexable canonical URLs are included in <urlset>.
+  The following existing HTML pages currently contain noindex and are intentionally
+  excluded from the URL set. Remove noindex from a page only after its content and
+  local business evidence have been reviewed; then add its canonical URL here.
+  NOINDEX - excluded: https://DOMAIN_PLACEHOLDER/cities/dubai/equipment-installation.html
+  NOINDEX - excluded: https://DOMAIN_PLACEHOLDER/cities/dubai/equipment-supply.html
+  NOINDEX - excluded: https://DOMAIN_PLACEHOLDER/cities/dubai/filter-maintenance.html
+  NOINDEX - excluded: https://DOMAIN_PLACEHOLDER/cities/dubai/index.html
+  NOINDEX - excluded: https://DOMAIN_PLACEHOLDER/cities/dubai/leak-detection.html
+  NOINDEX - excluded: https://DOMAIN_PLACEHOLDER/cities/dubai/pool-building.html
+  NOINDEX - excluded: https://DOMAIN_PLACEHOLDER/cities/dubai/pool-cleaning.html
+  NOINDEX - excluded: https://DOMAIN_PLACEHOLDER/cities/dubai/pool-construction.html
+  NOINDEX - excluded: https://DOMAIN_PLACEHOLDER/cities/dubai/pool-design.html
+  NOINDEX - excluded: https://DOMAIN_PLACEHOLDER/cities/dubai/pool-maintenance.html
+  NOINDEX - excluded: https://DOMAIN_PLACEHOLDER/cities/dubai/pool-repair.html
+  NOINDEX - excluded: https://DOMAIN_PLACEHOLDER/cities/dubai/pump-maintenance.html
+  NOINDEX - excluded: https://DOMAIN_PLACEHOLDER/cities/dubai/water-disinfection.html
+  NOINDEX - excluded: https://DOMAIN_PLACEHOLDER/404.html
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://DOMAIN_PLACEHOLDER/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>

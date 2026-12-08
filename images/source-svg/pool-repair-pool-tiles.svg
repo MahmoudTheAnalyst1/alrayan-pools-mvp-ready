@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" role="img" aria-label="رسم توضيحي لإصلاح بلاط وتشطيبات المسبح">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eaf6f7"/><stop offset="1" stop-color="#d5e9eb"/></linearGradient>
+      <linearGradient id="water" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#47d4d0"/><stop offset=".55" stop-color="#159bb3"/><stop offset="1" stop-color="#075477"/></linearGradient>
+      <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b4562"/><stop offset="1" stop-color="#06283f"/></linearGradient>
+      <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9fcfc"/><stop offset=".5" stop-color="#a9c4cb"/><stop offset="1" stop-color="#e6f0f2"/></linearGradient>
+      <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#062b43" flood-opacity=".17"/></filter>
+    </defs>
+    <rect width="1400" height="900" fill="url(#bg)"/>
+    <circle cx="190" cy="140" r="100" fill="#ffffff" opacity=".42"/>
+    <circle cx="1260" cy="120" r="125" fill="#ffffff" opacity=".3"/>
+    <!-- abstract contemporary villa -->
+    <path d="M0 0H650V410H0Z" fill="#f8fbfb"/>
+    <path d="M0 120L280 35L650 115V160H0Z" fill="#d6e4e6"/>
+    <rect x="65" y="168" width="220" height="210" rx="8" fill="#b3cbd0"/>
+    <rect x="82" y="184" width="88" height="178" fill="#193f55"/>
+    <rect x="181" y="184" width="88" height="178" fill="#245c73"/>
+    <path d="M65 168H285" stroke="#ffffff" stroke-width="13"/>
+    <rect x="324" y="190" width="245" height="188" rx="8" fill="#173c53"/>
+    <path d="M343 205H550V362H343Z" fill="#7fadb9"/>
+    <path d="M446 205V362" stroke="#eaf7f7" stroke-width="9"/>
+    <!-- palm silhouettes -->
+    <path d="M590 360Q610 250 600 150" stroke="#7d694f" stroke-width="16" fill="none" stroke-linecap="round"/>
+    <path d="M600 164Q510 105 470 150Q530 148 585 182Q520 80 580 110Q600 140 608 175Q640 85 690 107Q650 135 615 182Q700 135 740 170Q665 168 610 194" fill="#3b8c78"/>
+    <!-- terrace and pool -->
+    <path d="M0 440H1400V900H0Z" fill="#d7c7ad"/>
+    <path d="M90 520L1000 520L1330 790L340 790Z" fill="url(#water)" stroke="#f9ffff" stroke-width="18"/>
+    <path d="M160 575L950 575M245 665L1070 665M425 758L1210 758" stroke="#ffffff" stroke-opacity=".25" stroke-width="6"/>
+    <path d="M115 530L990 530" stroke="#ffffff" stroke-width="14" stroke-linecap="round" opacity=".9"/>
+    <!-- technical focal panel -->
+    <rect x="880" y="105" width="430" height="610" rx="40" fill="#ffffff" filter="url(#shadow)"/>
+    <rect x="915" y="140" width="360" height="540" rx="28" fill="#f4f9fa" stroke="#d5e6e9" stroke-width="3"/>
+    <circle cx="1095" cy="205" r="68" fill="#dff3f2"/>
+    <g><path d="M970 340H1230V570H970Z" fill="#e9f0f1" stroke="#0b4562" stroke-width="10"/><path d="M970 400H1230M970 460H1230M1035 340V570M1100 340V570M1165 340V570" stroke="#80a8b2" stroke-width="7"/><path d="M1145 300A70 70 0 0 1 1240 365L1200 395L1168 365L1195 338A35 35 0 0 0 1150 330Z" fill="#0b4562"/></g>
+    <path d="M930 620H1245" stroke="#cbdfe2" stroke-width="4"/>
+    <circle cx="965" cy="635" r="6" fill="#32c6c7"/><circle cx="995" cy="635" r="6" fill="#32c6c7"/><circle cx="1025" cy="635" r="6" fill="#32c6c7"/>
+    <rect x="70" y="815" width="1260" height="4" rx="2" fill="#0b4562" opacity=".12"/>
+    <text x="1300" y="860" text-anchor="end" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#0b4562" opacity=".7">AL RAYAN POOLS · SERVICE ILLUSTRATION</text>
+    </svg>

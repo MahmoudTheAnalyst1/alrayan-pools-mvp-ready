@@ -1,0 +1,119 @@
+{
+  "status": "MVP image assets generated",
+  "total_assets": 14,
+  "note": "One AI-generated illustrative photograph and 13 custom vector illustrations. No real project or staff photos are included.",
+  "assets": [
+    {
+      "file": "images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp",
+      "alt": "مسبح إنفينيتي فاخر في فيلا عصرية بدبي مع نخيل وأرضيات حجرية",
+      "title": "مسبح فيلا فاخرة في دبي | الريان",
+      "caption": "صورة توضيحية مولدة لمشهد مسبح فاخر، وليست مشروعاً منفذاً للريان.",
+      "type": "AI-generated illustrative photograph",
+      "format": "WebP"
+    },
+    {
+      "file": "images/hero/dubai-pool-services-hero.webp",
+      "alt": "تصور توضيحي لمسبح فيلا في دبي مع أفق المدينة والنخيل",
+      "title": "خدمات المسابح في دبي | الريان",
+      "caption": "رسم توضيحي لمشهد محلي في دبي؛ لا يمثل مشروعاً بعينه.",
+      "type": "Custom vector illustration",
+      "format": "WebP"
+    },
+    {
+      "file": "images/services/pool-construction-dubai-villa.webp",
+      "alt": "تصور توضيحي لإنشاء مسبح في فيلا سكنية بدبي",
+      "title": "إنشاء حمامات السباحة | الريان",
+      "caption": "رسم توضيحي للخدمة؛ لا يمثل مشروعاً منفذاً أو معدة بعلامة تجارية محددة.",
+      "type": "Custom vector illustration",
+      "format": "WebP"
+    },
+    {
+      "file": "images/services/pool-design-modern-villa.webp",
+      "alt": "تصور معماري لمسبح فيلا معاصر",
+      "title": "تصميم حمامات السباحة | الريان",
+      "caption": "رسم توضيحي للخدمة؛ لا يمثل مشروعاً منفذاً أو معدة بعلامة تجارية محددة.",
+      "type": "Custom vector illustration",
+      "format": "WebP"
+    },
+    {
+      "file": "images/services/pool-building-concrete-shell.webp",
+      "alt": "رسم توضيحي للهيكل الإنشائي لحوض المسبح",
+      "title": "بناء حمامات السباحة | الريان",
+      "caption": "رسم توضيحي للخدمة؛ لا يمثل مشروعاً منفذاً أو معدة بعلامة تجارية محددة.",
+      "type": "Custom vector illustration",
+      "format": "WebP"
+    },
+    {
+      "file": "images/services/pool-maintenance-technician.webp",
+      "alt": "تصور توضيحي لفحص وصيانة معدات المسبح",
+      "title": "صيانة حمامات السباحة | الريان",
+      "caption": "رسم توضيحي للخدمة؛ لا يمثل مشروعاً منفذاً أو معدة بعلامة تجارية محددة.",
+      "type": "Custom vector illustration",
+      "format": "WebP"
+    },
+    {
+      "file": "images/services/pool-cleaning-professional.webp",
+      "alt": "رسم توضيحي لتنظيف أرضية المسبح وإزالة الرواسب",
+      "title": "تنظيف حمامات السباحة | الريان",
+      "caption": "رسم توضيحي للخدمة؛ لا يمثل مشروعاً منفذاً أو معدة بعلامة تجارية محددة.",
+      "type": "Custom vector illustration",
+      "format": "WebP"
+    },
+    {
+      "file": "images/services/pool-repair-pool-tiles.webp",
+      "alt": "رسم توضيحي لإصلاح بلاط وتشطيبات المسبح",
+      "title": "إصلاح حمامات السباحة | الريان",
+      "caption": "رسم توضيحي للخدمة؛ لا يمثل مشروعاً منفذاً أو معدة بعلامة تجارية محددة.",
+      "type": "Custom vector illustration",
+      "format": "WebP"
+    },
+    {
+      "file": "images/services/pool-leak-detection-pressure-test.webp",
+      "alt": "رسم توضيحي لفحص ضغط خطوط المسبح",
+      "title": "كشف تسربات المسابح | الريان",
+      "caption": "رسم توضيحي للخدمة؛ لا يمثل مشروعاً منفذاً أو معدة بعلامة تجارية محددة.",
+      "type": "Custom vector illustration",
+      "format": "WebP"
+    },
+    {
+      "file": "images/services/pool-filter-maintenance-system.webp",
+      "alt": "رسم توضيحي لفحص فلتر مياه المسبح",
+      "title": "صيانة فلاتر المسابح | الريان",
+      "caption": "رسم توضيحي للخدمة؛ لا يمثل مشروعاً منفذاً أو معدة بعلامة تجارية محددة.",
+      "type": "Custom vector illustration",
+      "format": "WebP"
+    },
+    {
+      "file": "images/services/pool-pump-maintenance-motor.webp",
+      "alt": "رسم توضيحي لفحص مضخة تدوير مياه المسبح",
+      "title": "صيانة مضخات المسابح | الريان",
+      "caption": "رسم توضيحي للخدمة؛ لا يمثل مشروعاً منفذاً أو معدة بعلامة تجارية محددة.",
+      "type": "Custom vector illustration",
+      "format": "WebP"
+    },
+    {
+      "file": "images/services/pool-water-disinfection-testing.webp",
+      "alt": "رسم توضيحي لاختبار مؤشرات مياه المسبح",
+      "title": "تعقيم مياه المسابح | الريان",
+      "caption": "رسم توضيحي للخدمة؛ لا يمثل مشروعاً منفذاً أو معدة بعلامة تجارية محددة.",
+      "type": "Custom vector illustration",
+      "format": "WebP"
+    },
+    {
+      "file": "images/services/pool-equipment-supply-products.webp",
+      "alt": "رسم توضيحي لمضخات وفلاتر وملحقات المسابح",
+      "title": "توريد معدات المسابح | الريان",
+      "caption": "رسم توضيحي للخدمة؛ لا يمثل مشروعاً منفذاً أو معدة بعلامة تجارية محددة.",
+      "type": "Custom vector illustration",
+      "format": "WebP"
+    },
+    {
+      "file": "images/services/pool-equipment-installation-system.webp",
+      "alt": "رسم توضيحي لتركيب المضخة والفلتر والتوصيلات",
+      "title": "تركيب معدات المسابح | الريان",
+      "caption": "رسم توضيحي للخدمة؛ لا يمثل مشروعاً منفذاً أو معدة بعلامة تجارية محددة.",
+      "type": "Custom vector illustration",
+      "format": "WebP"
+    }
+  ]
+}

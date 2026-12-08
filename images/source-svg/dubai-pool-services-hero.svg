@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d9eef0"/><stop offset="1" stop-color="#fff4df"/></linearGradient><linearGradient id="pool" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#39d0ca"/><stop offset="1" stop-color="#075477"/></linearGradient></defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<circle cx="1350" cy="130" r="85" fill="#fff" opacity=".55"/>
+<!-- skyline silhouettes -->
+<path d="M0 525V430H60V525H95V365H160V525H205V390H260V525H300V330H360V525H400V400H450V525H490V350H540V525H585V290H635V525H675V395H730V525H770V335H815V525H855V405H900V525H930V250H970V525H1015V370H1065V525H1100V330H1140V525H1180V395H1230V525H1270V320H1320V525H1360V380H1400V525H1450V420H1500V525H1600V900H0Z" fill="#7197a4" opacity=".7"/>
+<!-- Burj-like tower silhouette, generic illustration -->
+<path d="M1120 525L1150 360L1172 220L1180 120L1188 40L1195 120L1200 225L1225 360L1240 525Z" fill="#547f8e"/>
+<!-- villa -->
+<path d="M90 300L400 185L735 300V525H90Z" fill="#f9fbfa"/>
+<path d="M65 310L400 170L760 310" fill="none" stroke="#b9d0d3" stroke-width="28"/>
+<rect x="145" y="340" width="180" height="170" fill="#1e4c60"/><rect x="350" y="340" width="310" height="170" fill="#7da9b4"/><path d="M505 340V510" stroke="#ecf8f7" stroke-width="10"/>
+<rect x="85" y="525" width="1515" height="375" fill="#d9c7ab"/>
+<path d="M150 555L1150 555L1510 830L450 830Z" fill="url(#pool)" stroke="#fff" stroke-width="18"/>
+<path d="M260 640L1200 640M390 735L1355 735" stroke="#fff" stroke-opacity=".27" stroke-width="7"/>
+<!-- palms -->
+<path d="M820 535Q840 360 820 220" stroke="#856f55" stroke-width="18" fill="none"/><path d="M820 235Q700 150 660 200Q735 190 808 252Q760 120 815 165Q840 205 830 250Q880 145 930 180Q885 210 840 255Q945 215 980 260Q890 252 830 275" fill="#388a73"/>
+<path d="M1450 560Q1470 390 1450 280" stroke="#856f55" stroke-width="15" fill="none"/><path d="M1450 285Q1360 210 1320 255Q1400 245 1440 300Q1410 190 1450 220Q1470 250 1460 300Q1510 205 1550 245Q1500 275 1470 310" fill="#388a73"/>
+</svg>

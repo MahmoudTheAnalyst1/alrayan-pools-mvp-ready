@@ -1,0 +1,169 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://DOMAIN_PLACEHOLDER/#organization",
+      "name": "الريان لإنشاء وصيانة حمامات السباحة",
+      "url": "https://DOMAIN_PLACEHOLDER/",
+      "description": "خدمات تصميم وإنشاء وبناء وصيانة وتنظيف وإصلاح حمامات السباحة في دبي.",
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "contactType": "customer service",
+          "telephone": "PHONE_PLACEHOLDER",
+          "url": "https://wa.me/WHATSAPP_PLACEHOLDER",
+          "availableLanguage": [
+            "Arabic"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "LocalBusiness",
+      "@id": "https://DOMAIN_PLACEHOLDER/#business",
+      "name": "الريان لإنشاء وصيانة حمامات السباحة",
+      "url": "https://DOMAIN_PLACEHOLDER/",
+      "telephone": "PHONE_PLACEHOLDER",
+      "description": "خدمات تصميم وإنشاء وبناء وصيانة وتنظيف وإصلاح المسابح في دبي.",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "ADDRESS_PLACEHOLDER",
+        "addressCountry": "AE"
+      },
+      "areaServed": {
+        "@type": "City",
+        "name": "دبي"
+      },
+      "parentOrganization": {
+        "@id": "https://DOMAIN_PLACEHOLDER/#organization"
+      },
+      "knowsAbout": [
+        "إنشاء حمامات السباحة",
+        "تصميم حمامات السباحة",
+        "بناء حمامات السباحة",
+        "صيانة حمامات السباحة",
+        "تنظيف حمامات السباحة",
+        "إصلاح حمامات السباحة",
+        "كشف تسربات المسابح",
+        "صيانة فلاتر المسابح",
+        "صيانة مضخات المسابح",
+        "تعقيم مياه المسابح",
+        "توريد معدات المسابح",
+        "تركيب معدات المسابح"
+      ],
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "contactType": "customer service",
+          "telephone": "PHONE_PLACEHOLDER",
+          "url": "https://wa.me/WHATSAPP_PLACEHOLDER",
+          "availableLanguage": [
+            "Arabic"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://DOMAIN_PLACEHOLDER/#website",
+      "url": "https://DOMAIN_PLACEHOLDER/",
+      "name": "الريان لإنشاء وصيانة حمامات السباحة",
+      "inLanguage": "ar-AE",
+      "publisher": {
+        "@id": "https://DOMAIN_PLACEHOLDER/#organization"
+      }
+    },
+    {
+      "@type": "Service",
+      "@id": "https://DOMAIN_PLACEHOLDER/#pool-services",
+      "name": "خدمات إنشاء وصيانة حمامات السباحة",
+      "serviceType": [
+        "إنشاء حمامات السباحة",
+        "تصميم حمامات السباحة",
+        "بناء حمامات السباحة",
+        "صيانة حمامات السباحة",
+        "تنظيف حمامات السباحة",
+        "إصلاح حمامات السباحة",
+        "كشف تسربات المسابح",
+        "صيانة فلاتر المسابح",
+        "صيانة مضخات المسابح",
+        "تعقيم مياه المسابح",
+        "توريد معدات المسابح",
+        "تركيب معدات المسابح"
+      ],
+      "provider": {
+        "@id": "https://DOMAIN_PLACEHOLDER/#business"
+      },
+      "areaServed": {
+        "@type": "City",
+        "name": "دبي"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://DOMAIN_PLACEHOLDER/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "ما الخدمات التي تقدمها الريان؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "نستهدف خدمات تصميم وإنشاء وبناء وصيانة وتنظيف وإصلاح المسابح، وفحص التسربات وصيانة المضخات والفلاتر وتعقيم المياه وتوريد وتركيب المعدات."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ما الإمارات التي يغطيها الموقع؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "تستهدف صفحات الموقع دبي وأبوظبي والشارقة وعجمان ورأس الخيمة والفجيرة وأم القيوين. يتم تأكيد توفر الخدمة والموعد بعد مراجعة موقع المشروع."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "كيف يتم تحديد السعر؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "يتغير السعر بحسب نوع الخدمة وحجم المسبح وحالته والمعدات والمواد المطلوبة وصعوبة الوصول. قد نحتاج إلى صور أو معاينة قبل تحديد عرض نهائي."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "هل يمكن تشخيص تسرب من صورة؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "الصورة تساعد على فهم الحالة لكنها لا تكفي عادة لتحديد مصدر التسرب. قد نحتاج إلى قياسات أو اختبارات مناسبة قبل اقتراح الإصلاح."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "هل تتضمن الصيانة قطع الغيار؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "تحدد تفاصيل العرض ذلك. قد تكون القطع والمواد الاستهلاكية منفصلة عن أجرة الزيارة، ويجب توضيحها قبل التنفيذ."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "هل تعرضون آراء العملاء؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "تضاف آراء العملاء الحقيقية بعد الحصول على موافقتهم. لا يعرض الموقع أسماء أو تقييمات تجريبية أو غير موثقة."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "الرئيسية",
+          "item": "https://DOMAIN_PLACEHOLDER/"
+        }
+      ]
+    }
+  ]
+}

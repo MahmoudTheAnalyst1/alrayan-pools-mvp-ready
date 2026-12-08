@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /private/
+
+# Replace DOMAIN_PLACEHOLDER with the production hostname (without https://).
+Sitemap: https://DOMAIN_PLACEHOLDER/sitemap.xml
