@@ -27,16 +27,18 @@ SLUG_ASSET = {
     "pool-renovation": "repair", "pool-repair": "repair", "leak-detection": "filtration",
     "water-disinfection": "water",
 }
+ATTR_RE = lambda name: re.compile(r"\b" + re.escape(name) + r"\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))", re.I)
+
 def attr(tag, name):
-    m = re.search(r'\\b' + re.escape(name) + r'\\s*=\\s*("[^"]*"|\\'[^\\']*\\'|[^\\s>]+)', tag, re.I)
-    if not m: return ""
-    return m.group(1).strip('"\\'')
+    m = ATTR_RE(name).search(tag)
+    return next((x for x in m.groups() if x is not None), "") if m else ""
+
 def set_attr(tag, name, value):
-    pattern = re.compile(r'\\b' + re.escape(name) + r'\\s*=\\s*("[^"]*"|\\'[^\\']*\\'|[^\\s>]+)', re.I)
-    quoted = '"' + value.replace('"', '&quot;') + '"'
+    pattern = ATTR_RE(name)
+    quoted = name + '="' + value.replace('"', '&quot;') + '"'
     if pattern.search(tag):
-        return pattern.sub(name + "=" + quoted, tag, count=1)
-    return tag[:-2] + " " + name + "=" + quoted + "/>" if tag.rstrip().endswith("/>") else tag[:-1] + " " + name + "=" + quoted + ">"
+        return pattern.sub(quoted, tag, count=1)
+    return tag[:-2] + " " + quoted + "/>" if tag.rstrip().endswith("/>") else tag[:-1] + " " + quoted + ">"
 
 def semantic_key(src, alt, page, preceding, ordinal):
     p = page.as_posix()
@@ -81,8 +83,7 @@ def main():
         def update(match):
             nonlocal ordinal, total_imgs
             tag = match.group(0)
-            src = attr(tag, "src")
-            alt = attr(tag, "alt")
+            src, alt = attr(tag, "src"), attr(tag, "alt")
             before = original[max(0, match.start()-1800):match.start()].lower()
             key = semantic_key(src, alt, page.relative_to(ROOT), before, ordinal)
             ordinal += 1
@@ -106,7 +107,7 @@ def main():
             tag = set_attr(tag, "loading", "eager" if is_cover else "lazy")
             tag = set_attr(tag, "decoding", "async")
             return tag
-        updated = re.sub(r"<img\\b[^>]*>", update, original, flags=re.I|re.S)
+        updated = re.sub(r"<img\b[^>]*>", update, original, flags=re.I|re.S)
         if updated != original:
             page.write_text(updated, encoding="utf-8")
             changed_pages += 1
