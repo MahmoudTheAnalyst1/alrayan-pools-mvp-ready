@@ -73,7 +73,7 @@
     const banner = document.createElement('aside');
     banner.className = 'consent-banner';
     banner.setAttribute('aria-label', 'اختيارات الخصوصية');
-    banner.innerHTML = '<div><strong>اختيارات الخصوصية</strong><p>نستخدم أدوات قياس اختيارية لفهم أداء الموقع وتحسينه. لن يتم تحميل أدوات التحليل أو التسويق قبل اختيارك. يمكنك قبولها أو رفضها.</p><a href="privacy.html">اقرأ سياسة الخصوصية</a></div><div class="consent-actions"><button type="button" class="btn btn-primary" data-consent="accepted">موافقة</button><button type="button" class="btn btn-outline consent-reject" data-consent="rejected">رفض</button></div>';
+    banner.innerHTML = '<div><strong>اختيارات الخصوصية</strong><p>قد يستخدم الموقع أدوات قياس اختيارية لفهم الأداء وتحسين التجربة. لن تُحمّل أدوات التحليل أو التسويق قبل اختيارك. يمكنك الموافقة أو الرفض.</p><a href="privacy.html">راجع سياسة الخصوصية</a></div><div class="consent-actions"><button type="button" class="btn btn-primary" data-consent="accepted">أوافق على القياس</button><button type="button" class="btn btn-outline consent-reject" data-consent="rejected">رفض القياس</button></div>';
     document.body.appendChild(banner);
     banner.querySelectorAll('[data-consent]').forEach((button) => {
       button.addEventListener('click', () => {
@@ -143,28 +143,30 @@
       const status = form.querySelector('.form-status');
       const rawWa = (CONFIG.whatsappNumber || 'YOUR_WHATSAPP_NUMBER').replace(/[^0-9]/g, '');
       if (!rawWa || rawWa === 'YOURWHATSAPPNUMBER' || rawWa.includes('PLACEHOLDER')) {
-        if (status) status.textContent = 'لم يتم إعداد رقم واتساب الشركة بعد. أضف الرقم الدولي في assets/site-config.js.';
+        if (status) status.textContent = 'لم يُعتمد رقم واتساب الشركة بعد. يلزم إدخال الرقم الدولي الصحيح في ملف إعدادات الموقع قبل استقبال الطلبات.';
         return;
       }
       const details = {
         city: String(data.get('city') || ''),
+        area: String(data.get('area') || ''),
         service: String(data.get('service') || ''),
         form_id: form.id || 'quote-form'
       };
       track('form_submit', details);
       track('generate_lead', details);
       const message = [
-        'طلب خدمة من موقع الريان',
+        'طلب تقييم لخدمة مسبح من موقع الريان',
         'الاسم: ' + (data.get('name') || ''),
         'الهاتف: ' + (data.get('phone') || ''),
         'الإمارة: ' + details.city,
+        'المنطقة: ' + (details.area || 'غير محددة'),
         'الخدمة: ' + details.service,
         'التفاصيل: ' + (data.get('details') || 'غير محدد')
       ].join('\n');
       const url = 'https://wa.me/' + rawWa + '?text=' + encodeURIComponent(message);
       const opened = window.open(url, '_blank', 'noopener,noreferrer');
       if (!opened) window.location.href = url;
-      if (status) status.textContent = 'تم تجهيز الرسالة. راجع تفاصيلها في واتساب ثم أرسلها لإتمام الطلب.';
+      if (status) status.textContent = 'جهزنا رسالة طلبك. راجع البيانات في واتساب، ثم أرسلها إلى فريق الريان لإتمام الاستفسار.';
     });
   });
 })();
