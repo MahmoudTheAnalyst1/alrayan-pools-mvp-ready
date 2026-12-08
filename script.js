@@ -146,7 +146,7 @@
       'pool-maintenance':'images/client-library/services/filtration_equipment.webp',
       'pool-cleaning':'images/client-library/maintenance/pool_cleaning.webp',
       'pool-repair':'images/client-library/maintenance/pool_tile_repair.webp',
-      'leak-detection':'images/services/pool-leak-detection-pressure-test.webp',
+      'leak-detection':'images/client-library/services/filtration_equipment.webp',
       'filter-maintenance':'images/client-library/services/filtration_equipment.webp',
       'pump-maintenance':'images/client-library/services/filtration_equipment.webp',
       'water-disinfection':'images/client-library/maintenance/water_quality_testing.webp',
