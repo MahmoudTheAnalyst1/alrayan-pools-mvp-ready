@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&display=swap');
+500;600;700;800&display=swap');
 
 /* Premium Arabic typography and refined interaction layer */
 :root {
@@ -16,7 +16,7 @@
 }
 html { scroll-behavior: smooth; scroll-padding-top: 104px; }
 body, button, input, select, textarea {
-  font-family: "Alexandria", "IBM Plex Sans Arabic", Arial, sans-serif;
+  font-family: "IBM Plex Sans Arabic", Arial, sans-serif;
 }
 body { line-height: 1.95; color: var(--ink); }
 h1, h2, h3, h4, p, a, button, label, input, textarea, select {
@@ -417,7 +417,7 @@ html{scroll-padding-top:92px}
 
 
 /* Premium Arabic typography and imagery system — Phase 2 content upgrade */
-:root{--font-arabic:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif}
+:root{--font-arabic:'IBM Plex Sans Arabic',Arial,sans-serif}
 html{font-family:var(--font-arabic)}
 body{font-family:var(--font-arabic);font-weight:400;letter-spacing:0}
 h1,h2,h3,h4,.brand,.btn,.lux-btn,.header-cta{font-family:var(--font-arabic)}
