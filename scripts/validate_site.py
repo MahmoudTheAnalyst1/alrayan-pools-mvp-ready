@@ -56,7 +56,7 @@ for page in html_files:
         errors.append(f"HTML parse: {page.relative_to(ROOT)}: {exc}")
         continue
     text = page.read_text(encoding="utf-8")
-    if re.search(r'dir=["\\']rtl["\\']', text, re.I):
+    if 'dir="rtl"' in text or "dir='rtl'" in text:
         rtl_pages += 1
     base_at_root = parser.has_project_base or "projectBase" in text or "cities" in page.parts
     for kind, ref in parser.refs:
