@@ -1005,6 +1005,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 
 
 /* Fine details: curved section transitions and a connected process timeline. */
+/* Bounded curved section divider: prevent horizontal overflow. */
 .lux-gallery-section:before,.lux-process-section:before{
   content:"";position:absolute;left:0;right:0;top:-24px;height:48px;
   border-radius:50% 50% 0 0/100% 100% 0 0;
