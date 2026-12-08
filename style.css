@@ -492,3 +492,189 @@ p,li,summary{font-family:var(--font-arabic);line-height:1.9}
 .emirate-hero-image figcaption{font-size:12px;color:#748995;margin-top:5px}
 .lux-project-note{font-size:12px;line-height:1.6;color:#71838c;margin-top:12px}
 @media(max-width:600px){.lux-hero-picture,.service-page-image,.emirate-hero-image{max-width:100%}.lux-hero-image,.service-page-image img,.emirate-hero-image img{aspect-ratio:551/230}.lux-hero-copy-inner{padding-top:26px}}
+
+
+/* Unified continuous deep-blue theme — 2026-12-08 */
+:root {
+  --site-bg-top: #062b43;
+  --site-bg-mid: #0b3b57;
+  --site-bg-bottom: #0e4a63;
+  --site-surface: rgba(255,255,255,.055);
+  --site-surface-strong: rgba(255,255,255,.085);
+  --site-surface-border: rgba(201,170,112,.30);
+  --site-gold: #c9aa70;
+  --site-gold-light: #e7d7b7;
+  --site-text: #f3f6f9;
+  --site-text-muted: #c2d0da;
+  --site-line: rgba(231,215,183,.20);
+  --site-shadow: 0 18px 48px rgba(0,20,34,.20);
+}
+html { background: var(--site-bg-top); }
+body {
+  color: var(--site-text);
+  background: linear-gradient(180deg,var(--site-bg-top) 0%,var(--site-bg-mid) 52%,var(--site-bg-bottom) 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+body, main, .luxury-site, .luxury-site main { background-color: transparent; }
+body, body p, body li, body label, body small, body summary, body figcaption,
+body .lux-hero-copy-inner > p, body .lux-intro-grid > p,
+body .lux-section-heading > p, body .lux-contact-copy > p,
+body .lux-footer-grid > div:first-child p, body .content-section p,
+body .article .lead, body .service-page-image figcaption,
+body .emirate-hero-image figcaption {
+  color: var(--site-text-muted);
+}
+body h1, body h2, body h3, body h4, body .lux-section-heading h2,
+body .lux-faq-layout h2, body .lux-contact-copy h2,
+body .lux-process-section h2, body .lux-why-section h2,
+body .content-section h2, body .related-section h2,
+body .lux-service-card h3, body .lux-why-grid h3,
+body .lux-process-grid h3, body .lux-project-content h3,
+body .lux-reviews-inner h2, body .lux-review-placeholder h3,
+body .brand, body .brand b, body .lux-brand b,
+body .section-head h2, body .about-copy h3, body .work-grid h2 {
+  color: var(--site-text) !important;
+}
+/* One continuous background: sections never restart with white/black panels. */
+.lux-header, .header, .lux-hero, .hero, .page-hero,
+.lux-section, .section, .section-soft, .quick-facts,
+.lux-intro-strip, .lux-gallery-section, .lux-stats-section,
+.lux-reviews-section, .lux-why-section, .lux-process-section,
+.lux-faq-section, .lux-contact-section, .contact-section,
+.related-section, .page-layout, .content-section,
+.lux-footer, .footer, .dark-section, .lux-reviews-inner,
+.lux-stats-grid, .lux-faq-layout {
+  background: transparent !important;
+  border-color: var(--site-line);
+}
+.lux-header, .header {
+  background: rgba(6,43,67,.94) !important;
+  border-bottom: 1px solid var(--site-surface-border) !important;
+  box-shadow: 0 8px 28px rgba(0,20,34,.18);
+  backdrop-filter: blur(14px);
+}
+.lux-nav a, .nav a, .brand, .lux-brand { color: var(--site-text) !important; }
+.lux-brand small, .brand small { color: var(--site-text-muted) !important; }
+.lux-nav a:hover, .nav a:hover, .lux-footer-grid a:hover { color: var(--site-gold-light) !important; }
+.lux-nav, .nav {
+  background: rgba(6,43,67,.98) !important;
+  border-color: var(--site-line) !important;
+}
+.lux-hero-copy { background: linear-gradient(110deg,rgba(6,43,67,.96),rgba(6,43,67,.84) 58%,rgba(6,43,67,.62)) !important; }
+.lux-hero-copy-inner > p, .hero-lead, .hero-trust, .page-hero p:not(.eyebrow),
+.lux-process-section .lux-section-heading p, .work-grid p { color: var(--site-text-muted) !important; }
+.lux-kicker, .lux-overline, .eyebrow, .lux-hero h1 em { color: var(--site-gold-light) !important; }
+.lux-service-card, .lux-why-grid article, .lux-process-grid article,
+.lux-review-placeholder, .lux-project-card, .lux-emirates-grid a,
+.service-card, .benefit-grid article, .city-card, .side-cta,
+.faq-list details, .content-section details, .related-grid a,
+.quick-facts, .facts-grid, .lux-stat, .lux-quote-form,
+.quote-form, .review-note, .work-placeholders div,
+.coverage-note, .lux-intro-grid > p, .lux-intro-strip,
+.lux-gallery-item {
+  background: var(--site-surface) !important;
+  color: var(--site-text) !important;
+  border: 1px solid var(--site-surface-border) !important;
+  box-shadow: var(--site-shadow);
+}
+.lux-service-card:hover, .lux-why-grid article:hover,
+.lux-process-grid article:hover, .service-card:hover,
+.city-card:hover, .lux-emirates-grid a:hover {
+  background: var(--site-surface-strong) !important;
+  border-color: rgba(231,215,183,.55) !important;
+}
+.lux-service-card p, .lux-why-grid p, .lux-process-grid p,
+.lux-project-content, .lux-project-content p, .lux-project-note,
+.lux-image-disclaimer, .lux-stats-note, .service-card p,
+.benefit-grid p, .city-card span, .side-cta p,
+.faq-list details p, .content-section details p,
+.related-grid span, .lux-review-placeholder p,
+.lux-reviews-inner > div:first-child > p {
+  color: var(--site-text-muted) !important;
+}
+.lux-service-card h3, .service-card h3, .benefit-grid h3,
+.city-card b, .side-cta h2, .faq-list summary,
+.content-section summary, .related-grid a, .lux-review-placeholder h3 {
+  color: var(--site-text) !important;
+}
+.lux-service-card a, .lux-text-link, .service-card a,
+.city-card i, .side-contact, .contact-details a,
+.lux-footer-grid a:not(.brand), .lux-project-content b {
+  color: var(--site-gold-light) !important;
+}
+.lux-why-grid article > span, .lux-process-grid article > b {
+  background: rgba(201,170,112,.16) !important;
+  color: var(--site-gold-light) !important;
+  border: 1px solid var(--site-surface-border);
+}
+.lux-project-card { overflow: hidden; }
+.lux-project-content { background: transparent !important; }
+.lux-gallery-item figcaption { color: var(--site-text) !important; }
+.lux-emirates-grid a, .related-grid a { min-height: 0; }
+.lux-faq-list details, .faq-list details, .content-section details {
+  background: var(--site-surface) !important;
+  color: var(--site-text) !important;
+}
+.lux-faq-list summary, .faq-list summary, .content-section summary { color: var(--site-text) !important; }
+.lux-quote-form, .quote-form {
+  background: rgba(255,255,255,.075) !important;
+  color: var(--site-text) !important;
+}
+.lux-quote-form h3, .quote-form h3 { color: var(--site-text) !important; }
+.lux-quote-form label, .quote-form label { color: var(--site-text-muted) !important; }
+.lux-quote-form input, .lux-quote-form select, .lux-quote-form textarea,
+.quote-form input, .quote-form select, .quote-form textarea {
+  color: var(--site-text) !important;
+  background: rgba(4,35,54,.72) !important;
+  border: 1px solid rgba(231,215,183,.36) !important;
+}
+.lux-quote-form input::placeholder, .lux-quote-form textarea::placeholder,
+.quote-form input::placeholder, .quote-form textarea::placeholder { color: #b7c6d0 !important; opacity: 1; }
+.lux-quote-form select option, .quote-form select option { color: #f3f6f9; background: #0b3b57; }
+.lux-quote-form small, .quote-form small, .micro { color: var(--site-text-muted) !important; }
+.lux-quote-form input:focus, .lux-quote-form select:focus, .lux-quote-form textarea:focus,
+.quote-form input:focus, .quote-form select:focus, .quote-form textarea:focus {
+  outline: 2px solid var(--site-gold) !important;
+  outline-offset: 2px;
+}
+.lux-footer, .footer {
+  background: rgba(6,43,67,.30) !important;
+  border-top: 1px solid var(--site-surface-border) !important;
+}
+.lux-footer h3, .footer h3 { color: var(--site-gold-light) !important; }
+.lux-footer-grid a:not(.brand), .footer a, .footer p, .footer span { color: var(--site-text-muted) !important; }
+.lux-footer-bottom, .copyright { color: #c2d0da !important; border-color: var(--site-line) !important; }
+.lux-header-cta, .lux-btn-gold, .lux-submit, .header-cta,
+.btn-primary, .btn-gold {
+  background: linear-gradient(135deg,#e0c58f,#c9aa70) !important;
+  color: #062b43 !important;
+  border: 1px solid rgba(255,255,255,.38) !important;
+  font-weight: 800;
+}
+.btn-outline, .lux-btn-outline {
+  color: var(--site-text) !important;
+  border-color: rgba(243,246,249,.58) !important;
+  background: rgba(255,255,255,.045) !important;
+}
+.btn-outline:hover, .lux-btn-outline:hover { background: rgba(255,255,255,.12) !important; }
+.lux-stat b, .facts-grid b, .lux-why-grid article > span,
+.lux-process-grid article > b { color: var(--site-gold-light) !important; }
+.lux-stat span, .facts-grid span { color: var(--site-text-muted) !important; }
+.breadcrumbs { color: var(--site-text-muted) !important; }
+.breadcrumbs a { color: var(--site-gold-light) !important; }
+.lux-project-note, .lux-image-disclaimer { color: var(--site-text-muted) !important; }
+.lux-intro-strip { border-block: 1px solid var(--site-line) !important; }
+.lux-faq-list details, .faq-list details, .content-section details,
+.content-section, .lux-faq-list details { border-color: var(--site-line) !important; }
+.luxury-site a:focus-visible, .luxury-site button:focus-visible,
+a:focus-visible, button:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--site-gold-light) !important;
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  body { background-attachment: scroll; }
+  .lux-header, .header { background: rgba(6,43,67,.98) !important; }
+  .lux-nav, .nav { background: #062b43 !important; }
+}
