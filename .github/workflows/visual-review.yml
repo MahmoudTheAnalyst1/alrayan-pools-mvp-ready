@@ -17,8 +17,15 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
+      - name: Check out responsive test script
+        uses: actions/checkout@v4
+        with:
+          ref: content/premium-arabic-copy
+
       - name: Install Playwright Chromium
-        run: npx --yes playwright@1.58.2 install --with-deps chromium
+        run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium
 
       - name: Wait for deployed pages to become available
         run: |
@@ -31,18 +38,10 @@ jobs:
           echo "GitHub Pages site did not become available in time."
           exit 1
 
-      - name: Capture desktop and mobile screenshots
-        run: |
-          mkdir -p visual-review
-          BASE="https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready"
-          npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "1440,1000" --full-page --wait-for-timeout 1800 "$BASE/" visual-review/home-desktop.png
-          npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "390,844" --full-page --wait-for-timeout 1800 "$BASE/" visual-review/home-mobile.png
-          npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "1440,1000" --full-page --wait-for-timeout 1800 "$BASE/cities/dubai/pool-design.html" visual-review/service-desktop.png
-          npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "390,844" --full-page --wait-for-timeout 1800 "$BASE/cities/dubai/pool-design.html" visual-review/service-mobile.png
-          npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "1440,1000" --full-page --wait-for-timeout 1800 "$BASE/cities/dubai/" visual-review/emirate-desktop.png
-          npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "390,844" --full-page --wait-for-timeout 1800 "$BASE/cities/dubai/" visual-review/emirate-mobile.png
+      - name: Test 360, 390, 768, 1024 and 1440 pixel layouts
+        run: node scripts/capture_visual_review.cjs
 
-      - name: Upload visual review screenshots
+      - name: Upload desktop and mobile screenshots
         uses: actions/upload-artifact@v4
         with:
           name: alrayan-visual-review-screenshots
