@@ -1,31 +1,120 @@
-/* Al Rayan Pools - shared site interactions */
+/* Al Rayan Pools — shared interactions and privacy-aware measurement */
 (() => {
   'use strict';
 
-  const track = (eventName, details = {}) => {
+  const CONFIG = window.AL_RAYAN_CONFIG || {};
+  const CONSENT_KEY = 'alrayan_tracking_consent_v1';
+  const isConfigured = (value, pattern) => typeof value === 'string' && pattern.test(value);
+
+  const getConsent = () => {
+    try { return localStorage.getItem(CONSENT_KEY); } catch (_) { return null; }
+  };
+
+  const pushEvent = (name, parameters = {}) => {
     window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: eventName, ...details });
+    window.dataLayer.push({ event: name, ...parameters });
+  };
+
+  const loadScript = (src, id) => {
+    if (document.getElementById(id)) return;
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = src;
+    script.id = id;
+    document.head.appendChild(script);
+  };
+
+  const loadMeasurement = () => {
+    if (window.__alRayanMeasurementLoaded) return;
+    window.__alRayanMeasurementLoaded = true;
+
+    if (isConfigured(CONFIG.gtmId, /^GTM-[A-Z0-9]+$/)) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+      loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(CONFIG.gtmId), 'alrayan-gtm');
+    } else if (isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]+$/)) {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function(){ window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', CONFIG.ga4MeasurementId, { anonymize_ip: true });
+      loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(CONFIG.ga4MeasurementId), 'alrayan-ga4');
+    }
+
+    if (isConfigured(CONFIG.clarityProjectId, /^[a-z0-9]{5,20}$/i)) {
+      (function(c,l,a,r,i,t,y){ c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments);};
+        t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+      })(window, document, 'clarity', 'script', CONFIG.clarityProjectId);
+    }
+
+    if (isConfigured(CONFIG.metaPixelId, /^\d{5,20}$/)) {
+      !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+        n.callMethod.apply(n,arguments):n.queue.push(arguments);};if(!f._fbq)f._fbq=n;
+        n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+        t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);
+      }(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      window.fbq('init', CONFIG.metaPixelId);
+      window.fbq('track', 'PageView');
+    }
+  };
+
+  const track = (name, parameters = {}) => {
+    if (getConsent() !== 'accepted') return;
+    pushEvent(name, parameters);
+    if (typeof window.gtag === 'function') window.gtag('event', name, parameters);
+    if (typeof window.fbq === 'function' && name === 'generate_lead') window.fbq('track', 'Lead');
+  };
+
+  const showConsentBanner = () => {
+    if (getConsent()) {
+      if (getConsent() === 'accepted') loadMeasurement();
+      return;
+    }
+    const banner = document.createElement('aside');
+    banner.className = 'consent-banner';
+    banner.setAttribute('aria-label', 'اختيارات الخصوصية');
+    banner.innerHTML = '<div><strong>اختيارات الخصوصية</strong><p>نستخدم أدوات قياس اختيارية لفهم أداء الموقع وتحسينه. لن يتم تحميل أدوات التحليل أو التسويق قبل اختيارك. يمكنك قبولها أو رفضها.</p><a href="/privacy.html">اقرأ سياسة الخصوصية</a></div><div class="consent-actions"><button type="button" class="btn btn-primary" data-consent="accepted">موافقة</button><button type="button" class="btn btn-outline consent-reject" data-consent="rejected">رفض</button></div>';
+    document.body.appendChild(banner);
+    banner.querySelectorAll('[data-consent]').forEach((button) => {
+      button.addEventListener('click', () => {
+        try { localStorage.setItem(CONSENT_KEY, button.dataset.consent); } catch (_) {}
+        banner.remove();
+        if (button.dataset.consent === 'accepted') loadMeasurement();
+      });
+    });
+  };
+
+  const configureContactLinks = () => {
+    const phone = (CONFIG.phoneNumber || '').replace(/[^0-9+]/g, '');
+    const wa = (CONFIG.whatsappNumber || '').replace(/[^0-9]/g, '');
+    if (phone && !phone.includes('PLACEHOLDER') && phone.length >= 7) {
+      document.querySelectorAll('[data-phone-link]').forEach((link) => {
+        link.href = 'tel:' + phone;
+        if (link.textContent.includes('PHONE_PLACEHOLDER')) link.textContent = link.textContent.replace('PHONE_PLACEHOLDER', phone);
+      });
+    }
+    if (wa && !wa.includes('PLACEHOLDER') && wa.length >= 8) {
+      document.querySelectorAll('[data-wa-link]').forEach((link) => { link.href = 'https://wa.me/' + wa; });
+    }
   };
 
   document.addEventListener('DOMContentLoaded', () => {
-    // Responsive navigation: works on the home page, Dubai pages, and 404 page.
+    document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
+    configureContactLinks();
+    showConsentBanner();
+
     document.querySelectorAll('.nav-toggle').forEach((toggle) => {
       const header = toggle.closest('.header') || toggle.parentElement;
-      const nav = (header && header.querySelector('.nav')) || document.querySelector('.nav');
+      const nav = header && header.querySelector('.nav');
       if (!nav) return;
-
       toggle.addEventListener('click', () => {
-        const isOpen = nav.classList.toggle('open');
-        toggle.setAttribute('aria-expanded', String(isOpen));
+        const open = nav.classList.toggle('open');
+        toggle.setAttribute('aria-expanded', String(open));
       });
-
-      nav.querySelectorAll('a').forEach((link) => {
-        link.addEventListener('click', () => {
-          nav.classList.remove('open');
-          toggle.setAttribute('aria-expanded', 'false');
-        });
-      });
-
+      nav.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => {
+        nav.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+      }));
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && nav.classList.contains('open')) {
           nav.classList.remove('open');
@@ -35,62 +124,46 @@
       });
     });
 
-    // Automatic copyright year.
-    document.querySelectorAll('[data-year]').forEach((element) => {
-      element.textContent = String(new Date().getFullYear());
+    document.addEventListener('click', (event) => {
+      const target = event.target.closest && event.target.closest('a, button');
+      if (!target) return;
+      if (target.matches('a[data-phone-link], a[href^="tel:"]')) track('phone_click', { link_url: target.href });
+      if (target.matches('a[data-wa-link], a[href*="wa.me"]')) track('whatsapp_click', { link_url: target.href });
+      if (target.matches('[data-cta]')) track('cta_click', { cta_name: target.dataset.cta || 'unspecified', link_url: target.tagName === 'A' ? target.href : undefined });
+      if (target.matches('[data-service-inquiry]')) track('service_inquiry', { service: target.dataset.service || 'unspecified' });
     });
 
-    // Track phone and WhatsApp clicks. A GTM container can consume these events.
-    document.querySelectorAll('a[data-phone-link], a[href^="tel:"]').forEach((link) => {
-      link.addEventListener('click', () => {
-        track('phone_click', { link_url: link.href });
-      });
-    });
-
-    document.querySelectorAll('a[data-wa-link], a[href*="wa.me"]').forEach((link) => {
-      link.addEventListener('click', () => {
-        track('whatsapp_click', { link_url: link.href });
-      });
-    });
-
-    // The quote form exists on the home page only. Other pages safely skip this block.
     const form = document.querySelector('.quote-form');
     if (!form) return;
-
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       if (!form.reportValidity()) return;
-
-      const formData = new FormData(form);
+      const data = new FormData(form);
       const status = form.querySelector('.form-status');
-      const rawNumber = 'YOUR_WHATSAPP_NUMBER';
-      const whatsappNumber = rawNumber.replace(/[^0-9]/g, '');
-
-      if (!whatsappNumber || rawNumber === 'YOUR_WHATSAPP_NUMBER') {
-        if (status) {
-          status.textContent = 'يرجى استبدال YOUR_WHATSAPP_NUMBER برقم واتساب الشركة بصيغة دولية قبل استقبال الطلبات.';
-        }
+      const rawWa = (CONFIG.whatsappNumber || 'YOUR_WHATSAPP_NUMBER').replace(/[^0-9]/g, '');
+      if (!rawWa || rawWa === 'YOURWHATSAPPNUMBER' || rawWa.includes('PLACEHOLDER')) {
+        if (status) status.textContent = 'لم يتم إعداد رقم واتساب الشركة بعد. أضف الرقم الدولي في assets/site-config.js.';
         return;
       }
-
+      const details = {
+        city: String(data.get('city') || ''),
+        service: String(data.get('service') || ''),
+        form_id: form.id || 'quote-form'
+      };
+      track('form_submit', details);
+      track('generate_lead', details);
       const message = [
-        `طلب عرض سعر - ${document.title}`,
-        `الاسم: ${formData.get('name') || ''}`,
-        `الهاتف: ${formData.get('phone') || ''}`,
-        `الإمارة: ${formData.get('city') || ''}`,
-        `الخدمة: ${formData.get('service') || ''}`,
-        `التفاصيل: ${formData.get('details') || 'غير محدد'}`
+        'طلب خدمة من موقع الريان',
+        'الاسم: ' + (data.get('name') || ''),
+        'الهاتف: ' + (data.get('phone') || ''),
+        'الإمارة: ' + details.city,
+        'الخدمة: ' + details.service,
+        'التفاصيل: ' + (data.get('details') || 'غير محدد')
       ].join('\n');
-
-      track('generate_lead', {
-        lead_source: 'website_form',
-        city: formData.get('city') || '',
-        service: formData.get('service') || ''
-      });
-
-      const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
-      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
-      if (status) status.textContent = 'تم تجهيز طلبك. أكمل إرسال الرسالة من نافذة واتساب.';
+      const url = 'https://wa.me/' + rawWa + '?text=' + encodeURIComponent(message);
+      const opened = window.open(url, '_blank', 'noopener,noreferrer');
+      if (!opened) window.location.href = url;
+      if (status) status.textContent = 'تم تجهيز الرسالة. راجع تفاصيلها في واتساب ثم أرسلها لإتمام الطلب.';
     });
   });
 })();
