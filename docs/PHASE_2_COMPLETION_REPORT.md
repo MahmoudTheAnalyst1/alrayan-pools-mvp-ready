@@ -47,3 +47,8 @@
 
 ## Suggested commit message
 `feat(phase-2): add UAE emirate hubs, scalable templates and consent-aware analytics`
+
+## Service template architecture
+- Added a tokenized, complete HTML template at `templates/service-page.html`.
+- `scripts/build-pages.js` generates service/emirate pages only when unique reviewed local content exists for each combination; it does not fabricate missing copy.
+- The full 84-page service matrix is a future capability, not a delivered set of pages.
