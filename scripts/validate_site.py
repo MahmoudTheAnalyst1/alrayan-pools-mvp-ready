@@ -49,6 +49,7 @@ def local_target(ref, html_path, base_at_root):
 errors = []
 html_files = sorted(p for p in ROOT.rglob("*.html") if ".git" not in p.parts and "templates" not in p.parts)
 image_refs = set()
+image_usage = {}
 checked = 0
 rtl_pages = 0
 for page in html_files:
@@ -72,6 +73,7 @@ for page in html_files:
         checked += 1
         if kind == "image":
             image_refs.add(ref)
+            image_usage.setdefault(ref, set()).add(str(page.relative_to(ROOT)))
         if not target.exists():
             errors.append(f"Broken {kind}: {page.relative_to(ROOT)} -> {ref}")
 
@@ -89,6 +91,9 @@ print(f"HTML pages checked: {len(html_files)}")
 print(f"RTL pages: {rtl_pages}")
 print(f"Local links/assets checked: {checked}")
 print(f"Unique image references: {len(image_refs)}")
+print("Image references and page counts:")
+for ref in sorted(image_usage):
+    print(f" - {ref} [{len(image_usage[ref])} pages]")
 if errors:
     print("VALIDATION ERRORS:")
     for error in errors:
