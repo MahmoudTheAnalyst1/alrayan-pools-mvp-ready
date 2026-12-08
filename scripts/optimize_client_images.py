@@ -72,6 +72,25 @@ def semantic_key(src, alt, page, preceding, ordinal):
     if "night-pool" in low: return "night"
     return None
 
+def metadata_key(page, src):
+    p = page.as_posix()
+    if p == "index.html": return "night"
+    if p.startswith("cities/") and p.endswith("/index.html"):
+        return "resort" if p.split("/")[1] == "abu-dhabi" else "luxury"
+    if p.startswith("cities/") and p.endswith(".html"):
+        return SLUG_ASSET.get(Path(p).stem)
+    low = src.lower()
+    if "pool-design" in low: return "luxury"
+    if "pool-construction" in low or "pool-building" in low: return "construction"
+    if "pool-cleaning" in low: return "cleaning"
+    if "water-quality" in low or "water-disinfection" in low: return "water"
+    if "pool-renovation" in low or "pool-repair" in low: return "repair"
+    if "filter" in low or "pump" in low or "equipment" in low: return "filtration"
+    if "resort-pool" in low: return "resort"
+    if "night-pool" in low: return "night"
+    if "luxury-villa-pool" in low: return "luxury"
+    return None
+
 def main():
     changed_pages = 0
     total_imgs = 0
@@ -108,6 +127,11 @@ def main():
             tag = set_attr(tag, "decoding", "async")
             return tag
         updated = re.sub(r"<img\b[^>]*>", update, original, flags=re.I|re.S)
+        def update_metadata(match):
+            old_path = match.group(0)
+            key = metadata_key(page.relative_to(ROOT), old_path)
+            return BASE + ASSETS[key][0] if key else old_path
+        updated = re.sub(r"images/(?:hero|services|gallery|projects|maintenance)/[A-Za-z0-9_./@-]+\.(?:webp|png|avif|jpe?g)", update_metadata, updated, flags=re.I)
         if updated != original:
             page.write_text(updated, encoding="utf-8")
             changed_pages += 1
