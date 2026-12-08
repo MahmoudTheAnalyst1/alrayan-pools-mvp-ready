@@ -1006,7 +1006,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 
 /* Fine details: curved section transitions and a connected process timeline. */
 .lux-gallery-section:before,.lux-process-section:before{
-  content:"";position:absolute;left:-4%;right:-4%;top:-24px;height:48px;
+  content:"";position:absolute;left:0;right:0;top:-24px;height:48px;
   border-radius:50% 50% 0 0/100% 100% 0 0;
   background:rgba(11,59,87,.18);pointer-events:none
 }
