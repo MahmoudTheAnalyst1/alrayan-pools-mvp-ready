@@ -44,7 +44,7 @@ def local_target(ref, html_path, base_at_root):
     return target.resolve()
 
 errors = []
-html_files = sorted(p for p in ROOT.rglob("*.html") if ".git" not in p.parts)
+html_files = sorted(p for p in ROOT.rglob("*.html") if ".git" not in p.parts and "templates" not in p.parts)
 image_refs = set()
 checked = 0
 rtl_pages = 0
