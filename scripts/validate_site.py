@@ -6,6 +6,20 @@ import sys
 
 ROOT = Path(".").resolve()
 PROJECT_PREFIX = "/alrayan-pools-mvp-ready/"
+EXPECTED_ALT = {
+    "images/client-library/hero/luxury-villa-pool.webp": "مسبح فيلا فاخر عند الغروب تحيط به أشجار النخيل",
+    "images/client-library/hero/night-pool.webp": "مسبح مضاء ليلاً أمام فيلا فاخرة",
+    "images/client-library/services/pool_construction.webp": "فريق عمل في موقع إنشاء حوض سباحة خرساني",
+    "images/client-library/services/filtration_equipment.webp": "نظام ترشيح ومضخات وصمامات لتدوير مياه المسبح",
+    "images/client-library/maintenance/pool_cleaning.webp": "فني ينظف سطح المسبح بشبكة التنظيف",
+    "images/client-library/maintenance/pool_tile_repair.webp": "فني يعالج بلاط وتشطيب حافة المسبح",
+    "images/client-library/maintenance/water_quality_testing.webp": "فني يفحص جودة مياه المسبح بأدوات القياس",
+    "images/client-library/projects/pool-renovation-before-after.webp": "مقارنة قبل وبعد لتجديد مسبح: مياه خضراء ثم مياه زرقاء صافية",
+    "images/client-library/projects/resort-pool.webp": "مسبح منتجع تحيط به أشجار النخيل ومقاعد الاسترخاء",
+    "images/client-library/gallery/waterfall-pool.webp": "شلال صخري ينساب إلى مسبح محاط بالنخيل",
+    "images/client-library/gallery/waterfall-detail.webp": "شلالات حجرية بإضاءة دافئة على حافة المسبح",
+    "images/client-library/gallery/underwater-lighting.webp": "إنارة تحت الماء على جدار مسبح مكسو بالفسيفساء الزرقاء",
+}
 
 class Collector(HTMLParser):
     def __init__(self):
@@ -24,7 +38,11 @@ class Collector(HTMLParser):
         if tag in ("img", "source") and a.get("src"):
             self.refs.append(("image", a["src"]))
         if tag == "img":
-            self.imgs.append((a.get("src", ""), a.get("alt", "")))
+            self.imgs.append(a)
+            for candidate in a.get("srcset", "").split(","):
+                candidate = candidate.strip().split()
+                if candidate:
+                    self.refs.append(("image", candidate[0]))
         if tag == "a" and a.get("href"):
             self.refs.append(("anchor", a["href"]))
 
@@ -63,9 +81,25 @@ for page in html_files:
     if 'dir="rtl"' in text or "dir='rtl'" in text:
         rtl_pages += 1
     base_at_root = parser.has_project_base or "projectBase" in text or "cities" in page.parts
-    for src, alt in parser.imgs:
+    for image in parser.imgs:
+        src, alt = image.get("src", ""), image.get("alt", "")
         if not alt.strip():
             errors.append(f"Missing/empty image alt: {page.relative_to(ROOT)} -> {src or '(missing src)'}")
+        if src in EXPECTED_ALT and alt != EXPECTED_ALT[src]:
+            errors.append(f"Alt does not match manifest: {page.relative_to(ROOT)} -> {src}")
+        if image.get("width") != "551" or image.get("height") != "230":
+            errors.append(f"Image dimensions must be 551x230: {page.relative_to(ROOT)} -> {src}")
+        style = image.get("style", "").lower().replace(" ", "")
+        if "aspect-ratio:551/230" not in style or "object-fit:cover" not in style:
+            errors.append(f"Missing aspect-ratio/object-fit: {page.relative_to(ROOT)} -> {src}")
+        if not image.get("srcset", "").endswith("@2x.webp 2x"):
+            errors.append(f"Missing @2x srcset: {page.relative_to(ROOT)} -> {src}")
+        is_cover = page.relative_to(ROOT).as_posix() == "index.html" and "lux-hero-image" in image.get("class", "")
+        expected_loading = "eager" if is_cover else "lazy"
+        if image.get("loading") != expected_loading:
+            errors.append(f"Incorrect loading mode (expected {expected_loading}): {page.relative_to(ROOT)} -> {src}")
+        if "pool-renovation-before-after.webp" in src and page.relative_to(ROOT).as_posix() != "index.html":
+            errors.append(f"Before/after image outside projects page: {page.relative_to(ROOT)} -> {src}")
     for kind, ref in parser.refs:
         target = local_target(ref, page, base_at_root)
         if target is None:
@@ -92,8 +126,11 @@ print(f"RTL pages: {rtl_pages}")
 print(f"Local links/assets checked: {checked}")
 print(f"Unique image references: {len(image_refs)}")
 print("Image references and page counts:")
-for ref in sorted(image_usage):
-    print(f" - {ref} [{len(image_usage[ref])} pages]")
+for ref in sorted(image_refs):
+    target = ROOT / ref
+    status = "OPEN" if target.is_file() else "MISSING"
+    pages = len(image_usage.get(ref, set()))
+    print(f" - {ref} [{status}; {pages} HTML pages]")
 if errors:
     print("VALIDATION ERRORS:")
     for error in errors:
