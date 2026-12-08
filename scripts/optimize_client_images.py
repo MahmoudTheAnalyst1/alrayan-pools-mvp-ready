@@ -129,6 +129,9 @@ def main():
         updated = re.sub(r"<img\b[^>]*>", update, original, flags=re.I|re.S)
         def update_metadata(match):
             old_path = match.group(0)
+            prefix = updated[:match.start()]
+            if prefix.rfind("<img") > prefix.rfind(">"):
+                return old_path
             key = metadata_key(page.relative_to(ROOT), old_path)
             return BASE + ASSETS[key][0] if key else old_path
         updated = re.sub(r"images/(?:client-library/)?(?:hero|services|gallery|projects|maintenance)/[A-Za-z0-9_./@-]+\.(?:webp|png|avif|jpe?g)", update_metadata, updated, flags=re.I)
