@@ -185,7 +185,13 @@
     };
     if (city && emirateNames[city] && !serviceLabels[service]) {
       const hero = document.querySelector('.page-hero .container');
-      if (hero && !hero.querySelector('[data-emirate-hero]')) {
+      if (hero) {
+        const existingHeroImage = hero.querySelector('img');
+        if (existingHeroImage) {
+          existingHeroImage.src = cityImages[city];
+          existingHeroImage.alt = 'مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية';
+          existingHeroImage.width = 551; existingHeroImage.height = 230;
+        } else if (!hero.querySelector('[data-emirate-hero]')) {
         const figure = document.createElement('figure');
         figure.className = 'emirate-hero-image';
         figure.dataset.emirateHero = 'true';
@@ -193,6 +199,7 @@
         const breadcrumb = hero.querySelector('.breadcrumbs');
         if (breadcrumb) breadcrumb.insertAdjacentElement('afterend', figure);
         else hero.insertAdjacentElement('afterbegin', figure);
+        }
       }
     }
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
