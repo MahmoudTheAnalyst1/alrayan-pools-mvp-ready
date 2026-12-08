@@ -99,31 +99,113 @@
     const phone = (CONFIG.phoneNumber || '').replace(/[^0-9+]/g, '');
     const wa = (CONFIG.whatsappNumber || '').replace(/[^0-9]/g, '');
     if (phone && !phone.includes('PLACEHOLDER') && phone.length >= 7) {
-      document.querySelectorAll('[data-phone-link]').forEach((link) => {
+      document.querySelectorAll('[data-phone-link], a[href^="tel:"], a[href*="YOUR_PHONE_NUMBER"], a[href*="PHONE_PLACEHOLDER"]').forEach((link) => {
         link.href = 'tel:' + phone;
-        if (link.textContent.includes('PHONE_PLACEHOLDER')) link.textContent = link.textContent.replace('PHONE_PLACEHOLDER', phone);
-      });
-    } else {
-      const contactUrl = (CONFIG.domain || '/') + '#contact';
-      document.querySelectorAll('[data-phone-link]').forEach((link) => {
-        link.href = contactUrl;
-        link.setAttribute('aria-label', 'رقم الاتصال بانتظار اعتماد الشركة؛ افتح نموذج التواصل');
+        link.textContent = link.textContent.replace(/YOUR_PHONE_NUMBER|PHONE_PLACEHOLDER|\+971568020563/g, '056 802 0563');
+        link.setAttribute('aria-label', 'اتصل بالريان على 056 802 0563');
       });
     }
     if (wa && !wa.includes('PLACEHOLDER') && wa.length >= 8) {
-      document.querySelectorAll('[data-wa-link]').forEach((link) => { link.href = 'https://wa.me/' + wa; });
-    } else {
-      const contactUrl = (CONFIG.domain || '/') + '#contact';
-      document.querySelectorAll('[data-wa-link]').forEach((link) => {
-        link.href = contactUrl;
-        link.setAttribute('aria-label', 'واتساب بانتظار اعتماد الرقم؛ افتح نموذج التواصل');
+      document.querySelectorAll('[data-wa-link], a[href*="wa.me"]').forEach((link) => {
+        link.href = 'https://wa.me/' + wa;
+        link.setAttribute('aria-label', 'تواصل مع الريان عبر واتساب');
       });
+    }
+  };
+
+  const applyPageContent = () => {
+    const path = window.location.pathname;
+    const serviceLabels = {
+      'pool-construction':'ناقش إنشاء مسبحك ومواصفات تنفيذه',
+      'pool-design':'ابدأ بتخطيط مسبح ينسجم مع عقارك',
+      'pool-building':'اطلب مراجعة مراحل بناء المسبح',
+      'pool-maintenance':'رتّب فحصاً فنياً لنظام المسبح',
+      'pool-cleaning':'اطلب خطة عناية وتنظيف للمسبح',
+      'pool-repair':'حدّد مواضع التلف وخيارات الإصلاح',
+      'leak-detection':'اطلب فحصاً لتحديد مصدر فقد المياه',
+      'filter-maintenance':'راجع كفاءة الترشيح وجودة المياه',
+      'pump-maintenance':'اطلب فحص المضخة ودورة التدوير',
+      'water-disinfection':'راجع مؤشرات المياه وخيارات المعالجة',
+      'equipment-supply':'حدّد المعدات المناسبة لمواصفات الحوض',
+      'equipment-installation':'اطلب تنسيق تركيب معدات المسبح',
+      'pool-renovation':'استكشف حلول تجديد الحوض والتشطيبات'
+    };
+    const serviceImages = {
+      'pool-construction':'images/client-library/services/pool_construction.webp',
+      'pool-design':'images/client-library/hero/luxury-villa-pool.webp',
+      'pool-building':'images/client-library/services/pool_construction.webp',
+      'pool-maintenance':'images/client-library/services/filtration_equipment.webp',
+      'pool-cleaning':'images/client-library/maintenance/pool_cleaning.webp',
+      'pool-repair':'images/client-library/maintenance/pool_tile_repair.webp',
+      'leak-detection':'images/services/pool-leak-detection-pressure-test.webp',
+      'filter-maintenance':'images/client-library/services/filtration_equipment.webp',
+      'pump-maintenance':'images/client-library/services/filtration_equipment.webp',
+      'water-disinfection':'images/client-library/maintenance/water_quality_testing.webp',
+      'equipment-supply':'images/client-library/services/filtration_equipment.webp',
+      'equipment-installation':'images/client-library/services/filtration_equipment.webp',
+      'pool-renovation':'images/client-library/projects/pool-renovation-before-after.webp'
+    };
+    const emirateNames = {'dubai':'دبي','abu-dhabi':'أبوظبي','sharjah':'الشارقة','ajman':'عجمان','ras-al-khaimah':'رأس الخيمة','fujairah':'الفجيرة','umm-al-quwain':'أم القيوين'};
+    const parts = path.split('/').filter(Boolean);
+    const cityIndex = parts.indexOf('cities');
+    const city = cityIndex >= 0 ? parts[cityIndex + 1] : '';
+    const service = parts.length ? parts[parts.length - 1].replace(/\.html$/, '') : '';
+    if (city && emirateNames[city] && serviceLabels[service]) {
+      document.querySelectorAll('a[href*="#contact"],a[href*="#quote"]').forEach((link) => {
+        if (/تقييم|استشارة|عرض سعر|مراجعة/.test(link.textContent)) link.textContent = serviceLabels[service];
+      });
+      const image = document.querySelector('.service-page-image img');
+      if (image && serviceImages[service]) {
+        image.src = serviceImages[service];
+        image.alt = service === 'pool-renovation'
+          ? 'مرجع بصري لتجديد مسبح في ' + emirateNames[city] + ' وإعادة تأهيل التشطيبات'
+          : 'صورة توضيحية لخدمة ' + serviceLabels[service] + ' في ' + emirateNames[city];
+        image.width = 551; image.height = 230;
+      }
+      if (service === 'pool-renovation') {
+        const figure = document.querySelector('.service-page-image');
+        if (figure && !figure.querySelector('[data-renovation-detail]')) {
+          const detail = document.createElement('img');
+          detail.src = 'images/client-library/maintenance/pool_tile_repair.webp';
+          detail.alt = 'تفاصيل إصلاح بلاط وحواف المسبح ضمن أعمال التجديد في ' + emirateNames[city];
+          detail.width = 551; detail.height = 230; detail.loading = 'lazy';
+          detail.dataset.renovationDetail = 'true';
+          figure.appendChild(detail);
+        }
+      }
+    }
+    const cityImages = {
+      'dubai':'images/client-library/hero/luxury-villa-pool.webp',
+      'abu-dhabi':'images/client-library/projects/resort-pool.webp',
+      'sharjah':'images/client-library/gallery/waterfall-pool.webp',
+      'ajman':'images/client-library/services/pool_construction.webp',
+      'ras-al-khaimah':'images/client-library/hero/night-pool.webp',
+      'fujairah':'images/client-library/gallery/underwater-lighting.webp',
+      'umm-al-quwain':'images/client-library/gallery/waterfall-detail.webp'
+    };
+    if (city && emirateNames[city] && !serviceLabels[service]) {
+      const hero = document.querySelector('.page-hero .container');
+      if (hero && !hero.querySelector('[data-emirate-hero]')) {
+        const figure = document.createElement('figure');
+        figure.className = 'emirate-hero-image';
+        figure.dataset.emirateHero = 'true';
+        figure.innerHTML = '<img src="' + cityImages[city] + '" width="551" height="230" loading="eager" alt="مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية"><figcaption>صورة تعريفية من مكتبة الصور</figcaption>';
+        const breadcrumb = hero.querySelector('.breadcrumbs');
+        if (breadcrumb) breadcrumb.insertAdjacentElement('afterend', figure);
+        else hero.insertAdjacentElement('afterbegin', figure);
+      }
+    }
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      node.nodeValue = node.nodeValue.replace(/استشارة مجانية/g, 'استشارة فنية').replace(/خلال دقائق/g, '').replace(/عرض سعر مجاني/g, 'عرض سعر مخصص');
     }
   };
 
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
     configureContactLinks();
+    applyPageContent();
     showConsentBanner();
 
     document.querySelectorAll('.nav-toggle').forEach((toggle) => {
