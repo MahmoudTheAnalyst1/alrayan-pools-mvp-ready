@@ -24,14 +24,17 @@ fs.mkdirSync(out, { recursive: true });
       await page.addInitScript(() => localStorage.setItem('alrayan_tracking_consent_v1', 'rejected'));
       await page.goto(target.url, { waitUntil: 'networkidle', timeout: 60000 });
       await page.evaluate(async () => {
-        const step = Math.max(400, Math.floor(innerHeight * 0.8));
+        const images = [...document.images].filter(img => img.getAttribute('src'));
+        images.forEach(img => { img.loading = 'eager'; });
+        const step = Math.max(300, Math.floor(innerHeight * 0.65));
         for (let y = 0; y < document.body.scrollHeight; y += step) {
           window.scrollTo(0, y);
-          await new Promise(resolve => setTimeout(resolve, 60));
+          await new Promise(resolve => setTimeout(resolve, 120));
         }
         window.scrollTo(0, 0);
+        await Promise.allSettled(images.map(img => img.decode()));
       });
-      await page.waitForTimeout(450);
+      await page.waitForTimeout(900);
       const layout = await page.evaluate(() => ({
         viewport: innerWidth,
         document: document.documentElement.scrollWidth,
