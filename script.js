@@ -125,12 +125,12 @@
     });
 
     document.addEventListener('click', (event) => {
-      const link = event.target.closest && event.target.closest('a');
-      if (!link) return;
-      if (link.matches('[data-phone-link], a[href^="tel:"]')) track('phone_click', { link_url: link.href });
-      if (link.matches('[data-wa-link], a[href*="wa.me"]')) track('whatsapp_click', { link_url: link.href });
-      if (link.matches('[data-cta]')) track('cta_click', { cta_name: link.dataset.cta || 'unspecified', link_url: link.href });
-      if (link.matches('[data-service-inquiry]')) track('service_inquiry', { service: link.dataset.service || 'unspecified' });
+      const target = event.target.closest && event.target.closest('a, button');
+      if (!target) return;
+      if (target.matches('a[data-phone-link], a[href^="tel:"]')) track('phone_click', { link_url: target.href });
+      if (target.matches('a[data-wa-link], a[href*="wa.me"]')) track('whatsapp_click', { link_url: target.href });
+      if (target.matches('[data-cta]')) track('cta_click', { cta_name: target.dataset.cta || 'unspecified', link_url: target.tagName === 'A' ? target.href : undefined });
+      if (target.matches('[data-service-inquiry]')) track('service_inquiry', { service: target.dataset.service || 'unspecified' });
     });
 
     const form = document.querySelector('.quote-form');
