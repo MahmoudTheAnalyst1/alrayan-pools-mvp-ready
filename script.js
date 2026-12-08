@@ -151,6 +151,21 @@
       'equipment-supply':'توريد معدات المسابح','equipment-installation':'تركيب معدات المسابح',
       'pool-renovation':'تجديد المسابح'
     };
+    const serviceImageAlts = {
+      'pool-construction':'فريق عمل في موقع إنشاء حوض سباحة خرساني',
+      'pool-design':'مسبح فيلا فاخر عند الغروب تحيط به أشجار النخيل',
+      'pool-building':'فريق عمل في موقع إنشاء حوض سباحة خرساني',
+      'pool-maintenance':'نظام ترشيح ومضخات وصمامات لتدوير مياه المسبح',
+      'pool-cleaning':'فني ينظف سطح المسبح بشبكة التنظيف',
+      'pool-repair':'فني يعالج بلاط وتشطيب حافة المسبح',
+      'leak-detection':'نظام ترشيح ومضخات وصمامات لتدوير مياه المسبح',
+      'filter-maintenance':'نظام ترشيح ومضخات وصمامات لتدوير مياه المسبح',
+      'pump-maintenance':'نظام ترشيح ومضخات وصمامات لتدوير مياه المسبح',
+      'water-disinfection':'فني يفحص جودة مياه المسبح بأدوات القياس',
+      'equipment-supply':'نظام ترشيح ومضخات وصمامات لتدوير مياه المسبح',
+      'equipment-installation':'نظام ترشيح ومضخات وصمامات لتدوير مياه المسبح',
+      'pool-renovation':'فني يعالج بلاط وتشطيب حافة المسبح'
+    };
     const serviceImages = {
       'pool-construction':'images/client-library/services/pool_construction.webp',
       'pool-design':'images/client-library/hero/luxury-villa-pool.webp',
@@ -177,7 +192,7 @@
       });
       const image = document.querySelector('.service-page-image img');
       if (image && serviceImages[service]) {
-        setResponsiveImage(image, serviceImages[service], 'فني يعالج بلاط وتشطيب حافة المسبح');
+        setResponsiveImage(image, serviceImages[service], serviceImageAlts[service]);
       }
       if (service === 'pool-renovation') {
         const figure = document.querySelector('.service-page-image');
