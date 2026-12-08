@@ -32,7 +32,6 @@ fs.mkdirSync(out, { recursive: true });
           await new Promise(resolve => setTimeout(resolve, 120));
         }
         window.scrollTo(0, 0);
-        await Promise.allSettled(images.map(img => img.decode()));
       });
       await page.waitForTimeout(900);
       const layout = await page.evaluate(() => ({
