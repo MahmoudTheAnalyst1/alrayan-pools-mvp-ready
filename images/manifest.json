@@ -1,7 +1,7 @@
 {
   "status": "MVP image assets generated",
-  "total_assets": 14,
-  "note": "One AI-generated illustrative photograph and 13 custom vector illustrations. No real project or staff photos are included.",
+  "total_assets": 15,
+  "note": "14 existing illustrative assets plus one user-provided, optimized hero banner. The library does not contain verified project or staff photos.",
   "assets": [
     {
       "file": "images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp",
@@ -114,6 +114,16 @@
       "caption": "رسم توضيحي للخدمة؛ لا يمثل مشروعاً منفذاً أو معدة بعلامة تجارية محددة.",
       "type": "Custom vector illustration",
       "format": "WebP"
+    },
+    {
+      "file": "images/hero/alrayan-luxury-uae-pools-hero.webp",
+      "alt": "صورة بانر الريان للمسابح: فيلا فاخرة ومسبح مضاء وأفق دبي",
+      "title": "Al Rayan Pools — Luxury Pools & Pool Services in UAE",
+      "caption": "الصورة الرئيسية التي وفرها المستخدم وتم تجهيز نسخة WebP محسّنة للويب. لا تمثل هذه الصورة وحدها مشروعاً منفذاً للشركة.",
+      "type": "User-provided optimized hero banner",
+      "format": "WebP",
+      "width": 1200,
+      "height": 800
     }
   ]
 }
