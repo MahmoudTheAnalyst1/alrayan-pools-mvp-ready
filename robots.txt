@@ -1,6 +1,11 @@
 User-agent: *
 Allow: /
+
+# Keep noindex pages crawlable so search engines can read their robots meta directives.
+Disallow: /docs/
+Disallow: /scripts/
+Disallow: /templates/
+Disallow: /data/
 Disallow: /private/
 
-# Replace DOMAIN_PLACEHOLDER with the production hostname (without https://).
 Sitemap: https://DOMAIN_PLACEHOLDER/sitemap.xml
