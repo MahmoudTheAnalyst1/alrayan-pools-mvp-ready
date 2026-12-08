@@ -52,3 +52,10 @@
 - Added a tokenized, complete HTML template at `templates/service-page.html`.
 - `scripts/build-pages.js` generates service/emirate pages only when unique reviewed local content exists for each combination; it does not fabricate missing copy.
 - The full 84-page service matrix is a future capability, not a delivered set of pages.
+
+## Final branch verification update
+- Homepage FAQ visible questions and FAQPage JSON-LD were synchronized; the external `schema.json` FAQ graph was synchronized to the same approved questions.
+- CTA click tracking now handles both anchor links and buttons, while phone, WhatsApp, and service-inquiry events remain available.
+- The seven emirate hub documents were confirmed present in this branch. They remain `noindex,follow` until the business verifies operational coverage and local proof for each emirate.
+- The Phase 1 `/cities/dubai/` service pages remain preserved; the 84-page matrix remains ungenerated pending unique reviewed local content.
+- This is a GitHub branch delivery, not a deployment. Production IDs, contact details, legal review, provider-side event validation, viewport/device QA, and Lighthouse/field metrics remain deployment tasks.
