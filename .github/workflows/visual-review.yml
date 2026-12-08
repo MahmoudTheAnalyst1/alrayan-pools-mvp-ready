@@ -27,7 +27,7 @@ jobs:
         run: |
           BASE="https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready"
           for attempt in $(seq 1 36); do
-            if curl -fsS "$BASE/style.css" | grep -q "Luxury resort visual system"; then
+            if curl -fsS "$BASE/style.css" | grep -q "Bounded curved section divider"; then
               echo "Luxury visual stylesheet is deployed."
               exit 0
             fi
