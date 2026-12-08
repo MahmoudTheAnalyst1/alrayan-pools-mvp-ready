@@ -1,6 +1,18 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+  <script>
+    (function () {
+      var projectBase = "/alrayan-pools-mvp-ready/";
+      var onGitHubProjectPages =
+        window.location.hostname === "mahmoudtheanalyst1.github.io" &&
+        window.location.pathname.indexOf(projectBase) === 0;
+      var base = document.createElement("base");
+      base.href = onGitHubProjectPages ? projectBase : "/";
+      document.head.appendChild(base);
+    })();
+  </script>
+
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>الريان | خدمات إنشاء وصيانة المسابح في الإمارات</title>
@@ -19,11 +31,11 @@
   <meta name="twitter:title" content="الريان | خدمات المسابح في الإمارات">
   <meta name="twitter:description" content="تعرّف على خدمات المسابح في الإمارات السبع واطلب تأكيد نطاق الخدمة.">
   <meta name="twitter:image" content="https://DOMAIN_PLACEHOLDER/assets/og-cover.svg">
-  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="preload" as="image" href="/images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp" fetchpriority="high">
-  <link rel="stylesheet" href="/style.css">
-  <script defer src="/assets/site-config.js"></script>
-  <script defer src="/script.js"></script>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp" fetchpriority="high">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="assets/site-config.js"></script>
+  <script defer src="script.js"></script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@graph":[
     {"@type":"Organization","@id":"https://DOMAIN_PLACEHOLDER/#organization","name":"الريان لإنشاء وصيانة حمامات السباحة","url":"https://DOMAIN_PLACEHOLDER/","description":"معلومات وخدمات إنشاء وتصميم وصيانة وتنظيف وإصلاح حمامات السباحة في الإمارات العربية المتحدة."},
@@ -36,12 +48,12 @@
 <body>
 <header class="header">
   <div class="container header-inner">
-    <a class="brand" href="/" aria-label="الريان - الصفحة الرئيسية"><span class="brand-icon">ر</span><span><b>الريان</b><small>إنشاء وصيانة حمامات السباحة</small></span></a>
+    <a class="brand" href="./" aria-label="الريان - الصفحة الرئيسية"><span class="brand-icon">ر</span><span><b>الريان</b><small>إنشاء وصيانة حمامات السباحة</small></span></a>
     <button class="nav-toggle" type="button" aria-label="فتح القائمة" aria-expanded="false">☰</button>
     <nav class="nav" aria-label="التنقل الرئيسي">
-      <a href="/#services">الخدمات</a><a href="/#emirates">الإمارات</a><a href="/#process">طريقة العمل</a><a href="/#faq">الأسئلة الشائعة</a><a href="/#contact">تواصل معنا</a>
+      <a href="./#services">الخدمات</a><a href="./#emirates">الإمارات</a><a href="./#process">طريقة العمل</a><a href="./#faq">الأسئلة الشائعة</a><a href="./#contact">تواصل معنا</a>
     </nav>
-    <a class="header-cta" href="/#contact" data-cta="header_quote">اطلب عرض سعر</a>
+    <a class="header-cta" href="./#contact" data-cta="header_quote">اطلب عرض سعر</a>
   </div>
 </header>
 <main>
@@ -52,13 +64,13 @@
         <h1>حلول إنشاء وصيانة حمامات السباحة في <em>الإمارات</em></h1>
         <p class="hero-lead">من تخطيط المسبح وإنشائه إلى العناية بالمياه والمعدات؛ تعرّف على الخدمات واختر الإمارة، ثم تواصل معنا لتأكيد نطاق التغطية والخطوة المناسبة لطلبك.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="/#emirates" data-cta="hero_choose_emirate">اختر الإمارة</a>
+          <a class="btn btn-primary" href="./#emirates" data-cta="hero_choose_emirate">اختر الإمارة</a>
           <a class="btn btn-outline" href="https://wa.me/YOUR_WHATSAPP_NUMBER" data-wa-link data-cta="hero_whatsapp">تواصل عبر واتساب</a>
         </div>
         <div class="hero-trust"><span>✓ توضيح نطاق العمل قبل التنفيذ</span><span>✓ مراجعة احتياج المسبح والمعدات</span><span>✓ تأكيد التغطية قبل حجز الزيارة</span></div>
       </div>
       <div class="hero-visual hero-image-wrap">
-        <img class="hero-main-image" src="/images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp" alt="صورة توضيحية لمسبح في فيلا عصرية" title="صورة توضيحية لخدمات المسابح" width="1600" height="900" fetchpriority="high" loading="eager" decoding="async">
+        <img class="hero-main-image" src="images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp" alt="صورة توضيحية لمسبح في فيلا عصرية" title="صورة توضيحية لخدمات المسابح" width="1600" height="900" fetchpriority="high" loading="eager" decoding="async">
         <span class="image-note">صورة توضيحية وليست مشروعاً منفذاً</span>
       </div>
     </div>
@@ -75,18 +87,18 @@
   <section class="section container" id="services">
     <div class="section-head"><p class="eyebrow">الخدمات</p><h2>مجالات خدمات حمامات السباحة</h2><p>اختر نوع الخدمة لمعرفة المعلومات التي تساعد على تقييم الطلب. يعتمد التنفيذ على حالة المسبح ونطاق الخدمة الفعلي.</p></div>
     <div class="services-grid">
-      <article class="service-card"><span class="service-icon">01</span><h3>إنشاء حمامات السباحة</h3><p>مراجعة الموقع والاحتياجات والمخططات ومراحل التنفيذ.</p><a href="/#contact" data-service="إنشاء حمامات السباحة" data-service-inquiry>استفسر عن إنشاء مسبح ←</a></article>
-      <article class="service-card"><span class="service-icon">02</span><h3>تصميم حمامات السباحة</h3><p>تخطيط الأبعاد والعمق والتشطيب وغرفة المعدات.</p><a href="/#contact" data-service="تصميم حمامات السباحة" data-service-inquiry>استفسر عن التصميم ←</a></article>
-      <article class="service-card"><span class="service-icon">03</span><h3>بناء حمامات السباحة</h3><p>معلومات عن الهيكل والعزل والتمديدات والتشطيبات.</p><a href="/#contact" data-service="بناء حمامات السباحة" data-service-inquiry>استفسر عن البناء ←</a></article>
-      <article class="service-card"><span class="service-icon">04</span><h3>صيانة حمامات السباحة</h3><p>متابعة الحوض والمضخة والفلتر ومؤشرات التشغيل.</p><a href="/#contact" data-service="صيانة حمامات السباحة" data-service-inquiry>استفسر عن الصيانة ←</a></article>
-      <article class="service-card"><span class="service-icon">05</span><h3>تنظيف حمامات السباحة</h3><p>تنظيف الأسطح وإزالة الرواسب ومراجعة سلال التجميع.</p><a href="/#contact" data-service="تنظيف حمامات السباحة" data-service-inquiry>استفسر عن التنظيف ←</a></article>
-      <article class="service-card"><span class="service-icon">06</span><h3>إصلاح حمامات السباحة</h3><p>فحص التشطيبات والوصلات والمعدات قبل اقتراح الإصلاح.</p><a href="/#contact" data-service="إصلاح حمامات السباحة" data-service-inquiry>استفسر عن الإصلاح ←</a></article>
-      <article class="service-card"><span class="service-icon">07</span><h3>كشف تسربات المسابح</h3><p>مراجعة فقد المياه وتحديد الاختبارات الملائمة للحالة.</p><a href="/#contact" data-service="كشف تسربات المسابح" data-service-inquiry>استفسر عن كشف التسرب ←</a></article>
-      <article class="service-card"><span class="service-icon">08</span><h3>صيانة فلاتر المسابح</h3><p>فحص الضغط والصمامات ووسيط الترشيح ومعدل التدفق.</p><a href="/#contact" data-service="صيانة فلاتر المسابح" data-service-inquiry>استفسر عن الفلاتر ←</a></article>
-      <article class="service-card"><span class="service-icon">09</span><h3>صيانة مضخات المسابح</h3><p>مراجعة المحرك والسلال والوصلات والتدفق.</p><a href="/#contact" data-service="صيانة مضخات المسابح" data-service-inquiry>استفسر عن المضخات ←</a></article>
-      <article class="service-card"><span class="service-icon">10</span><h3>تعقيم مياه المسابح</h3><p>قياس مؤشرات المياه ومراجعة الترشيح وتعليمات السلامة.</p><a href="/#contact" data-service="تعقيم مياه المسابح" data-service-inquiry>استفسر عن معالجة المياه ←</a></article>
-      <article class="service-card"><span class="service-icon">11</span><h3>توريد معدات المسابح</h3><p>مراجعة المواصفات والسعة والتوافق مع النظام الحالي.</p><a href="/#contact" data-service="توريد معدات المسابح" data-service-inquiry>استفسر عن التوريد ←</a></article>
-      <article class="service-card"><span class="service-icon">12</span><h3>تركيب معدات المسابح</h3><p>مراجعة التوصيلات واتجاه التدفق واختبار التشغيل.</p><a href="/#contact" data-service="تركيب معدات المسابح" data-service-inquiry>استفسر عن التركيب ←</a></article>
+      <article class="service-card"><span class="service-icon">01</span><h3>إنشاء حمامات السباحة</h3><p>مراجعة الموقع والاحتياجات والمخططات ومراحل التنفيذ.</p><a href="./#contact" data-service="إنشاء حمامات السباحة" data-service-inquiry>استفسر عن إنشاء مسبح ←</a></article>
+      <article class="service-card"><span class="service-icon">02</span><h3>تصميم حمامات السباحة</h3><p>تخطيط الأبعاد والعمق والتشطيب وغرفة المعدات.</p><a href="./#contact" data-service="تصميم حمامات السباحة" data-service-inquiry>استفسر عن التصميم ←</a></article>
+      <article class="service-card"><span class="service-icon">03</span><h3>بناء حمامات السباحة</h3><p>معلومات عن الهيكل والعزل والتمديدات والتشطيبات.</p><a href="./#contact" data-service="بناء حمامات السباحة" data-service-inquiry>استفسر عن البناء ←</a></article>
+      <article class="service-card"><span class="service-icon">04</span><h3>صيانة حمامات السباحة</h3><p>متابعة الحوض والمضخة والفلتر ومؤشرات التشغيل.</p><a href="./#contact" data-service="صيانة حمامات السباحة" data-service-inquiry>استفسر عن الصيانة ←</a></article>
+      <article class="service-card"><span class="service-icon">05</span><h3>تنظيف حمامات السباحة</h3><p>تنظيف الأسطح وإزالة الرواسب ومراجعة سلال التجميع.</p><a href="./#contact" data-service="تنظيف حمامات السباحة" data-service-inquiry>استفسر عن التنظيف ←</a></article>
+      <article class="service-card"><span class="service-icon">06</span><h3>إصلاح حمامات السباحة</h3><p>فحص التشطيبات والوصلات والمعدات قبل اقتراح الإصلاح.</p><a href="./#contact" data-service="إصلاح حمامات السباحة" data-service-inquiry>استفسر عن الإصلاح ←</a></article>
+      <article class="service-card"><span class="service-icon">07</span><h3>كشف تسربات المسابح</h3><p>مراجعة فقد المياه وتحديد الاختبارات الملائمة للحالة.</p><a href="./#contact" data-service="كشف تسربات المسابح" data-service-inquiry>استفسر عن كشف التسرب ←</a></article>
+      <article class="service-card"><span class="service-icon">08</span><h3>صيانة فلاتر المسابح</h3><p>فحص الضغط والصمامات ووسيط الترشيح ومعدل التدفق.</p><a href="./#contact" data-service="صيانة فلاتر المسابح" data-service-inquiry>استفسر عن الفلاتر ←</a></article>
+      <article class="service-card"><span class="service-icon">09</span><h3>صيانة مضخات المسابح</h3><p>مراجعة المحرك والسلال والوصلات والتدفق.</p><a href="./#contact" data-service="صيانة مضخات المسابح" data-service-inquiry>استفسر عن المضخات ←</a></article>
+      <article class="service-card"><span class="service-icon">10</span><h3>تعقيم مياه المسابح</h3><p>قياس مؤشرات المياه ومراجعة الترشيح وتعليمات السلامة.</p><a href="./#contact" data-service="تعقيم مياه المسابح" data-service-inquiry>استفسر عن معالجة المياه ←</a></article>
+      <article class="service-card"><span class="service-icon">11</span><h3>توريد معدات المسابح</h3><p>مراجعة المواصفات والسعة والتوافق مع النظام الحالي.</p><a href="./#contact" data-service="توريد معدات المسابح" data-service-inquiry>استفسر عن التوريد ←</a></article>
+      <article class="service-card"><span class="service-icon">12</span><h3>تركيب معدات المسابح</h3><p>مراجعة التوصيلات واتجاه التدفق واختبار التشغيل.</p><a href="./#contact" data-service="تركيب معدات المسابح" data-service-inquiry>استفسر عن التركيب ←</a></article>
     </div>
   </section>
 
@@ -94,13 +106,13 @@
     <div class="container">
       <div class="section-head"><p class="eyebrow">نطاق الموقع</p><h2>اختر الإمارة</h2><p>أعددنا صفحة تعريفية مستقلة لكل إمارة. وجود الصفحة لا يؤكد وحده أن كل منطقة مغطاة؛ يرجى تأكيد التوفر قبل ترتيب الزيارة.</p></div>
       <div class="cities-grid">
-        <a class="city-card" href="/dubai/"><b>دبي</b><span>معلومات الخدمات واحتياجات العقارات في دبي</span><i>استعرض صفحة دبي ←</i></a>
-        <a class="city-card" href="/abu-dhabi/"><b>أبوظبي</b><span>معلومات طلب الخدمة في أبوظبي</span><i>استعرض صفحة أبوظبي ←</i></a>
-        <a class="city-card" href="/sharjah/"><b>الشارقة</b><span>معلومات المسابح السكنية والمنشآت</span><i>استعرض صفحة الشارقة ←</i></a>
-        <a class="city-card" href="/ajman/"><b>عجمان</b><span>تفاصيل تساعد على تقييم طلب الخدمة</span><i>استعرض صفحة عجمان ←</i></a>
-        <a class="city-card" href="/ras-al-khaimah/"><b>رأس الخيمة</b><span>معلومات للمواقع السكنية والساحلية</span><i>استعرض صفحة رأس الخيمة ←</i></a>
-        <a class="city-card" href="/fujairah/"><b>الفجيرة</b><span>معلومات عن المسبح والمعدات والموقع</span><i>استعرض صفحة الفجيرة ←</i></a>
-        <a class="city-card" href="/umm-al-quwain/"><b>أم القيوين</b><span>معلومات طلب الخدمة وتأكيد التغطية</span><i>استعرض صفحة أم القيوين ←</i></a>
+        <a class="city-card" href="dubai/"><b>دبي</b><span>معلومات الخدمات واحتياجات العقارات في دبي</span><i>استعرض صفحة دبي ←</i></a>
+        <a class="city-card" href="abu-dhabi/"><b>أبوظبي</b><span>معلومات طلب الخدمة في أبوظبي</span><i>استعرض صفحة أبوظبي ←</i></a>
+        <a class="city-card" href="sharjah/"><b>الشارقة</b><span>معلومات المسابح السكنية والمنشآت</span><i>استعرض صفحة الشارقة ←</i></a>
+        <a class="city-card" href="ajman/"><b>عجمان</b><span>تفاصيل تساعد على تقييم طلب الخدمة</span><i>استعرض صفحة عجمان ←</i></a>
+        <a class="city-card" href="ras-al-khaimah/"><b>رأس الخيمة</b><span>معلومات للمواقع السكنية والساحلية</span><i>استعرض صفحة رأس الخيمة ←</i></a>
+        <a class="city-card" href="fujairah/"><b>الفجيرة</b><span>معلومات عن المسبح والمعدات والموقع</span><i>استعرض صفحة الفجيرة ←</i></a>
+        <a class="city-card" href="umm-al-quwain/"><b>أم القيوين</b><span>معلومات طلب الخدمة وتأكيد التغطية</span><i>استعرض صفحة أم القيوين ←</i></a>
       </div>
     </div>
   </section>
@@ -117,7 +129,7 @@
 
   <section class="section dark-section" id="trust">
     <div class="container work-grid">
-      <div><p class="eyebrow">الوضوح والثقة</p><h2>معلومات موثقة بلا وعود غير مثبتة</h2><p>نوضح نطاق العمل والمواد والقطع المطلوبة قبل التنفيذ. ولا نعرض صوراً توضيحية باعتبارها مشاريع سابقة، أو تقييمات غير موثقة باعتبارها آراء عملاء.</p><p>سيُضاف معرض الأعمال وآراء العملاء بعد توفير مواد أصلية وموافقات النشر اللازمة.</p><a class="btn btn-light" href="/#contact" data-cta="trust_contact">تواصل لتقييم طلبك</a></div>
+      <div><p class="eyebrow">الوضوح والثقة</p><h2>معلومات موثقة بلا وعود غير مثبتة</h2><p>نوضح نطاق العمل والمواد والقطع المطلوبة قبل التنفيذ. ولا نعرض صوراً توضيحية باعتبارها مشاريع سابقة، أو تقييمات غير موثقة باعتبارها آراء عملاء.</p><p>سيُضاف معرض الأعمال وآراء العملاء بعد توفير مواد أصلية وموافقات النشر اللازمة.</p><a class="btn btn-light" href="./#contact" data-cta="trust_contact">تواصل لتقييم طلبك</a></div>
       <div class="work-placeholders"><div><b>نطاق عمل واضح</b><span>تفاصيل ما يشمله العرض وما لا يشمله</span></div><div><b>صور أصلية فقط</b><span>لا تُعرض الأعمال إلا بعد التوثيق</span></div><div><b>مراجعات موثقة</b><span>تُضاف بعد الحصول على موافقة أصحابها</span></div></div>
     </div>
   </section>
@@ -134,7 +146,7 @@
 
   <section class="section contact-section" id="contact">
     <div class="container contact-grid">
-      <div><p class="eyebrow">تواصل مع الريان</p><h2>أرسل تفاصيل المسبح لبدء تقييم الطلب</h2><p>املأ البيانات الأساسية. سيفتح الموقع رسالة واتساب جاهزة بعد إعداد رقم الشركة في ملف الإعدادات. لا يرسل النموذج بياناتك إلى خادم ولا يحفظها في قاعدة بيانات.</p><div class="contact-details"><a data-phone-link href="tel:YOUR_PHONE_NUMBER">☎ PHONE_PLACEHOLDER</a><a data-wa-link href="https://wa.me/YOUR_WHATSAPP_NUMBER">◉ تواصل عبر واتساب</a><a href="/privacy.html">سياسة الخصوصية</a></div><p class="micro">بيانات الاتصال ومعرّفات التحليلات تُضبط في assets/site-config.js قبل النشر.</p></div>
+      <div><p class="eyebrow">تواصل مع الريان</p><h2>أرسل تفاصيل المسبح لبدء تقييم الطلب</h2><p>املأ البيانات الأساسية. سيفتح الموقع رسالة واتساب جاهزة بعد إعداد رقم الشركة في ملف الإعدادات. لا يرسل النموذج بياناتك إلى خادم ولا يحفظها في قاعدة بيانات.</p><div class="contact-details"><a data-phone-link href="tel:YOUR_PHONE_NUMBER">☎ PHONE_PLACEHOLDER</a><a data-wa-link href="https://wa.me/YOUR_WHATSAPP_NUMBER">◉ تواصل عبر واتساب</a><a href="privacy.html">سياسة الخصوصية</a></div><p class="micro">بيانات الاتصال ومعرّفات التحليلات تُضبط في assets/site-config.js قبل النشر.</p></div>
       <form class="quote-form" id="quote-form">
         <h3>طلب معاينة أو عرض سعر</h3>
         <label>الاسم<input name="name" autocomplete="name" placeholder="الاسم الكامل" required></label>
@@ -151,8 +163,8 @@
 </main>
 <footer class="footer">
   <div class="container footer-grid">
-    <div><a class="brand footer-brand" href="/"><span class="brand-icon">ر</span><span><b>الريان</b><small>إنشاء وصيانة حمامات السباحة</small></span></a><p>بوابة تعريفية لخدمات حمامات السباحة في الإمارات. يتم تأكيد نطاق الخدمة الفعلي قبل ترتيب الزيارة.</p></div>
-    <div><h3>روابط مهمة</h3><a href="/#services">الخدمات</a><a href="/#emirates">الإمارات السبع</a><a href="/#faq">الأسئلة الشائعة</a><a href="/privacy.html">الخصوصية</a></div>
+    <div><a class="brand footer-brand" href="./"><span class="brand-icon">ر</span><span><b>الريان</b><small>إنشاء وصيانة حمامات السباحة</small></span></a><p>بوابة تعريفية لخدمات حمامات السباحة في الإمارات. يتم تأكيد نطاق الخدمة الفعلي قبل ترتيب الزيارة.</p></div>
+    <div><h3>روابط مهمة</h3><a href="./#services">الخدمات</a><a href="./#emirates">الإمارات السبع</a><a href="./#faq">الأسئلة الشائعة</a><a href="privacy.html">الخصوصية</a></div>
     <div><h3>التواصل</h3><a data-phone-link href="tel:YOUR_PHONE_NUMBER">PHONE_PLACEHOLDER</a><a data-wa-link href="https://wa.me/YOUR_WHATSAPP_NUMBER">واتساب</a><span>الإمارات العربية المتحدة</span></div>
   </div>
   <div class="container copyright">© <span data-year></span> الريان لإنشاء وصيانة حمامات السباحة. جميع الحقوق محفوظة.</div>
