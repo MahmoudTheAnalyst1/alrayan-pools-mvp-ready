@@ -1,4 +1,4 @@
-name: Package Al Rayan Pools website
+name: Package and validate Al Rayan Pools website
 
 on:
   push:
@@ -15,9 +15,12 @@ jobs:
     steps:
       - name: Check out website
         uses: actions/checkout@v4
+      - name: Check JavaScript syntax
+        run: node --check script.js
+      - name: Validate local links and image assets
+        run: python3 scripts/validate_site.py
       - name: Build complete ZIP archive
-        run: |
-          zip -r AlRayan_Pools_UAE_Complete.zip . -x ".git/*"
+        run: zip -r AlRayan_Pools_UAE_Complete.zip . -x ".git/*"
       - name: Upload website ZIP
         uses: actions/upload-artifact@v4
         with:
