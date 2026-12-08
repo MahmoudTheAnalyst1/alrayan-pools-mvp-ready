@@ -11,6 +11,7 @@ class Collector(HTMLParser):
     def __init__(self):
         super().__init__()
         self.refs = []
+        self.imgs = []
         self.has_project_base = False
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -22,6 +23,8 @@ class Collector(HTMLParser):
             self.refs.append(("link", a["href"]))
         if tag in ("img", "source") and a.get("src"):
             self.refs.append(("image", a["src"]))
+        if tag == "img":
+            self.imgs.append((a.get("src", ""), a.get("alt", "")))
         if tag == "a" and a.get("href"):
             self.refs.append(("anchor", a["href"]))
 
@@ -59,6 +62,9 @@ for page in html_files:
     if 'dir="rtl"' in text or "dir='rtl'" in text:
         rtl_pages += 1
     base_at_root = parser.has_project_base or "projectBase" in text or "cities" in page.parts
+    for src, alt in parser.imgs:
+        if not alt.strip():
+            errors.append(f"Missing/empty image alt: {page.relative_to(ROOT)} -> {src or '(missing src)'}")
     for kind, ref in parser.refs:
         target = local_target(ref, page, base_at_root)
         if target is None:
