@@ -131,6 +131,14 @@
       'equipment-installation':'اطلب تنسيق تركيب معدات المسبح',
       'pool-renovation':'استكشف حلول تجديد الحوض والتشطيبات'
     };
+    const serviceNames = {
+      'pool-construction':'إنشاء المسابح','pool-design':'تصميم المسابح','pool-building':'بناء المسابح',
+      'pool-maintenance':'صيانة المسابح','pool-cleaning':'تنظيف المسابح','pool-repair':'إصلاح المسابح',
+      'leak-detection':'كشف تسربات المسابح','filter-maintenance':'صيانة فلاتر المسابح',
+      'pump-maintenance':'صيانة مضخات المسابح','water-disinfection':'تعقيم مياه المسابح',
+      'equipment-supply':'توريد معدات المسابح','equipment-installation':'تركيب معدات المسابح',
+      'pool-renovation':'تجديد المسابح'
+    };
     const serviceImages = {
       'pool-construction':'images/client-library/services/pool_construction.webp',
       'pool-design':'images/client-library/hero/luxury-villa-pool.webp',
@@ -158,9 +166,7 @@
       const image = document.querySelector('.service-page-image img');
       if (image && serviceImages[service]) {
         image.src = serviceImages[service];
-        image.alt = service === 'pool-renovation'
-          ? 'مرجع بصري لتجديد مسبح في ' + emirateNames[city] + ' وإعادة تأهيل التشطيبات'
-          : 'صورة توضيحية لخدمة ' + serviceLabels[service] + ' في ' + emirateNames[city];
+        image.alt = 'صورة توضيحية لأعمال ' + serviceNames[service] + ' في ' + emirateNames[city];
         image.width = 551; image.height = 230;
       }
       if (service === 'pool-renovation') {
