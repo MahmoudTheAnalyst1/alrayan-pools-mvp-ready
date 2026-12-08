@@ -1,7 +1,7 @@
 {
-  "status": "MVP image assets generated",
-  "total_assets": 15,
-  "note": "14 existing illustrative image assets plus the user-provided luxury homepage banner, now stored as one optimized AVIF file for direct browser loading. The previous segmented text payload is no longer required. Existing WebP hero remains as a fallback for browsers without AVIF support.",
+  "status": "Image library expanded with user-supplied pool photography",
+  "total_assets": 27,
+  "note": "The image library includes the existing custom illustrations and the optimized homepage AVIF banner, plus 12 WebP reference photographs supplied in AlRayan_Images_Pack(1).zip. Reference photographs are not represented as verified completed Al Rayan projects.",
   "assets": [
     {
       "file": "images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp",
@@ -125,6 +125,126 @@
       "width": 1000,
       "height": 667,
       "file_size_bytes": 38897
+    },
+    {
+      "file": "images/client-library/hero/luxury-villa-pool.webp",
+      "alt": "مسبح فيلا فاخرة ضمن مساحة خارجية منسقة",
+      "title": "تصميم مسابح الفلل",
+      "category": "hero",
+      "format": "WebP",
+      "type": "User-provided reference photograph",
+      "source": "AlRayan_Images_Pack(1).zip",
+      "caption": "صورة مرجعية من الحزمة المرفقة. لا تُنسب إلى مشروع منفذ للريان أو إلى موقع محدد دون توثيق المصدر والحصول على موافقة النشر."
+    },
+    {
+      "file": "images/client-library/hero/night-pool.webp",
+      "alt": "مسبح فيلا مضاء ليلاً مع انعكاسات الإضاءة على الماء",
+      "title": "تصميم المسابح والإضاءة الليلية",
+      "category": "hero-gallery",
+      "format": "WebP",
+      "type": "User-provided reference photograph",
+      "source": "AlRayan_Images_Pack(1).zip",
+      "caption": "صورة مرجعية من الحزمة المرفقة. لا تُنسب إلى مشروع منفذ للريان أو إلى موقع محدد دون توثيق المصدر والحصول على موافقة النشر."
+    },
+    {
+      "file": "images/client-library/gallery/waterfall-pool.webp",
+      "alt": "شلال مائي مدمج مع حوض سباحة وحديقة خارجية",
+      "title": "الشلالات والعناصر المائية",
+      "category": "gallery",
+      "format": "WebP",
+      "type": "User-provided reference photograph",
+      "source": "AlRayan_Images_Pack(1).zip",
+      "caption": "صورة مرجعية من الحزمة المرفقة. لا تُنسب إلى مشروع منفذ للريان أو إلى موقع محدد دون توثيق المصدر والحصول على موافقة النشر."
+    },
+    {
+      "file": "images/client-library/gallery/waterfall-detail.webp",
+      "alt": "تفصيل شلال مائي ينساب إلى المسبح",
+      "title": "تفاصيل الشلالات المائية",
+      "category": "gallery",
+      "format": "WebP",
+      "type": "User-provided reference photograph",
+      "source": "AlRayan_Images_Pack(1).zip",
+      "caption": "صورة مرجعية من الحزمة المرفقة. لا تُنسب إلى مشروع منفذ للريان أو إلى موقع محدد دون توثيق المصدر والحصول على موافقة النشر."
+    },
+    {
+      "file": "images/client-library/gallery/underwater-lighting.webp",
+      "alt": "وحدة إنارة مثبتة داخل جدار المسبح تحت الماء",
+      "title": "إنارة المسابح تحت الماء",
+      "category": "gallery",
+      "format": "WebP",
+      "type": "User-provided reference photograph",
+      "source": "AlRayan_Images_Pack(1).zip",
+      "caption": "صورة مرجعية من الحزمة المرفقة. لا تُنسب إلى مشروع منفذ للريان أو إلى موقع محدد دون توثيق المصدر والحصول على موافقة النشر."
+    },
+    {
+      "file": "images/client-library/maintenance/water_quality_testing.webp",
+      "alt": "فني يفحص مؤشرات جودة مياه المسبح بأداة قياس",
+      "title": "فحص جودة وتعقيم المياه",
+      "category": "water-quality",
+      "format": "WebP",
+      "type": "User-provided reference photograph",
+      "source": "AlRayan_Images_Pack(1).zip",
+      "caption": "صورة مرجعية من الحزمة المرفقة. لا تُنسب إلى مشروع منفذ للريان أو إلى موقع محدد دون توثيق المصدر والحصول على موافقة النشر."
+    },
+    {
+      "file": "images/client-library/maintenance/pool_cleaning.webp",
+      "alt": "عامل ينظف سطح المسبح ويزيل الشوائب العائمة",
+      "title": "تنظيف المسابح",
+      "category": "cleaning",
+      "format": "WebP",
+      "type": "User-provided reference photograph",
+      "source": "AlRayan_Images_Pack(1).zip",
+      "caption": "صورة مرجعية من الحزمة المرفقة. لا تُنسب إلى مشروع منفذ للريان أو إلى موقع محدد دون توثيق المصدر والحصول على موافقة النشر."
+    },
+    {
+      "file": "images/client-library/maintenance/pool_tile_repair.webp",
+      "alt": "فني يعالج بلاط وتشطيبات حافة المسبح",
+      "title": "إصلاح وتجديد بلاط المسابح",
+      "category": "repair",
+      "format": "WebP",
+      "type": "User-provided reference photograph",
+      "source": "AlRayan_Images_Pack(1).zip",
+      "caption": "صورة مرجعية من الحزمة المرفقة. لا تُنسب إلى مشروع منفذ للريان أو إلى موقع محدد دون توثيق المصدر والحصول على موافقة النشر."
+    },
+    {
+      "file": "images/client-library/services/pool_construction.webp",
+      "alt": "أعمال إنشاء هيكل حوض سباحة في موقع فيلا",
+      "title": "إنشاء وبناء المسابح",
+      "category": "construction",
+      "format": "WebP",
+      "type": "User-provided reference photograph",
+      "source": "AlRayan_Images_Pack(1).zip",
+      "caption": "صورة مرجعية من الحزمة المرفقة. لا تُنسب إلى مشروع منفذ للريان أو إلى موقع محدد دون توثيق المصدر والحصول على موافقة النشر."
+    },
+    {
+      "file": "images/client-library/services/filtration_equipment.webp",
+      "alt": "مضخة وفلتر وصمامات وأنابيب تدوير مياه المسبح",
+      "title": "أنظمة الترشيح ومعدات المسابح",
+      "category": "equipment",
+      "format": "WebP",
+      "type": "User-provided reference photograph",
+      "source": "AlRayan_Images_Pack(1).zip",
+      "caption": "صورة مرجعية من الحزمة المرفقة. لا تُنسب إلى مشروع منفذ للريان أو إلى موقع محدد دون توثيق المصدر والحصول على موافقة النشر."
+    },
+    {
+      "file": "images/client-library/projects/pool-renovation-before-after.webp",
+      "alt": "مقارنة بصرية قبل وبعد تجديد حوض سباحة",
+      "title": "مرجع بصري لتجديد المسابح",
+      "category": "project-reference",
+      "format": "WebP",
+      "type": "User-provided reference photograph",
+      "source": "AlRayan_Images_Pack(1).zip",
+      "caption": "صورة مرجعية من الحزمة المرفقة. لا تُنسب إلى مشروع منفذ للريان أو إلى موقع محدد دون توثيق المصدر والحصول على موافقة النشر."
+    },
+    {
+      "file": "images/client-library/projects/resort-pool.webp",
+      "alt": "مسبح منتجع تحيط به أشجار النخيل ومساحات خضراء",
+      "title": "مرجع بصري لمسابح المنتجعات",
+      "category": "project-reference",
+      "format": "WebP",
+      "type": "User-provided reference photograph",
+      "source": "AlRayan_Images_Pack(1).zip",
+      "caption": "صورة مرجعية من الحزمة المرفقة. لا تُنسب إلى مشروع منفذ للريان أو إلى موقع محدد دون توثيق المصدر والحصول على موافقة النشر."
     }
   ]
 }
