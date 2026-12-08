@@ -103,9 +103,21 @@
         link.href = 'tel:' + phone;
         if (link.textContent.includes('PHONE_PLACEHOLDER')) link.textContent = link.textContent.replace('PHONE_PLACEHOLDER', phone);
       });
+    } else {
+      const contactUrl = (CONFIG.domain || '/') + '#contact';
+      document.querySelectorAll('[data-phone-link]').forEach((link) => {
+        link.href = contactUrl;
+        link.setAttribute('aria-label', 'رقم الاتصال بانتظار اعتماد الشركة؛ افتح نموذج التواصل');
+      });
     }
     if (wa && !wa.includes('PLACEHOLDER') && wa.length >= 8) {
       document.querySelectorAll('[data-wa-link]').forEach((link) => { link.href = 'https://wa.me/' + wa; });
+    } else {
+      const contactUrl = (CONFIG.domain || '/') + '#contact';
+      document.querySelectorAll('[data-wa-link]').forEach((link) => {
+        link.href = contactUrl;
+        link.setAttribute('aria-label', 'واتساب بانتظار اعتماد الرقم؛ افتح نموذج التواصل');
+      });
     }
   };
 
