@@ -99,7 +99,7 @@
     const phone = (CONFIG.phoneNumber || '').replace(/[^0-9+]/g, '');
     const wa = (CONFIG.whatsappNumber || '').replace(/[^0-9]/g, '');
     if (phone && !phone.includes('PLACEHOLDER') && phone.length >= 7) {
-      document.querySelectorAll('[data-phone-link], a[href^="tel:"], a[href*="YOUR_PHONE_NUMBER"], a[href*="PHONE_PLACEHOLDER"]').forEach((link) => {
+      document.querySelectorAll('[data-phone-link], a[href^="tel:"], ').forEach((link) => {
         link.href = 'tel:' + phone;
         link.textContent = link.textContent.replace(/YOUR_PHONE_NUMBER|PHONE_PLACEHOLDER|\+971568020563/g, '056 802 0563');
         link.setAttribute('aria-label', 'اتصل بالريان على 056 802 0563');
@@ -108,7 +108,7 @@
     if (wa && !wa.includes('PLACEHOLDER') && wa.length >= 8) {
       document.querySelectorAll('[data-wa-link], a[href*="wa.me"]').forEach((link) => {
         link.href = 'https://wa.me/' + wa;
-        link.textContent = link.textContent.replace(/YOUR_WHATSAPP_NUMBER|WHATSAPP_PLACEHOLDER/g, '056 802 0563');
+        if (link.textContent.includes('YOUR_') || link.textContent.includes('PLACEHOLDER')) link.textContent = '056 802 0563';
         link.setAttribute('aria-label', 'تواصل مع الريان عبر واتساب على 056 802 0563');
       });
     }
@@ -206,7 +206,7 @@
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
-      node.nodeValue = node.nodeValue.replace(/استشارة مجانية/g, 'استشارة فنية').replace(/خلال دقائق/g, '').replace(/عرض سعر مجاني/g, 'عرض سعر مخصص');
+      node.nodeValue = node.nodeValue.replace(/استشارة مجانية/g, 'استشارة فنية').replace(/مجانية/g, 'فنية').replace(/مجاني/g, 'مخصص').replace(/خلال دقائق/g, '');
     }
   };
 
@@ -253,8 +253,8 @@
       if (!form.reportValidity()) return;
       const data = new FormData(form);
       const status = form.querySelector('.form-status');
-      const rawWa = (CONFIG.whatsappNumber || 'YOUR_WHATSAPP_NUMBER').replace(/[^0-9]/g, '');
-      if (!rawWa || rawWa === 'YOURWHATSAPPNUMBER' || rawWa.includes('PLACEHOLDER')) {
+      const rawWa = (CONFIG.whatsappNumber || '').replace(/[^0-9]/g, '');
+      if (!rawWa || rawWa.includes('PLACEHOLDER')) {
         if (status) status.textContent = 'لم يُعتمد رقم واتساب الشركة بعد. يلزم إدخال الرقم الدولي الصحيح في ملف إعدادات الموقع قبل استقبال الطلبات.';
         return;
       }
