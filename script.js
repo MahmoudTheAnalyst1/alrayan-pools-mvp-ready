@@ -5,6 +5,18 @@
   const CONFIG = window.AL_RAYAN_CONFIG || {};
   const CONSENT_KEY = 'alrayan_tracking_consent_v1';
   const isConfigured = (value, pattern) => typeof value === 'string' && pattern.test(value);
+  const setResponsiveImage = (image, src, alt) => {
+    if (!image || !src) return;
+    image.src = src;
+    image.srcset = src.endsWith('.webp') ? src + ' 1x, ' + src.replace('.webp', '@2x.webp') + ' 2x' : '';
+    image.alt = alt || image.alt || '';
+    image.width = 551;
+    image.height = 230;
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.style.aspectRatio = '551 / 230';
+    image.style.objectFit = 'cover';
+  };
 
   const getConsent = () => {
     try { return localStorage.getItem(CONSENT_KEY); } catch (_) { return null; }
@@ -152,7 +164,7 @@
       'water-disinfection':'images/client-library/maintenance/water_quality_testing.webp',
       'equipment-supply':'images/client-library/services/filtration_equipment.webp',
       'equipment-installation':'images/client-library/services/filtration_equipment.webp',
-      'pool-renovation':'images/client-library/projects/pool-renovation-before-after.webp'
+      'pool-renovation':'images/client-library/maintenance/pool_tile_repair.webp'
     };
     const emirateNames = {'dubai':'دبي','abu-dhabi':'أبوظبي','sharjah':'الشارقة','ajman':'عجمان','ras-al-khaimah':'رأس الخيمة','fujairah':'الفجيرة','umm-al-quwain':'أم القيوين'};
     const parts = path.split('/').filter(Boolean);
@@ -165,17 +177,13 @@
       });
       const image = document.querySelector('.service-page-image img');
       if (image && serviceImages[service]) {
-        image.src = serviceImages[service];
-        image.alt = 'صورة توضيحية لأعمال ' + serviceNames[service] + ' في ' + emirateNames[city];
-        image.width = 551; image.height = 230;
+        setResponsiveImage(image, serviceImages[service], 'فني يعالج بلاط وتشطيب حافة المسبح');
       }
       if (service === 'pool-renovation') {
         const figure = document.querySelector('.service-page-image');
         if (figure && !figure.querySelector('[data-renovation-detail]')) {
           const detail = document.createElement('img');
-          detail.src = 'images/client-library/maintenance/pool_tile_repair.webp';
-          detail.alt = 'تفاصيل إصلاح بلاط وحواف المسبح ضمن أعمال التجديد في ' + emirateNames[city];
-          detail.width = 551; detail.height = 230; detail.loading = 'lazy';
+          setResponsiveImage(detail, 'images/client-library/maintenance/pool_tile_repair.webp', 'فني يعالج بلاط وتشطيب حافة المسبح');
           detail.dataset.renovationDetail = 'true';
           figure.appendChild(detail);
         }
@@ -195,14 +203,12 @@
       if (hero) {
         const existingHeroImage = hero.querySelector('img') || document.querySelector('.service-page-image img');
         if (existingHeroImage) {
-          existingHeroImage.src = cityImages[city];
-          existingHeroImage.alt = 'مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية';
-          existingHeroImage.width = 551; existingHeroImage.height = 230;
+          setResponsiveImage(existingHeroImage, cityImages[city], 'مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية');
         } else if (!hero.querySelector('[data-emirate-hero]')) {
         const figure = document.createElement('figure');
         figure.className = 'emirate-hero-image';
         figure.dataset.emirateHero = 'true';
-        figure.innerHTML = '<img src="' + cityImages[city] + '" width="551" height="230" loading="eager" alt="مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية"><figcaption>صورة تعريفية من مكتبة الصور</figcaption>';
+        figure.innerHTML = '<img src="' + cityImages[city] + '" srcset="' + cityImages[city] + ' 1x, ' + cityImages[city].replace('.webp','@2x.webp') + ' 2x" width="551" height="230" loading="lazy" decoding="async" style="aspect-ratio:551/230;object-fit:cover" alt="مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية"><figcaption>صورة تعريفية من مكتبة الصور</figcaption>';
         const breadcrumb = hero.querySelector('.breadcrumbs');
         if (breadcrumb) breadcrumb.insertAdjacentElement('afterend', figure);
         else hero.insertAdjacentElement('afterbegin', figure);
@@ -222,21 +228,93 @@
     applyPageContent();
     showConsentBanner();
 
+    // Consistent fine-line SVG service and contact icons.
+    const iconPaths = [
+      '<path d="M3 20 12 4l9 16H3Z"/><path d="M8 15h8"/>',
+      '<path d="M4 20V8l8-4 8 4v12"/><path d="M8 20v-7h8v7"/>',
+      '<path d="M4 7h16M6 7v12h12V7M9 4h6M9 11h6M9 15h6"/>',
+      '<path d="M4 14a8 8 0 0 0 16 0"/><path d="M6 14V8h12v6M9 8V5h6v3"/>',
+      '<path d="m4 17 5-5 3 3 8-9"/><path d="M14 6h6v6"/>',
+      '<path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="8"/>'
+    ];
+    document.querySelectorAll('.lux-service-icon').forEach((el, index) => {
+      el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + iconPaths[index % iconPaths.length] + '</svg>';
+      el.setAttribute('aria-hidden', 'true');
+    });
+    document.querySelectorAll('.float-wa').forEach((el) => {
+      const label = el.querySelector('span');
+      el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8.4 8.4 0 0 1-12.4 7.4L4 20l1.2-3.4A8.4 8.4 0 1 1 20 11.5Z"/><path d="M9 8.5c.5 2.5 2 4 4.5 5l1.2-1.2 2 1c-.3 1.4-1.2 2-2.6 1.8-3.8-.7-6.6-3.5-7.3-7.3C6.6 6.4 7.2 5.5 8.6 5.2l1 2L9 8.5Z"/></svg>' + (label ? '<span>' + label.textContent + '</span>' : '');
+    });
+    document.querySelectorAll('.float-call').forEach((el) => {
+      const label = el.querySelector('span');
+      el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h3l1.4 4-2 1.5a15 15 0 0 0 6.1 6.1l1.5-2 4 1.4v3c0 1.1-.9 2-2 2A15.5 15.5 0 0 1 4.5 5.5c0-1.1.9-2 2-2Z"/></svg>' + (label ? '<span>' + label.textContent + '</span>' : '');
+    });
+
+    // Subtle reveal on scroll, with a reduced-motion fallback.
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+      const revealObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+      document.querySelectorAll('main > section:not(.lux-hero), .lux-service-card, .lux-project-card, .lux-process-grid article, .lux-why-grid article').forEach((el) => {
+        if (el.closest('.lux-hero')) return;
+        el.classList.add('reveal-on-scroll');
+        revealObserver.observe(el);
+      });
+    }
+
+    // Accessible gallery lightbox.
+    const galleryItems = document.querySelectorAll('.lux-gallery-item');
+    if (galleryItems.length && !document.querySelector('.alrayan-lightbox')) {
+      const dialog = document.createElement('dialog');
+      dialog.className = 'alrayan-lightbox';
+      dialog.innerHTML = '<button type="button" class="alrayan-lightbox-close" aria-label="إغلاق الصورة">×</button><figure><img alt=""><figcaption></figcaption></figure>';
+      document.body.appendChild(dialog);
+      const lightboxImage = dialog.querySelector('img');
+      const lightboxCaption = dialog.querySelector('figcaption');
+      const closeLightbox = () => dialog.close();
+      dialog.querySelector('.alrayan-lightbox-close').addEventListener('click', closeLightbox);
+      dialog.addEventListener('click', (event) => { if (event.target === dialog) closeLightbox(); });
+      galleryItems.forEach((figure) => {
+        const image = figure.querySelector('img');
+        if (!image) return;
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'gallery-open';
+        trigger.setAttribute('aria-label', 'عرض الصورة بحجم أكبر');
+        trigger.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M10.8 7.8v6M7.8 10.8h6"/></svg>';
+        figure.appendChild(trigger);
+        trigger.addEventListener('click', () => {
+          lightboxImage.src = image.currentSrc || image.src;
+          lightboxImage.alt = image.alt;
+          lightboxCaption.textContent = figure.querySelector('figcaption')?.textContent || image.alt;
+          dialog.showModal();
+        });
+      });
+    }
+
     document.querySelectorAll('.nav-toggle').forEach((toggle) => {
       const header = toggle.closest('.header') || toggle.parentElement;
       const nav = header && header.querySelector('.nav');
       if (!nav) return;
       toggle.addEventListener('click', () => {
         const open = nav.classList.toggle('open');
+        document.body.classList.toggle('menu-open', open);
         toggle.setAttribute('aria-expanded', String(open));
       });
       nav.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => {
         nav.classList.remove('open');
+        document.body.classList.remove('menu-open');
         toggle.setAttribute('aria-expanded', 'false');
       }));
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && nav.classList.contains('open')) {
           nav.classList.remove('open');
+          document.body.classList.remove('menu-open');
           toggle.setAttribute('aria-expanded', 'false');
           toggle.focus();
         }
