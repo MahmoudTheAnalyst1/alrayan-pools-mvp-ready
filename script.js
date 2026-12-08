@@ -72,7 +72,7 @@
     }
     const banner = document.createElement('aside');
     banner.className = 'consent-banner';
-    banner.setAttribute('aria-label', 'اختيارات الخصوصية');
+    banner.setAttribute('aria-label', 'إعدادات الخصوصية');
     banner.innerHTML = '<div><strong>اختيارات الخصوصية</strong><p>قد يستخدم الموقع أدوات قياس اختيارية لفهم الأداء وتحسين التجربة. لن تُحمّل أدوات التحليل أو التسويق قبل اختيارك. يمكنك الموافقة أو الرفض.</p><a href="privacy.html">راجع سياسة الخصوصية</a></div><div class="consent-actions"><button type="button" class="btn btn-primary" data-consent="accepted">أوافق على القياس</button><button type="button" class="btn btn-outline consent-reject" data-consent="rejected">رفض القياس</button></div>';
     document.body.appendChild(banner);
     banner.querySelectorAll('[data-consent]').forEach((button) => {
