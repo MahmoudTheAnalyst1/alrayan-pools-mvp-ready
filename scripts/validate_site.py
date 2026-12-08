@@ -78,6 +78,18 @@ for page in html_files:
         errors.append(f"HTML parse: {page.relative_to(ROOT)}: {exc}")
         continue
     text = page.read_text(encoding="utf-8")
+    rel_page = page.relative_to(ROOT).as_posix()
+    if re.search(r"images/(?:hero|services|gallery|projects|maintenance)/", text, re.I):
+        errors.append(f"Legacy image path outside client-library: {rel_page}")
+    if "pool-renovation-before-after" in text:
+        if rel_page != "index.html":
+            errors.append(f"Before/after image referenced outside projects page: {rel_page}")
+        else:
+            occurrence = text.find("pool-renovation-before-after")
+            section_start = text.rfind("<section", 0, occurrence)
+            section_tag = text[section_start:text.find(">", section_start) + 1] if section_start >= 0 else ""
+            if 'id="projects"' not in section_tag and "id='projects'" not in section_tag:
+                errors.append("Before/after image is not inside the homepage projects section")
     if 'dir="rtl"' in text or "dir='rtl'" in text:
         rtl_pages += 1
     base_at_root = parser.has_project_base or "projectBase" in text or "cities" in page.parts
