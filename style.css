@@ -678,3 +678,7 @@ select:focus-visible, textarea:focus-visible {
   .lux-header, .header { background: rgba(6,43,67,.98) !important; }
   .lux-nav, .nav { background: #062b43 !important; }
 }
+
+
+/* Keep intro and footer visually connected to the document gradient. */
+.lux-intro-strip, .lux-footer, .footer { background: transparent !important; }
