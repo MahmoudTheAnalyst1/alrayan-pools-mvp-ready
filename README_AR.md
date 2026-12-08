@@ -65,3 +65,7 @@
 
 ## تقرير المرحلة الثانية
 راجع `docs/PHASE_2_COMPLETION_REPORT.md` للتغييرات المنفذة وما يتطلب بيانات أو عملاً لاحقاً.
+
+## توليد صفحات الخدمات مستقبلاً
+
+يحتوي `templates/service-page.html` على قالب HTML فعلي، ويقرأ `scripts/build-pages.js` بيانات الإمارات والخدمات. لإنشاء صفحات الخدمة × الإمارة، أضف ملف `data/service-content.json` بمحتوى فريد ومراجع لكل مفتاح بصيغة `emirate-slug/service-slug`، ويجب أن يتضمن `intro` و`details` و`localNote` ومصفوفة `faq` من سؤالين وإجابتين على الأقل. ثم شغّل `node scripts/build-pages.js`. لن ينشئ السكربت صفحات ناقصة المحتوى. الصفحات الناتجة تبقى noindex حتى اعتماد التغطية والأدلة المحلية.
