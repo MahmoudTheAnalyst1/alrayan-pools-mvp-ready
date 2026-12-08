@@ -85,6 +85,16 @@
   };
 
 
+  const EMIRATE_NAMES = {
+    'dubai':'دبي','abu-dhabi':'أبوظبي','sharjah':'الشارقة','ajman':'عجمان',
+    'ras-al-khaimah':'رأس الخيمة','fujairah':'الفجيرة','umm-al-quwain':'أم القيوين'
+  };
+  const getPageEmirate = () => {
+    const segments = window.location.pathname.split('/').filter(Boolean);
+    const slug = segments.find((segment) => Object.prototype.hasOwnProperty.call(EMIRATE_NAMES, segment));
+    return slug ? EMIRATE_NAMES[slug] : '';
+  };
+
   const configureContactLinks = () => {
     const phone = (CONFIG.phoneNumber || '').replace(/[^0-9+]/g, '');
     const wa = (CONFIG.whatsappNumber || '').replace(/[^0-9]/g, '');
@@ -147,7 +157,7 @@
         return;
       }
       const details = {
-        city: String(data.get('city') || ''),
+        city: String(data.get('city') || getPageEmirate()),
         area: String(data.get('area') || ''),
         service: String(data.get('service') || ''),
         form_id: form.id || 'quote-form'
