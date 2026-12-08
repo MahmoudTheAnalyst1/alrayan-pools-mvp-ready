@@ -1,7 +1,7 @@
 {
   "status": "MVP image assets generated",
   "total_assets": 15,
-  "note": "14 existing image assets plus the user-provided hero image, delivered as a compressed AVIF payload split into 10 text segments under images/hero/optimized-parts/ and assembled by script.js at runtime. The existing images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp remains the fallback.",
+  "note": "15 image library entries total: 14 existing assets plus the user-provided, optimized homepage hero. The hero is an AVIF payload (1000×667, 38,897 decoded bytes) split into 10 Base64 text parts under images/hero/optimized-parts/ and assembled by script.js at runtime. The previous WebP hero remains the fallback.",
   "assets": [
     {
       "file": "images/hero/alrayan-home-hero-dubai-luxury-villa-pool.webp",
