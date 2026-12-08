@@ -108,7 +108,8 @@
     if (wa && !wa.includes('PLACEHOLDER') && wa.length >= 8) {
       document.querySelectorAll('[data-wa-link], a[href*="wa.me"]').forEach((link) => {
         link.href = 'https://wa.me/' + wa;
-        link.setAttribute('aria-label', 'تواصل مع الريان عبر واتساب');
+        link.textContent = link.textContent.replace(/YOUR_WHATSAPP_NUMBER|WHATSAPP_PLACEHOLDER/g, '056 802 0563');
+        link.setAttribute('aria-label', 'تواصل مع الريان عبر واتساب على 056 802 0563');
       });
     }
   };
