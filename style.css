@@ -478,3 +478,17 @@ p,li,summary{font-family:var(--font-arabic);line-height:1.9}
  html{scroll-behavior:auto}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Image source package: preserve native 551x230 pixel dimensions without upscaling. */
+.lux-hero-picture,.service-page-image,.emirate-hero-image{width:100%;max-width:551px;margin:0 auto 22px;overflow:hidden;position:relative}
+.lux-hero-picture:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,15,27,.10) 10%,rgba(3,15,27,.76) 100%);pointer-events:none}
+.lux-hero-image,.service-page-image img,.emirate-hero-image img,.lux-service-image,.lux-gallery-item img,.lux-project-card img{display:block;width:100%;max-width:551px;height:auto;aspect-ratio:551/230;object-fit:cover;margin-inline:auto}
+.lux-hero{min-height:0;background:linear-gradient(135deg,#061827,#092f48)}
+.lux-hero-copy{background:linear-gradient(110deg,rgba(4,18,31,.98),rgba(4,26,43,.96) 58%,rgba(4,31,50,.92));}
+.service-page-image{padding:0}
+.service-page-image img+img{margin-top:14px}
+.emirate-hero-image{margin:20px 0 24px;border-radius:16px;background:#092d45}
+.emirate-hero-image figcaption{font-size:12px;color:#748995;margin-top:5px}
+.lux-project-note{font-size:12px;line-height:1.6;color:#71838c;margin-top:12px}
+@media(max-width:600px){.lux-hero-picture,.service-page-image,.emirate-hero-image{max-width:100%}.lux-hero-image,.service-page-image img,.emirate-hero-image img{aspect-ratio:551/230}.lux-hero-copy-inner{padding-top:26px}}
