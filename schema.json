@@ -3,37 +3,77 @@
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://DOMAIN_PLACEHOLDER/#organization",
+      "@id": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/#organization",
       "name": "الريان لإنشاء وصيانة حمامات السباحة",
-      "url": "https://DOMAIN_PLACEHOLDER/",
+      "url": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/",
       "description": "معلومات وخدمات إنشاء وتصميم وصيانة وتنظيف وإصلاح حمامات السباحة في الإمارات العربية المتحدة."
     },
     {
+      "@type": [
+        "LocalBusiness",
+        "HomeAndConstructionBusiness"
+      ],
+      "@id": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/#localbusiness",
+      "name": "الريان لإنشاء وصيانة حمامات السباحة",
+      "url": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/",
+      "description": "خدمات إنشاء وتصميم وصيانة وتنظيف وتجديد حمامات السباحة في الإمارات العربية المتحدة. تُراجع إمكانية الخدمة في المنطقة قبل تأكيد الزيارة.",
+      "areaServed": {
+        "@type": "Country",
+        "name": "الإمارات العربية المتحدة"
+      },
+      "parentOrganization": {
+        "@id": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/#organization"
+      },
+      "telephone": "+971568020563",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+971568020563",
+        "contactType": "customer service",
+        "availableLanguage": [
+          "Arabic",
+          "English"
+        ]
+      }
+    },
+    {
+      "@type": "Service",
+      "@id": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/#pool-services",
+      "name": "خدمات إنشاء وصيانة حمامات السباحة",
+      "serviceType": "إنشاء وتصميم وبناء وصيانة وتنظيف وتجديد حمامات السباحة، وفحص التسربات والمعدات ومعالجة المياه",
+      "provider": {
+        "@id": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/#localbusiness"
+      },
+      "areaServed": {
+        "@type": "Country",
+        "name": "الإمارات العربية المتحدة"
+      }
+    },
+    {
       "@type": "WebSite",
-      "@id": "https://DOMAIN_PLACEHOLDER/#website",
-      "url": "https://DOMAIN_PLACEHOLDER/",
+      "@id": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/#website",
+      "url": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/",
       "name": "الريان لإنشاء وصيانة حمامات السباحة",
       "inLanguage": "ar-AE",
       "publisher": {
-        "@id": "https://DOMAIN_PLACEHOLDER/#organization"
+        "@id": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/#organization"
       }
     },
     {
       "@type": "WebPage",
-      "@id": "https://DOMAIN_PLACEHOLDER/#webpage",
-      "url": "https://DOMAIN_PLACEHOLDER/",
+      "@id": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/#webpage",
+      "url": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/",
       "name": "خدمات المسابح في الإمارات | الريان",
       "inLanguage": "ar-AE",
       "isPartOf": {
-        "@id": "https://DOMAIN_PLACEHOLDER/#website"
+        "@id": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/#website"
       },
       "about": {
-        "@id": "https://DOMAIN_PLACEHOLDER/#organization"
+        "@id": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/#organization"
       }
     },
     {
       "@type": "FAQPage",
-      "@id": "https://DOMAIN_PLACEHOLDER/#faq",
+      "@id": "https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/#faq",
       "mainEntity": [
         {
           "@type": "Question",

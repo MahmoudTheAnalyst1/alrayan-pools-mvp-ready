@@ -1,0 +1,80 @@
+name: Al Rayan final QA (unpublished branch)
+
+on:
+  push:
+    branches:
+      - work/final-seo-tracking-mobile
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out this development branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check script.js
+          node --check scripts/capture_visual_review.cjs
+
+      - name: Validate local links and image assets
+        run: python3 scripts/validate_site.py
+
+      - name: Validate SEO metadata, canonicals, sitemap, robots and schema
+        run: python3 scripts/validate_seo.py
+
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright@1.58.2 lighthouse@12.8.2
+          npx playwright install --with-deps chromium
+
+      - name: Serve this branch locally (no deployment)
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/alrayan-http.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then
+              echo "Local preview server is ready."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/alrayan-http.log
+          exit 1
+
+      - name: Test responsive layouts, privacy controls, contact buttons and form
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: node scripts/capture_visual_review.cjs
+
+      - name: Run Lighthouse mobile and desktop audits
+        run: |
+          mkdir -p visual-review
+          CHROME_BIN="$(find "$HOME/.cache/ms-playwright" -type f -name chrome | head -n 1)"
+          if [ -z "$CHROME_BIN" ]; then
+            echo "Playwright Chromium binary was not found."
+            exit 1
+          fi
+          export CHROME_PATH="$CHROME_BIN"
+          npx lighthouse http://127.0.0.1:4173/ --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=visual-review/lighthouse-mobile.json --quiet
+          npx lighthouse http://127.0.0.1:4173/ --preset=desktop --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=visual-review/lighthouse-desktop.json --quiet
+          node -e "for (const f of ['visual-review/lighthouse-mobile.json','visual-review/lighthouse-desktop.json']) { const r=require('./'+f); const c=r.categories; const a=r.audits; console.log(f, JSON.stringify({performance:Math.round(c.performance.score*100),accessibility:Math.round(c.accessibility.score*100),bestPractices:Math.round(c['best-practices'].score*100),seo:Math.round(c.seo.score*100),LCP:a['largest-contentful-paint'].displayValue,CLS:a['cumulative-layout-shift'].displayValue,TBT:a['total-blocking-time'].displayValue})); }"
+
+      - name: Upload QA screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: alrayan-final-qa-screenshots
+          path: visual-review/*
+          if-no-files-found: error
+          retention-days: 14

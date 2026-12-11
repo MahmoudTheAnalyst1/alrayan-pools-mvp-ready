@@ -1,0 +1,48 @@
+name: Capture Al Rayan visual review screenshots
+
+on:
+  push:
+    branches:
+      - content/premium-arabic-copy
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out responsive test script
+        uses: actions/checkout@v4
+        with:
+          ref: content/premium-arabic-copy
+
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium
+
+      - name: Wait for this revision to reach GitHub Pages
+        run: |
+          BASE="https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready"
+          for attempt in $(seq 1 36); do
+            if curl -fsS "$BASE/style.css" | grep -q "Bounded curved section divider"; then
+              echo "Luxury visual stylesheet is deployed."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "The updated visual stylesheet did not become available."
+          exit 1
+
+      - name: Test 360, 390, 768, 1024 and 1440 pixel layouts
+        run: node scripts/capture_visual_review.cjs
+
+      - name: Upload desktop and mobile screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: alrayan-visual-review-screenshots
+          path: visual-review/*.png
+          if-no-files-found: error
+          retention-days: 14
