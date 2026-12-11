@@ -139,7 +139,7 @@ fs.mkdirSync(out, { recursive: true });
     await page.evaluate(() => {
       document.addEventListener('click', event => {
         const link = event.target.closest && event.target.closest('a');
-        if (link && (link.href.startsWith('tel:') || link.href.includes('wa.me/') || link.href.includes('/cities/'))) event.preventDefault();
+        if (link && !link.hidden && (link.href.startsWith('tel:') || link.href.includes('wa.me/') || link.href.includes('/cities/'))) event.preventDefault();
       }, true);
     });
     const readEvents = () => page.evaluate(() => (window.dataLayer || []).filter(item => item && typeof item === 'object' && typeof item.event === 'string').map(item => item.event));
