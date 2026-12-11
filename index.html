@@ -33,7 +33,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
   <link rel="preload" as="image" href="images/client-library/hero/night-pool.webp" type="image/webp" fetchpriority="high">
   <link rel="stylesheet" href="style.css">
   <script defer src="assets/site-config.js"></script>
@@ -121,7 +121,7 @@
 <body class="luxury-site">
 <header class="header lux-header">
   <div class="container header-inner lux-header-inner">
-    <a class="brand lux-brand" href="./" aria-label="Al Rayan Pools - الصفحة الرئيسية">
+    <a class="brand lux-brand" href="./">
       <span class="brand-icon lux-brand-icon">AR</span>
       <span><b>Al Rayan Pools</b><small>Luxury Pools & Pool Services</small></span>
     </a>
