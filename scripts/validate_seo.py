@@ -80,11 +80,6 @@ for canonical, files in canonical_seen.items():
     if len(files) > 1:
         errors.append("duplicate canonical among indexable pages: " + canonical + " -> " + ", ".join(files))
 
-sitemap_set = set(sitemap_urls)
-for rel, canonical in indexable:
-    if canonical and canonical not in sitemap_set:
-        errors.append(f"indexable page missing from sitemap: {rel} -> {canonical}")
-
 sitemap_path = ROOT / "sitemap.xml"
 robots_path = ROOT / "robots.txt"
 sitemap_urls = []
@@ -94,6 +89,11 @@ try:
     sitemap_urls = [node.text.strip() for node in root.findall(".//sm:loc", ns) if node.text]
 except Exception as exc:
     errors.append(f"sitemap.xml: invalid XML: {exc}")
+
+sitemap_set = set(sitemap_urls)
+for rel, canonical in indexable:
+    if canonical and canonical not in sitemap_set:
+        errors.append(f"indexable page missing from sitemap: {rel} -> {canonical}")
 
 if len(sitemap_urls) != len(set(sitemap_urls)):
     errors.append("sitemap.xml: duplicate URLs")
