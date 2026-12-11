@@ -166,7 +166,7 @@ fs.mkdirSync(out, { recursive: true });
     if (!(await page.locator('.consent-banner').isVisible())) failures.push('GA4: first visit did not show consent banner');
     if (gaRequests !== 0 || await page.locator('#alrayan-ga4').count()) failures.push('GA4: analytics loaded before consent');
     await page.locator('[data-consent="accepted"]').click();
-    await page.waitForSelector('#alrayan-ga4', { timeout: 10000 });
+    await page.waitForFunction(() => { const script = document.getElementById('alrayan-ga4'); return !!script && script.src === 'https://www.googletagmanager.com/gtag/js?id=G-W6K9DE9Q6P'; }, { timeout: 10000 });
     await page.evaluate(() => {
       document.addEventListener('click', event => {
         const link = event.target.closest && event.target.closest('a');
