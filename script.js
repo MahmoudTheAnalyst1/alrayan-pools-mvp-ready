@@ -173,7 +173,6 @@
     if (!isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]+$/)) return;
     if (ga4Initialized || ga4LoadState === 'loading' || ga4LoadState === 'loaded') return;
 
-    const generationAtRequest = consentGeneration;
     const script = document.createElement('script');
     script.async = true;
     script.id = 'alrayan-ga4';
@@ -185,36 +184,47 @@
     ga4ScriptElement = script;
 
     script.onload = () => {
-      // A superseded script element must never initialize GA4.
+      // Only the currently registered script may complete this load.
       if (ga4ScriptElement !== script) return;
 
       ga4ScriptElement = null;
-      ga4LoadState = 'loaded';
 
-      if (
-        generationAtRequest !== consentGeneration ||
-        !hasAnalyticsConsent() ||
-        ga4Initialized
-      ) return;
+      // A repeated Accept keeps this request valid; use the current consent
+      // generation when the script finishes rather than the request's old one.
+      if (!hasAnalyticsConsent()) {
+        ga4LoadState = 'idle';
+        return;
+      }
+      if (ga4Initialized) {
+        ga4LoadState = 'loaded';
+        return;
+      }
 
-      // Final consent/generation check immediately before GA4 configuration.
-      if (generationAtRequest !== consentGeneration || !hasAnalyticsConsent()) return;
+      const generationAtInitialization = consentGeneration;
+      if (generationAtInitialization !== consentGeneration || !hasAnalyticsConsent()) {
+        ga4LoadState = 'idle';
+        return;
+      }
       window.gtag('js', new Date());
 
-      if (generationAtRequest !== consentGeneration || !hasAnalyticsConsent()) return;
+      if (generationAtInitialization !== consentGeneration || !hasAnalyticsConsent()) {
+        ga4LoadState = 'idle';
+        return;
+      }
       window.gtag('config', CONFIG.ga4MeasurementId, {
         anonymize_ip: true,
         send_page_view: false
       });
 
       ga4Initialized = true;
+      ga4LoadState = 'loaded';
       window.__alRayanGa4Initialized = true;
       window.__alRayanMeasurementLoaded = true;
 
       // The explicit page_view is sent once, only after successful configuration.
       if (
         !pageViewSent &&
-        generationAtRequest === consentGeneration &&
+        generationAtInitialization === consentGeneration &&
         hasAnalyticsConsent()
       ) {
         const sent = dispatchAnalyticsEvent('page_view', {
