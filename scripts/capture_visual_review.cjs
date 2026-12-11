@@ -68,7 +68,8 @@ fs.mkdirSync(out, { recursive: true });
           imageFailures: [...document.images].filter(img => img.getAttribute('src') && (!img.complete || img.naturalWidth === 0)).map(img => img.currentSrc || img.src),
           call: box('.float-call'),
           whatsapp: box('.float-wa'),
-          navToggle: box('.nav-toggle')
+          navToggle: box('.nav-toggle'),
+          heroAssurances: box('.lux-hero-assurances')
         };
       });
       if (layout.document > layout.viewport + 1) failures.push(target.name + ' @ ' + width + 'px horizontal overflow: ' + layout.document + 'px / ' + layout.viewport + 'px');
@@ -79,6 +80,13 @@ fs.mkdirSync(out, { recursive: true });
         if (!layout.whatsapp.href.startsWith('https://wa.me/971568020563')) failures.push(target.name + ' @ ' + width + 'px invalid WhatsApp URL: ' + layout.whatsapp.href);
         const overlap = layout.call.left < layout.whatsapp.right && layout.call.right > layout.whatsapp.left && layout.call.top < layout.whatsapp.bottom && layout.call.bottom > layout.whatsapp.top;
         if (overlap) failures.push(target.name + ' @ ' + width + 'px floating call and WhatsApp buttons overlap');
+        if (width <= 520 && layout.heroAssurances) {
+          const textOverlap = [layout.call, layout.whatsapp].some(button =>
+            button.left < layout.heroAssurances.right && button.right > layout.heroAssurances.left &&
+            button.top < layout.heroAssurances.bottom && button.bottom > layout.heroAssurances.top
+          );
+          if (textOverlap) failures.push(target.name + ' @ ' + width + 'px floating contact actions cover hero assurance text');
+        }
       }
       if (width <= 414) {
         const toggle = page.locator('.nav-toggle').first();
