@@ -58,7 +58,7 @@ for page in pages:
         errors.append(f"{rel}: HTML parse failed: {exc}")
         continue
     noindex = "noindex" in parser.robots
-    if not noindex and rel not in ("privacy.html",):
+    if not noindex:
         indexable.append((rel, parser.canonical))
     if not parser.title.strip():
         errors.append(f"{rel}: missing title")
