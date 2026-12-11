@@ -4,7 +4,7 @@
 
   const CONFIG = window.AL_RAYAN_CONFIG || {};
   const CONSENT_KEY = 'alrayan_tracking_consent_v1';
-  const isConfigured = (value, pattern) => typeof value === 'string' && pattern.test(value);
+  const isConfigured = (value, pattern) => typeof value === 'string' && !/(?:placeholder|x{3,}|_ID)/i.test(value) && pattern.test(value);
   const setResponsiveImage = (image, src, alt) => {
     if (!image || !src) return;
     image.src = src;
@@ -18,13 +18,78 @@
     image.style.objectFit = 'cover';
   };
 
-  const getConsent = () => {
-    try { return localStorage.getItem(CONSENT_KEY); } catch (_) { return null; }
+  let runtimeConsent = null;
+  try {
+    const storedConsent = localStorage.getItem(CONSENT_KEY);
+    if (storedConsent === 'accepted' || storedConsent === 'rejected') runtimeConsent = storedConsent;
+  } catch (_) {
+    // Storage failure is never interpreted as consent.
+  }
+
+  let analyticsAllowed = runtimeConsent === 'accepted';
+  let consentGeneration = 0;
+  let ga4LoadState = 'idle';
+  let ga4ScriptElement = null;
+  let ga4Initialized = Boolean(window.__alRayanGa4Initialized);
+  let pageViewSent = Boolean(window.__alRayanPageViewSent);
+  let gtmActive = Boolean(window.__alRayanGtmActive);
+  let optionalTrackersLoaded = false;
+  let queuedManualEvents = [];
+
+  const getConsent = () => runtimeConsent;
+  const hasAnalyticsConsent = () => getConsent() === 'accepted' && analyticsAllowed;
+
+  const persistConsent = (choice) => {
+    if (choice !== 'accepted' && choice !== 'rejected') return false;
+
+    // Invalidate callbacks from every earlier consent decision.
+    consentGeneration += 1;
+    runtimeConsent = choice;
+    analyticsAllowed = choice === 'accepted';
+
+    if (choice === 'rejected') {
+      stopGa4Events();
+    } else if (ga4LoadState === 'error') {
+      // A new explicit acceptance is the only retry after a load failure.
+      ga4LoadState = 'idle';
+    }
+
+    try {
+      localStorage.setItem(CONSENT_KEY, choice);
+      return true;
+    } catch (_) {
+      // An explicit choice remains valid for this page session only.
+      return false;
+    }
+  };
+
+  const stopGa4Events = () => {
+    // Close the gate before touching scripts or queued commands.
+    analyticsAllowed = false;
+    const pendingScript = ga4ScriptElement;
+    ga4ScriptElement = null;
+    ga4LoadState = ga4Initialized ? 'loaded' : 'idle';
+    if (pendingScript) pendingScript.remove();
+
+    const queue = window.dataLayer;
+    if (!Array.isArray(queue)) {
+      queuedManualEvents = [];
+      return;
+    }
+
+    // Remove only this site's unconsumed manual event commands.
+    for (let index = queue.length - 1; index >= 0; index -= 1) {
+      if (queuedManualEvents.includes(queue[index])) queue.splice(index, 1);
+    }
+    queuedManualEvents = [];
   };
 
   const pushEvent = (name, parameters = {}) => {
     window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: name, ...parameters });
+    queuedManualEvents = queuedManualEvents.filter((item) => window.dataLayer.includes(item));
+    const item = { event: name, ...parameters };
+    window.dataLayer.push(item);
+    queuedManualEvents.push(item);
   };
 
   const loadScript = (src, id) => {
@@ -36,21 +101,38 @@
     document.head.appendChild(script);
   };
 
-  const loadMeasurement = () => {
-    if (window.__alRayanMeasurementLoaded) return;
-    window.__alRayanMeasurementLoaded = true;
+  const canSendAnalytics = () => (
+    hasAnalyticsConsent() && (gtmActive || ga4Initialized)
+  );
 
-    if (isConfigured(CONFIG.gtmId, /^GTM-[A-Z0-9]+$/)) {
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-      loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(CONFIG.gtmId), 'alrayan-gtm');
-    } else if (isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]+$/)) {
-      window.dataLayer = window.dataLayer || [];
-      window.gtag = function(){ window.dataLayer.push(arguments); };
-      window.gtag('js', new Date());
-      window.gtag('config', CONFIG.ga4MeasurementId, { anonymize_ip: true });
-      loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(CONFIG.ga4MeasurementId), 'alrayan-ga4');
+  const dispatchAnalyticsEvent = (name, parameters = {}) => {
+    if (!canSendAnalytics()) return false;
+
+    if (gtmActive) {
+      pushEvent(name, parameters);
+      return true;
     }
+
+    if (!ga4Initialized || typeof window.gtag !== 'function') return false;
+    window.gtag('event', name, parameters);
+    return true;
+  };
+
+  const installGtagGate = () => {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () {
+      const command = arguments[0];
+      if (command === 'event' && !canSendAnalytics()) return;
+      if ((command === 'js' || command === 'config') && !hasAnalyticsConsent()) return;
+      queuedManualEvents = queuedManualEvents.filter((item) => window.dataLayer.includes(item));
+      window.dataLayer.push(arguments);
+      if (command === 'event') queuedManualEvents.push(arguments);
+    };
+  };
+
+  const loadOptionalTrackers = () => {
+    if (optionalTrackersLoaded) return;
+    optionalTrackersLoaded = true;
 
     if (isConfigured(CONFIG.clarityProjectId, /^[a-z0-9]{5,20}$/i)) {
       (function(c,l,a,r,i,t,y){ c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments);};
@@ -70,18 +152,114 @@
     }
   };
 
+  const loadMeasurement = () => {
+    if (!hasAnalyticsConsent()) return;
+
+    loadOptionalTrackers();
+
+    // Preserve the existing GTM-first configuration path.
+    if (isConfigured(CONFIG.gtmId, /^GTM-[A-Z0-9]+$/)) {
+      if (!gtmActive) {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+        loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(CONFIG.gtmId), 'alrayan-gtm');
+        gtmActive = true;
+        window.__alRayanGtmActive = true;
+        window.__alRayanMeasurementLoaded = true;
+      }
+      return;
+    }
+
+    if (!isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]+$/)) return;
+    if (ga4Initialized || ga4LoadState === 'loading' || ga4LoadState === 'loaded') return;
+
+    const generationAtRequest = consentGeneration;
+    const script = document.createElement('script');
+    script.async = true;
+    script.id = 'alrayan-ga4';
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' +
+      encodeURIComponent(CONFIG.ga4MeasurementId);
+
+    installGtagGate();
+    ga4LoadState = 'loading';
+    ga4ScriptElement = script;
+
+    script.onload = () => {
+      // A superseded script element must never initialize GA4.
+      if (ga4ScriptElement !== script) return;
+
+      ga4ScriptElement = null;
+      ga4LoadState = 'loaded';
+
+      if (
+        generationAtRequest !== consentGeneration ||
+        !hasAnalyticsConsent() ||
+        ga4Initialized
+      ) return;
+
+      // Final consent/generation check immediately before GA4 configuration.
+      if (generationAtRequest !== consentGeneration || !hasAnalyticsConsent()) return;
+      window.gtag('js', new Date());
+
+      if (generationAtRequest !== consentGeneration || !hasAnalyticsConsent()) return;
+      window.gtag('config', CONFIG.ga4MeasurementId, {
+        anonymize_ip: true,
+        send_page_view: false
+      });
+
+      ga4Initialized = true;
+      window.__alRayanGa4Initialized = true;
+      window.__alRayanMeasurementLoaded = true;
+
+      // The explicit page_view is sent once, only after successful configuration.
+      if (
+        !pageViewSent &&
+        generationAtRequest === consentGeneration &&
+        hasAnalyticsConsent()
+      ) {
+        const sent = dispatchAnalyticsEvent('page_view', {
+          page_location: window.location.href,
+          page_path: window.location.pathname,
+          page_title: document.title,
+          device_category: window.matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop'
+        });
+        if (sent) {
+          pageViewSent = true;
+          window.__alRayanPageViewSent = true;
+        }
+      }
+    };
+
+    script.onerror = () => {
+      if (ga4ScriptElement !== script) return;
+      ga4ScriptElement = null;
+      ga4LoadState = 'error';
+      script.remove();
+      console.warn('Al Rayan Pools: GA4 failed to load; analytics remains inactive.');
+    };
+
+    document.head.appendChild(script);
+  };
+
   const track = (name, parameters = {}) => {
-    if (getConsent() !== 'accepted') return;
-    pushEvent(name, parameters);
-    if (typeof window.gtag === 'function') window.gtag('event', name, parameters);
-    if (typeof window.fbq === 'function' && name === 'generate_lead') window.fbq('track', 'Lead');
+    if (!hasAnalyticsConsent()) return;
+
+    // Events before direct GA4 initialization are intentionally dropped.
+    dispatchAnalyticsEvent(name, parameters);
+
+    // Preserve existing Meta lead behavior; Meta withdrawal is outside this GA4 fix.
+    if (typeof window.fbq === 'function' && name === 'generate_lead') {
+      window.fbq('track', 'Lead');
+    }
   };
 
   const showConsentBanner = () => {
-    if (getConsent()) {
-      if (getConsent() === 'accepted') loadMeasurement();
+    const consent = getConsent();
+    if (consent) {
+      if (consent === 'accepted') loadMeasurement();
       return;
     }
+
     const banner = document.createElement('aside');
     banner.className = 'consent-banner';
     banner.setAttribute('aria-label', 'إعدادات الخصوصية');
@@ -89,9 +267,10 @@
     document.body.appendChild(banner);
     banner.querySelectorAll('[data-consent]').forEach((button) => {
       button.addEventListener('click', () => {
-        try { localStorage.setItem(CONSENT_KEY, button.dataset.consent); } catch (_) {}
+        const choice = button.dataset.consent;
+        persistConsent(choice);
         banner.remove();
-        if (button.dataset.consent === 'accepted') loadMeasurement();
+        if (choice === 'accepted') loadMeasurement();
       });
     });
   };
