@@ -4,7 +4,7 @@
 
   const CONFIG = window.AL_RAYAN_CONFIG || {};
   const CONSENT_KEY = 'alrayan_tracking_consent_v1';
-  const isConfigured = (value, pattern) => typeof value === 'string' && pattern.test(value);
+  const isConfigured = (value, pattern) => typeof value === 'string' && !/(?:placeholder|x{3,})/i.test(value) && pattern.test(value);
   const setResponsiveImage = (image, src, alt) => {
     if (!image || !src) return;
     image.src = src;
@@ -19,7 +19,10 @@
   };
 
   const getConsent = () => {
-    try { return localStorage.getItem(CONSENT_KEY); } catch (_) { return null; }
+    try {
+      const value = localStorage.getItem(CONSENT_KEY);
+      return value === 'accepted' || value === 'rejected' ? value : null;
+    } catch (_) { return null; }
   };
 
   const pushEvent = (name, parameters = {}) => {
@@ -37,19 +40,24 @@
   };
 
   const loadMeasurement = () => {
-    if (window.__alRayanMeasurementLoaded) return;
+    if (getConsent() !== 'accepted' || window.__alRayanMeasurementLoaded) return;
     window.__alRayanMeasurementLoaded = true;
 
-    if (isConfigured(CONFIG.gtmId, /^GTM-[A-Z0-9]+$/)) {
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-      loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(CONFIG.gtmId), 'alrayan-gtm');
-    } else if (isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]+$/)) {
+    if (isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]{10}$/)) {
       window.dataLayer = window.dataLayer || [];
       window.gtag = function(){ window.dataLayer.push(arguments); };
       window.gtag('js', new Date());
-      window.gtag('config', CONFIG.ga4MeasurementId, { anonymize_ip: true });
+      window.gtag('config', CONFIG.ga4MeasurementId, { anonymize_ip: true, send_page_view: false });
       loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(CONFIG.ga4MeasurementId), 'alrayan-ga4');
+      if (!window.__alRayanPageViewSent) {
+        window.__alRayanPageViewSent = true;
+        track('page_view', {
+          page_location: window.location.href,
+          page_path: window.location.pathname,
+          page_title: document.title,
+          device_category: window.matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop'
+        });
+      }
     }
 
     if (isConfigured(CONFIG.clarityProjectId, /^[a-z0-9]{5,20}$/i)) {
@@ -74,12 +82,12 @@
     if (getConsent() !== 'accepted') return;
     pushEvent(name, parameters);
     if (typeof window.gtag === 'function') window.gtag('event', name, parameters);
-    if (typeof window.fbq === 'function' && name === 'generate_lead') window.fbq('track', 'Lead');
   };
 
   const showConsentBanner = () => {
-    if (getConsent()) {
-      if (getConsent() === 'accepted') loadMeasurement();
+    const consent = getConsent();
+    if (consent) {
+      if (consent === 'accepted') loadMeasurement();
       return;
     }
     const banner = document.createElement('aside');
@@ -339,8 +347,8 @@
     document.addEventListener('click', (event) => {
       const target = event.target.closest && event.target.closest('a, button');
       if (!target) return;
-      if (target.matches('a[data-phone-link], a[href^="tel:"]')) track('phone_click', { link_url: target.href });
-      if (target.matches('a[data-wa-link], a[href*="wa.me"]')) track('whatsapp_click', { link_url: target.href });
+      if (target.matches('a[data-phone-link], a[href^="tel:"]')) track('click_call', { link_url: target.href });
+      if (target.matches('a[data-wa-link], a[href*="wa.me"]')) track('click_whatsapp', { link_url: target.href });
       if (target.matches('[data-cta]')) track('cta_click', { cta_name: target.dataset.cta || 'unspecified', link_url: target.tagName === 'A' ? target.href : undefined });
       if (target.matches('[data-service-inquiry]')) track('service_inquiry', { service: target.dataset.service || 'unspecified' });
     });
@@ -363,8 +371,7 @@
         service: String(data.get('service') || ''),
         form_id: form.id || 'quote-form'
       };
-      track('form_submit', details);
-      track('generate_lead', details);
+      track('form_submit', { ...details, submission_status: 'whatsapp_handoff' });
       const message = [
         'طلب تقييم لخدمة مسبح من موقع الريان',
         'الاسم: ' + (data.get('name') || ''),
