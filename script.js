@@ -407,8 +407,6 @@
         service: String(data.get('service') || ''),
         form_id: form.id || 'quote-form'
       };
-      // This records a valid form submission/WhatsApp hand-off, not a confirmed lead.
-      track('form_submit', { ...details, submission_status: 'whatsapp_handoff' });
       const message = [
         'طلب تقييم لخدمة مسبح من موقع الريان',
         'الاسم: ' + (data.get('name') || ''),
@@ -419,8 +417,16 @@
         'التفاصيل: ' + (data.get('details') || 'غير محدد')
       ].join('\n');
       const url = 'https://wa.me/' + rawWa + '?text=' + encodeURIComponent(message);
-      const opened = window.open(url, '_blank', 'noopener,noreferrer');
-      if (!opened) window.location.href = url;
+      const waLink = document.createElement('a');
+      waLink.href = url;
+      waLink.target = '_blank';
+      waLink.rel = 'noopener noreferrer';
+      waLink.hidden = true;
+      document.body.appendChild(waLink);
+      waLink.click();
+      waLink.remove();
+      // A valid form hand-off is recorded, but it is not a confirmed lead.
+      track('form_submit', { ...details, submission_status: 'whatsapp_handoff' });
       if (status) status.textContent = 'جهزنا رسالة طلبك. راجع البيانات في واتساب، ثم أرسلها إلى فريق الريان لإتمام الاستفسار.';
     });
   });
