@@ -2,13 +2,13 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const base = 'https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready';
+const base = (process.env.BASE_URL || 'https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready').replace(/\/$/, '');
 const pages = [
   { name: 'home', url: base + '/' },
   { name: 'service', url: base + '/cities/dubai/pool-design.html' },
   { name: 'emirate', url: base + '/cities/dubai/' }
 ];
-const widths = [360, 390, 768, 1024, 1440];
+const widths = [320, 360, 390, 414, 520, 768, 1024, 1440];
 const out = path.join(process.cwd(), 'visual-review');
 fs.mkdirSync(out, { recursive: true });
 
@@ -16,10 +16,31 @@ fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ headless: true });
   const failures = [];
   const screenshots = [];
+
+  // Explicitly test the first-visit privacy banner and its interaction with fixed contact actions.
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    page.on('pageerror', error => failures.push('consent @ 390px JS: ' + error.message));
+    await page.goto(pages[0].url, { waitUntil: 'networkidle', timeout: 60000 });
+    const banner = page.locator('.consent-banner');
+    if (!(await banner.isVisible())) failures.push('first visit: privacy banner is not visible');
+    for (const selector of ['.float-call', '.float-wa']) {
+      const visibility = await page.locator(selector).evaluate(el => getComputedStyle(el).visibility);
+      if (visibility !== 'hidden') failures.push('privacy banner visible but ' + selector + ' was not hidden');
+    }
+    await page.locator('[data-consent="rejected"]').click();
+    if (await banner.count()) failures.push('privacy banner did not close after rejection');
+    for (const selector of ['.float-call', '.float-wa']) {
+      const visibility = await page.locator(selector).evaluate(el => getComputedStyle(el).visibility);
+      if (visibility === 'hidden') failures.push(selector + ' stayed hidden after privacy choice');
+    }
+    await page.close();
+  }
+
   for (const target of pages) {
     for (const width of widths) {
-      const height = width <= 390 ? 844 : width <= 768 ? 1024 : 1000;
-      const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: width <= 390 ? 2 : 1 });
+      const height = width <= 414 ? 844 : width <= 768 ? 1024 : 1000;
+      const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: width <= 414 ? 2 : 1 });
       page.on('pageerror', error => failures.push(target.name + ' @ ' + width + 'px JS: ' + error.message));
       await page.addInitScript(() => localStorage.setItem('alrayan_tracking_consent_v1', 'rejected'));
       await page.goto(target.url, { waitUntil: 'networkidle', timeout: 60000 });
@@ -29,23 +50,37 @@ fs.mkdirSync(out, { recursive: true });
         const step = Math.max(300, Math.floor(innerHeight * 0.65));
         for (let y = 0; y < document.body.scrollHeight; y += step) {
           window.scrollTo(0, y);
-          await new Promise(resolve => setTimeout(resolve, 120));
+          await new Promise(resolve => setTimeout(resolve, 90));
         }
         window.scrollTo(0, 0);
       });
-      await page.waitForTimeout(900);
-      const layout = await page.evaluate(() => ({
-        viewport: innerWidth,
-        document: document.documentElement.scrollWidth,
-        imageFailures: [...document.images].filter(img => img.getAttribute('src') && (!img.complete || img.naturalWidth === 0)).map(img => img.currentSrc || img.src)
-      }));
-      if (layout.document > layout.viewport + 1) {
-        failures.push(target.name + ' @ ' + width + 'px horizontal overflow: ' + layout.document + 'px document / ' + layout.viewport + 'px viewport');
+      await page.waitForTimeout(500);
+      const layout = await page.evaluate(() => {
+        const box = selector => {
+          const el = document.querySelector(selector);
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return { left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width, height:r.height, visibility:getComputedStyle(el).visibility, href:el.getAttribute('href') };
+        };
+        return {
+          viewport: innerWidth,
+          document: document.documentElement.scrollWidth,
+          imageFailures: [...document.images].filter(img => img.getAttribute('src') && (!img.complete || img.naturalWidth === 0)).map(img => img.currentSrc || img.src),
+          call: box('.float-call'),
+          whatsapp: box('.float-wa'),
+          navToggle: box('.nav-toggle')
+        };
+      });
+      if (layout.document > layout.viewport + 1) failures.push(target.name + ' @ ' + width + 'px horizontal overflow: ' + layout.document + 'px / ' + layout.viewport + 'px');
+      if (layout.imageFailures.length) failures.push(target.name + ' @ ' + width + 'px failed images: ' + layout.imageFailures.join(', '));
+      if (!layout.call || !layout.whatsapp) failures.push(target.name + ' @ ' + width + 'px missing floating contact actions');
+      else {
+        if (!layout.call.href.startsWith('tel:+971568020563')) failures.push(target.name + ' @ ' + width + 'px invalid call URL: ' + layout.call.href);
+        if (!layout.whatsapp.href.startsWith('https://wa.me/971568020563')) failures.push(target.name + ' @ ' + width + 'px invalid WhatsApp URL: ' + layout.whatsapp.href);
+        const overlap = layout.call.left < layout.whatsapp.right && layout.call.right > layout.whatsapp.left && layout.call.top < layout.whatsapp.bottom && layout.call.bottom > layout.whatsapp.top;
+        if (overlap) failures.push(target.name + ' @ ' + width + 'px floating call and WhatsApp buttons overlap');
       }
-      if (layout.imageFailures.length) {
-        failures.push(target.name + ' @ ' + width + 'px failed images: ' + layout.imageFailures.join(', '));
-      }
-      if (width <= 390) {
+      if (width <= 414) {
         const toggle = page.locator('.nav-toggle').first();
         if (await toggle.count()) {
           await toggle.click();
@@ -61,9 +96,30 @@ fs.mkdirSync(out, { recursive: true });
         screenshots.push(file);
       }
       await page.close();
-      console.log(target.name + ': ' + width + 'px OK');
+      console.log(target.name + ': ' + width + 'px responsive/contact checks OK');
     }
   }
+
+  // Verify the contact form only records a hand-off and does not claim a confirmed lead.
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.addInitScript(() => localStorage.setItem('alrayan_tracking_consent_v1', 'rejected'));
+    await page.goto(pages[0].url, { waitUntil: 'networkidle', timeout: 60000 });
+    await page.locator('#quote-form [name="name"]').fill('Test Visitor');
+    await page.locator('#quote-form [name="phone"]').fill('0500000000');
+    await page.locator('#quote-form [name="city"]').selectOption({ label: 'دبي' });
+    await page.locator('#quote-form [name="service"]').selectOption({ label: 'صيانة المسابح' });
+    const popupPromise = page.waitForEvent('popup');
+    await page.locator('#quote-form button[type="submit"]').click();
+    const popup = await popupPromise;
+    await popup.waitForLoadState('domcontentloaded');
+    if (!popup.url().startsWith('https://wa.me/971568020563?text=')) failures.push('contact form opened an unexpected WhatsApp URL: ' + popup.url());
+    const status = await page.locator('#quote-form .form-status').textContent();
+    if (!status || !status.includes('راجع البيانات')) failures.push('contact form did not show the WhatsApp hand-off status');
+    await popup.close();
+    await page.close();
+  }
+
   await browser.close();
   console.log('Screenshots captured: ' + screenshots.length);
   if (failures.length) {
@@ -71,7 +127,7 @@ fs.mkdirSync(out, { recursive: true });
     failures.forEach(item => console.error(' - ' + item));
     process.exit(1);
   }
-  console.log('VISUAL REVIEW PASS: no horizontal overflow, failed images, or JavaScript errors at tested widths.');
+  console.log('VISUAL REVIEW PASS: responsive layouts, consent banner, contact buttons, form hand-off, images and JavaScript checks passed.');
 })().catch(error => {
   console.error(error);
   process.exit(1);
