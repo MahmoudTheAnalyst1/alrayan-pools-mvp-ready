@@ -98,6 +98,8 @@ fs.mkdirSync(out, { recursive: true });
         if (overlap) failures.push(target.name + ' @ ' + width + 'px floating call and WhatsApp buttons overlap');
         if (layout.callContentOverlap && layout.call.visibility !== 'hidden') failures.push(target.name + ' @ ' + width + 'px call action covers visible text or image');
         if (layout.whatsappContentOverlap && layout.whatsapp.visibility !== 'hidden') failures.push(target.name + ' @ ' + width + 'px WhatsApp action covers visible text or image');
+        if (!layout.callContentOverlap && layout.call.visibility === 'hidden') failures.push(target.name + ' @ ' + width + 'px call action stayed hidden although the corner is clear');
+        if (!layout.whatsappContentOverlap && layout.whatsapp.visibility === 'hidden') failures.push(target.name + ' @ ' + width + 'px WhatsApp action stayed hidden although the corner is clear');
       }
       if (width <= 414) {
         const toggle = page.locator('.nav-toggle').first();
