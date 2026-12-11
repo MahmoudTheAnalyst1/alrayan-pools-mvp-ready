@@ -264,10 +264,6 @@
     let frame = 0;
     const update = () => {
       frame = 0;
-      if (!window.matchMedia('(max-width: 760px)').matches) {
-        actions.forEach(action => action.classList.remove('is-obscured'));
-        return;
-      }
       const content = [...document.querySelectorAll(contentSelector)];
       actions.forEach(action => {
         const a = action.getBoundingClientRect();
