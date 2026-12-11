@@ -1057,3 +1057,11 @@ body.consent-open .float-wa{
 @media(min-width:521px) and (max-width:760px){
   .float-call,.float-wa{bottom:calc(18px + env(safe-area-inset-bottom, 0px))}
 }
+
+
+/* Accessibility fix: maintain readable contrast for the privacy rejection action. */
+.consent-banner .consent-reject{
+  color:#062b43!important;
+  background:#fff!important;
+  border-color:#062b43!important;
+}
