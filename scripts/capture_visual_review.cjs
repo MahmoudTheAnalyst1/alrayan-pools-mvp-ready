@@ -103,21 +103,21 @@ fs.mkdirSync(out, { recursive: true });
   // Verify the contact form only records a hand-off and does not claim a confirmed lead.
   {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    await page.addInitScript(() => localStorage.setItem('alrayan_tracking_consent_v1', 'rejected'));
+    await page.addInitScript(() => {
+      localStorage.setItem('alrayan_tracking_consent_v1', 'rejected');
+      window.__openedWhatsApp = null;
+      window.open = (url, target) => { window.__openedWhatsApp = { url, target }; return { opener: null }; };
+    });
     await page.goto(pages[0].url, { waitUntil: 'networkidle', timeout: 60000 });
     await page.locator('#quote-form [name="name"]').fill('Test Visitor');
     await page.locator('#quote-form [name="phone"]').fill('0500000000');
     await page.locator('#quote-form [name="city"]').selectOption({ label: 'دبي' });
     await page.locator('#quote-form [name="service"]').selectOption({ label: 'صيانة المسابح' });
-    await page.route('https://wa.me/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>WhatsApp test stub</title>' }));
-    const popupPromise = page.waitForEvent('popup');
     await page.locator('#quote-form button[type="submit"]').click();
-    const popup = await popupPromise;
-    await popup.waitForLoadState('domcontentloaded');
-    if (!popup.url().startsWith('https://wa.me/971568020563?text=')) failures.push('contact form opened an unexpected WhatsApp URL: ' + popup.url());
+    const handoff = await page.evaluate(() => window.__openedWhatsApp);
+    if (!handoff || !handoff.url.startsWith('https://wa.me/971568020563?text=') || handoff.target !== '_blank') failures.push('contact form did not prepare the expected WhatsApp hand-off');
     const status = await page.locator('#quote-form .form-status').textContent();
     if (!status || !status.includes('راجع البيانات')) failures.push('contact form did not show the WhatsApp hand-off status');
-    await popup.close();
     await page.close();
   }
 
@@ -125,14 +125,17 @@ fs.mkdirSync(out, { recursive: true });
   // Run a test-only GTM container stub to verify event names and prevent false lead conversion.
   {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await context.addInitScript(() => localStorage.setItem('alrayan_tracking_consent_v1', 'accepted'));
+    await context.addInitScript(() => {
+      localStorage.setItem('alrayan_tracking_consent_v1', 'accepted');
+      window.__openedWhatsApp = null;
+      window.open = (url, target) => { window.__openedWhatsApp = { url, target }; return { opener: null }; };
+    });
     await context.route('**/assets/site-config.js', route => route.fulfill({
       status: 200,
       contentType: 'application/javascript',
       body: "window.AL_RAYAN_CONFIG={domain:'http://127.0.0.1:4173/',phoneNumber:'+971568020563',whatsappNumber:'971568020563',gtmId:'GTM-TEST123',ga4MeasurementId:'',clarityProjectId:'',metaPixelId:'',requireAnalyticsConsent:true};"
     }));
     await context.route('https://www.googletagmanager.com/gtm.js?id=GTM-TEST123', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
-    await context.route('https://wa.me/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>WhatsApp test stub</title>' }));
     const page = await context.newPage();
     page.on('pageerror', error => failures.push('analytics @ 390px JS: ' + error.message));
     await page.goto(pages[0].url, { waitUntil: 'networkidle', timeout: 60000 });
@@ -157,14 +160,12 @@ fs.mkdirSync(out, { recursive: true });
     await page.locator('#quote-form [name="phone"]').fill('0500000000');
     await page.locator('#quote-form [name="city"]').selectOption({ label: 'دبي' });
     await page.locator('#quote-form [name="service"]').selectOption({ label: 'صيانة المسابح' });
-    const popupPromise = page.waitForEvent('popup');
     await page.locator('#quote-form button[type="submit"]').click();
-    const popup = await popupPromise;
-    await popup.waitForLoadState('domcontentloaded');
+    const handoff = await page.evaluate(() => window.__openedWhatsApp);
+    if (!handoff || !handoff.url.startsWith('https://wa.me/971568020563?text=')) failures.push('analytics: form did not prepare the expected WhatsApp hand-off');
     events = await readEvents();
     if (!events.includes('form_submit')) failures.push('analytics: missing form_submit event');
     if (events.includes('generate_lead')) failures.push('analytics: form hand-off incorrectly counted as a confirmed lead');
-    await popup.close();
     await context.close();
   }
 
