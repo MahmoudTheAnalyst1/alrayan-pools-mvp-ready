@@ -381,8 +381,8 @@
             const servicePath = segments[cityIndex + 2];
             if (!servicePath || servicePath === 'index.html') {
               track('click_location', { location: emirate, link_url: target.href });
-            } else if (/\\.html$/i.test(servicePath)) {
-              track('click_service', { service: servicePath.replace(/\\.html$/i, ''), location: emirate, link_url: target.href });
+            } else if (/\.html$/i.test(servicePath)) {
+              track('click_service', { service: servicePath.replace(/\.html$/i, ''), location: emirate, link_url: target.href });
             }
           }
         } catch (_) {}
