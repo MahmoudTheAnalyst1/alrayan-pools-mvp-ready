@@ -25,7 +25,9 @@ jobs:
           python-version: '3.12'
 
       - name: Check JavaScript syntax
-        run: node --check script.js
+        run: |
+          node --check script.js
+          node --check scripts/capture_visual_review.cjs
 
       - name: Validate local links and image assets
         run: python3 scripts/validate_site.py
