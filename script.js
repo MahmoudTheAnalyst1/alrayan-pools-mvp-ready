@@ -257,9 +257,46 @@
     }
   };
 
+  const initContactCollisionGuard = () => {
+    const actions = [...document.querySelectorAll('.float-call, .float-wa')];
+    if (!actions.length) return;
+    const contentSelector = 'img:not(.lux-hero-image), figure, p, h1, h2, h3, h4, figcaption, .breadcrumbs, .lux-section-heading, .lux-hero-assurances';
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (!window.matchMedia('(max-width: 760px)').matches) {
+        actions.forEach(action => action.classList.remove('is-obscured'));
+        return;
+      }
+      const content = [...document.querySelectorAll(contentSelector)];
+      actions.forEach(action => {
+        const a = action.getBoundingClientRect();
+        const blocked = content.some(el => {
+          if (action.contains(el)) return false;
+          const style = window.getComputedStyle(el);
+          if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) < 0.05) return false;
+          const r = el.getBoundingClientRect();
+          if (r.width < 8 || r.height < 8 || r.bottom <= 0 || r.top >= window.innerHeight) return false;
+          return a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top;
+        });
+        action.classList.toggle('is-obscured', blocked);
+      });
+    };
+    const schedule = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    window.addEventListener('load', schedule);
+    document.addEventListener('load', schedule, true);
+  };
+
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
     configureContactLinks();
+    initContactCollisionGuard();
     applyPageContent();
     showConsentBanner();
 
