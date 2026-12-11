@@ -62,6 +62,20 @@ fs.mkdirSync(out, { recursive: true });
           const r = el.getBoundingClientRect();
           return { left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width, height:r.height, visibility:getComputedStyle(el).visibility, href:el.getAttribute('href') };
         };
+        const overlapsContent = selector => {
+          const action = document.querySelector(selector);
+          if (!action) return false;
+          const a = action.getBoundingClientRect();
+          const content = [...document.querySelectorAll('img:not(.lux-hero-image), figure, p, h1, h2, h3, h4, figcaption, .breadcrumbs, .lux-section-heading, .lux-hero-assurances')];
+          return content.some(el => {
+            if (action.contains(el)) return false;
+            const style = getComputedStyle(el);
+            if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) < 0.05) return false;
+            const r = el.getBoundingClientRect();
+            if (r.width < 8 || r.height < 8 || r.bottom <= 0 || r.top >= innerHeight) return false;
+            return a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top;
+          });
+        };
         return {
           viewport: innerWidth,
           document: document.documentElement.scrollWidth,
@@ -69,7 +83,9 @@ fs.mkdirSync(out, { recursive: true });
           call: box('.float-call'),
           whatsapp: box('.float-wa'),
           navToggle: box('.nav-toggle'),
-          heroAssurances: box('.lux-hero-assurances')
+          heroAssurances: box('.lux-hero-assurances'),
+          callContentOverlap: overlapsContent('.float-call'),
+          whatsappContentOverlap: overlapsContent('.float-wa')
         };
       });
       if (layout.document > layout.viewport + 1) failures.push(target.name + ' @ ' + width + 'px horizontal overflow: ' + layout.document + 'px / ' + layout.viewport + 'px');
@@ -80,13 +96,8 @@ fs.mkdirSync(out, { recursive: true });
         if (!layout.whatsapp.href.startsWith('https://wa.me/971568020563')) failures.push(target.name + ' @ ' + width + 'px invalid WhatsApp URL: ' + layout.whatsapp.href);
         const overlap = layout.call.left < layout.whatsapp.right && layout.call.right > layout.whatsapp.left && layout.call.top < layout.whatsapp.bottom && layout.call.bottom > layout.whatsapp.top;
         if (overlap) failures.push(target.name + ' @ ' + width + 'px floating call and WhatsApp buttons overlap');
-        if (width <= 520 && layout.heroAssurances) {
-          const textOverlap = [layout.call, layout.whatsapp].some(button =>
-            button.left < layout.heroAssurances.right && button.right > layout.heroAssurances.left &&
-            button.top < layout.heroAssurances.bottom && button.bottom > layout.heroAssurances.top
-          );
-          if (textOverlap) failures.push(target.name + ' @ ' + width + 'px floating contact actions cover hero assurance text');
-        }
+        if (layout.callContentOverlap && layout.call.visibility !== 'hidden') failures.push(target.name + ' @ ' + width + 'px call action covers visible text or image');
+        if (layout.whatsappContentOverlap && layout.whatsapp.visibility !== 'hidden') failures.push(target.name + ' @ ' + width + 'px WhatsApp action covers visible text or image');
       }
       if (width <= 414) {
         const toggle = page.locator('.nav-toggle').first();
