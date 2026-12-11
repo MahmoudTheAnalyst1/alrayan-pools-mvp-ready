@@ -138,8 +138,8 @@ fs.mkdirSync(out, { recursive: true });
     await page.goto(pages[0].url, { waitUntil: 'networkidle', timeout: 60000 });
     await page.evaluate(() => {
       document.addEventListener('click', event => {
-        const link = event.target.closest && event.target.closest('a[href*="/cities/"]');
-        if (link) event.preventDefault();
+        const link = event.target.closest && event.target.closest('a');
+        if (link && (/^tel:/i.test(link.href) || /wa\\.me\\//i.test(link.href) || /\\/cities\\//i.test(link.href))) event.preventDefault();
       }, true);
     });
     const readEvents = () => page.evaluate(() => (window.dataLayer || []).filter(item => item && typeof item === 'object' && typeof item.event === 'string').map(item => item.event));
