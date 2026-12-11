@@ -417,14 +417,13 @@
         'التفاصيل: ' + (data.get('details') || 'غير محدد')
       ].join('\n');
       const url = 'https://wa.me/' + rawWa + '?text=' + encodeURIComponent(message);
-      const waLink = document.createElement('a');
-      waLink.href = url;
-      waLink.target = '_blank';
-      waLink.rel = 'noopener noreferrer';
-      waLink.hidden = true;
-      document.body.appendChild(waLink);
-      waLink.click();
-      waLink.remove();
+      const opened = window.open(url, '_blank');
+      if (opened) {
+        opened.opener = null;
+      } else {
+        // Fall back to same-tab navigation if the browser blocks the new tab.
+        window.location.href = url;
+      }
       // A valid form hand-off is recorded, but it is not a confirmed lead.
       track('form_submit', { ...details, submission_status: 'whatsapp_handoff' });
       if (status) status.textContent = 'جهزنا رسالة طلبك. راجع البيانات في واتساب، ثم أرسلها إلى فريق الريان لإتمام الاستفسار.';
