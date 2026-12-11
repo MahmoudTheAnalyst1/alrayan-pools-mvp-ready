@@ -109,6 +109,7 @@ fs.mkdirSync(out, { recursive: true });
     await page.locator('#quote-form [name="phone"]').fill('0500000000');
     await page.locator('#quote-form [name="city"]').selectOption({ label: 'دبي' });
     await page.locator('#quote-form [name="service"]').selectOption({ label: 'صيانة المسابح' });
+    await page.route('https://wa.me/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>WhatsApp test stub</title>' }));
     const popupPromise = page.waitForEvent('popup');
     await page.locator('#quote-form button[type="submit"]').click();
     const popup = await popupPromise;
@@ -118,6 +119,53 @@ fs.mkdirSync(out, { recursive: true });
     if (!status || !status.includes('راجع البيانات')) failures.push('contact form did not show the WhatsApp hand-off status');
     await popup.close();
     await page.close();
+  }
+
+
+  // Run a test-only GTM container stub to verify event names and prevent false lead conversion.
+  {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addInitScript(() => localStorage.setItem('alrayan_tracking_consent_v1', 'accepted'));
+    await context.route('**/assets/site-config.js', route => route.fulfill({
+      status: 200,
+      contentType: 'application/javascript',
+      body: "window.AL_RAYAN_CONFIG={domain:'http://127.0.0.1:4173/',phoneNumber:'+971568020563',whatsappNumber:'971568020563',gtmId:'GTM-TEST123',ga4MeasurementId:'',clarityProjectId:'',metaPixelId:'',requireAnalyticsConsent:true};"
+    }));
+    await context.route('https://www.googletagmanager.com/gtm.js?id=GTM-TEST123', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+    await context.route('https://wa.me/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>WhatsApp test stub</title>' }));
+    const page = await context.newPage();
+    page.on('pageerror', error => failures.push('analytics @ 390px JS: ' + error.message));
+    await page.goto(pages[0].url, { waitUntil: 'networkidle', timeout: 60000 });
+    await page.evaluate(() => {
+      document.addEventListener('click', event => {
+        const link = event.target.closest && event.target.closest('a[href*="/cities/"]');
+        if (link) event.preventDefault();
+      }, true);
+    });
+    const readEvents = () => page.evaluate(() => (window.dataLayer || []).filter(item => item && typeof item === 'object' && typeof item.event === 'string').map(item => item.event));
+    let events = await readEvents();
+    if (events.filter(name => name === 'page_view').length !== 1) failures.push('analytics: expected exactly one page_view, got ' + events.filter(name => name === 'page_view').length);
+    await page.locator('.float-call').click();
+    await page.locator('.float-wa').click();
+    await page.locator('.lux-service-card a').first().click();
+    await page.locator('.lux-emirates-grid a').first().click();
+    events = await readEvents();
+    for (const required of ['click_call', 'click_whatsapp', 'click_service', 'click_location']) {
+      if (!events.includes(required)) failures.push('analytics: missing event ' + required);
+    }
+    await page.locator('#quote-form [name="name"]').fill('Test Visitor');
+    await page.locator('#quote-form [name="phone"]').fill('0500000000');
+    await page.locator('#quote-form [name="city"]').selectOption({ label: 'دبي' });
+    await page.locator('#quote-form [name="service"]').selectOption({ label: 'صيانة المسابح' });
+    const popupPromise = page.waitForEvent('popup');
+    await page.locator('#quote-form button[type="submit"]').click();
+    const popup = await popupPromise;
+    await popup.waitForLoadState('domcontentloaded');
+    events = await readEvents();
+    if (!events.includes('form_submit')) failures.push('analytics: missing form_submit event');
+    if (events.includes('generate_lead')) failures.push('analytics: form hand-off incorrectly counted as a confirmed lead');
+    await popup.close();
+    await context.close();
   }
 
   await browser.close();
