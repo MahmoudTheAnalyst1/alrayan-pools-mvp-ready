@@ -82,7 +82,6 @@
     if (getConsent() !== 'accepted') return;
     pushEvent(name, parameters);
     if (typeof window.gtag === 'function') window.gtag('event', name, parameters);
-    if (typeof window.fbq === 'function' && name === 'generate_lead') window.fbq('track', 'Lead');
   };
 
   const showConsentBanner = () => {
