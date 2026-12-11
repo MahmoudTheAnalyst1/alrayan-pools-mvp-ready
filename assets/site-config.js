@@ -3,9 +3,9 @@ window.AL_RAYAN_CONFIG = {
   domain: 'https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/',
   phoneNumber: '+971568020563',
   whatsappNumber: '971568020563',
-  gtmId: 'GTM-XXXXXXX',
-  ga4MeasurementId: 'G-XXXXXXXXXX',
-  clarityProjectId: 'CLARITY_PROJECT_ID',
-  metaPixelId: 'META_PIXEL_ID',
+  gtmId: '',
+  ga4MeasurementId: '',
+  clarityProjectId: '',
+  metaPixelId: '',
   requireAnalyticsConsent: true
 };
