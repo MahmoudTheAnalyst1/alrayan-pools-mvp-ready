@@ -39,17 +39,21 @@
   const loadMeasurement = () => {
     if (window.__alRayanMeasurementLoaded) return;
     window.__alRayanMeasurementLoaded = true;
+    window.dataLayer = window.dataLayer || [];
 
     if (isConfigured(CONFIG.gtmId, /^GTM-[A-Z0-9]+$/)) {
-      window.dataLayer = window.dataLayer || [];
+      window.__alRayanTrackingMode = 'gtm';
       window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
       loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(CONFIG.gtmId), 'alrayan-gtm');
     } else if (isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]+$/)) {
-      window.dataLayer = window.dataLayer || [];
-      window.gtag = function(){ window.dataLayer.push(arguments); };
+      window.__alRayanTrackingMode = 'ga4';
+      window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
       window.gtag('js', new Date());
-      window.gtag('config', CONFIG.ga4MeasurementId, { anonymize_ip: true });
+      // Send one explicit page_view event below; disable GA4's automatic duplicate.
+      window.gtag('config', CONFIG.ga4MeasurementId, { anonymize_ip: true, send_page_view: false });
       loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(CONFIG.ga4MeasurementId), 'alrayan-ga4');
+    } else {
+      window.__alRayanTrackingMode = 'disabled';
     }
 
     if (isConfigured(CONFIG.clarityProjectId, /^[a-z0-9]{5,20}$/i)) {
@@ -59,7 +63,7 @@
       })(window, document, 'clarity', 'script', CONFIG.clarityProjectId);
     }
 
-    if (isConfigured(CONFIG.metaPixelId, /^\d{5,20}$/)) {
+    if (isConfigured(CONFIG.metaPixelId, /^\\d{5,20}$/)) {
       !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
         n.callMethod.apply(n,arguments):n.queue.push(arguments);};if(!f._fbq)f._fbq=n;
         n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
@@ -68,12 +72,26 @@
       window.fbq('init', CONFIG.metaPixelId);
       window.fbq('track', 'PageView');
     }
+
+    if (!window.__alRayanPageViewSent) {
+      window.__alRayanPageViewSent = true;
+      track('page_view', {
+        page_location: window.location.href,
+        page_path: window.location.pathname,
+        page_title: document.title,
+        device_category: window.matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop'
+      });
+    }
   };
 
   const track = (name, parameters = {}) => {
     if (getConsent() !== 'accepted') return;
-    pushEvent(name, parameters);
-    if (typeof window.gtag === 'function') window.gtag('event', name, parameters);
+    const safeParameters = { ...parameters, transport_type: 'beacon' };
+    if (window.__alRayanTrackingMode === 'gtm') {
+      pushEvent(name, safeParameters);
+    } else if (window.__alRayanTrackingMode === 'ga4' && typeof window.gtag === 'function') {
+      window.gtag('event', name, safeParameters);
+    }
     if (typeof window.fbq === 'function' && name === 'generate_lead') window.fbq('track', 'Lead');
   };
 
@@ -86,11 +104,13 @@
     banner.className = 'consent-banner';
     banner.setAttribute('aria-label', 'إعدادات الخصوصية');
     banner.innerHTML = '<div><strong>اختيارات الخصوصية</strong><p>قد يستخدم الموقع أدوات قياس اختيارية لفهم الأداء وتحسين التجربة. لن تُحمّل أدوات التحليل أو التسويق قبل اختيارك. يمكنك الموافقة أو الرفض.</p><a href="privacy.html">راجع سياسة الخصوصية</a></div><div class="consent-actions"><button type="button" class="btn btn-primary" data-consent="accepted">أوافق على القياس</button><button type="button" class="btn btn-outline consent-reject" data-consent="rejected">رفض القياس</button></div>';
+    document.body.classList.add('consent-open');
     document.body.appendChild(banner);
     banner.querySelectorAll('[data-consent]').forEach((button) => {
       button.addEventListener('click', () => {
         try { localStorage.setItem(CONSENT_KEY, button.dataset.consent); } catch (_) {}
         banner.remove();
+        document.body.classList.remove('consent-open');
         if (button.dataset.consent === 'accepted') loadMeasurement();
       });
     });
@@ -339,10 +359,34 @@
     document.addEventListener('click', (event) => {
       const target = event.target.closest && event.target.closest('a, button');
       if (!target) return;
-      if (target.matches('a[data-phone-link], a[href^="tel:"]')) track('phone_click', { link_url: target.href });
-      if (target.matches('a[data-wa-link], a[href*="wa.me"]')) track('whatsapp_click', { link_url: target.href });
-      if (target.matches('[data-cta]')) track('cta_click', { cta_name: target.dataset.cta || 'unspecified', link_url: target.tagName === 'A' ? target.href : undefined });
-      if (target.matches('[data-service-inquiry]')) track('service_inquiry', { service: target.dataset.service || 'unspecified' });
+      if (target.matches('a[data-phone-link], a[href^="tel:"]')) {
+        track('click_call', { link_url: target.href });
+      }
+      if (target.matches('a[data-wa-link], a[href*="wa.me"]')) {
+        track('click_whatsapp', { link_url: target.href });
+      }
+      if (target.matches('[data-cta]')) {
+        track('cta_click', { cta_name: target.dataset.cta || 'unspecified', link_url: target.tagName === 'A' ? target.href : undefined });
+      }
+      if (target.matches('[data-service-inquiry]')) {
+        track('click_service', { service: target.dataset.service || 'unspecified' });
+      }
+      if (target.tagName === 'A' && target.href) {
+        try {
+          const path = new URL(target.href, window.location.href).pathname;
+          const segments = path.split('/').filter(Boolean);
+          const cityIndex = segments.indexOf('cities');
+          if (cityIndex >= 0 && segments[cityIndex + 1]) {
+            const emirate = segments[cityIndex + 1];
+            const servicePath = segments[cityIndex + 2];
+            if (!servicePath || servicePath === 'index.html') {
+              track('click_location', { location: emirate, link_url: target.href });
+            } else if (/\\.html$/i.test(servicePath)) {
+              track('click_service', { service: servicePath.replace(/\\.html$/i, ''), location: emirate, link_url: target.href });
+            }
+          }
+        } catch (_) {}
+      }
     });
 
     const form = document.querySelector('.quote-form');
@@ -363,8 +407,8 @@
         service: String(data.get('service') || ''),
         form_id: form.id || 'quote-form'
       };
-      track('form_submit', details);
-      track('generate_lead', details);
+      // This records a valid form submission/WhatsApp hand-off, not a confirmed lead.
+      track('form_submit', { ...details, submission_status: 'whatsapp_handoff' });
       const message = [
         'طلب تقييم لخدمة مسبح من موقع الريان',
         'الاسم: ' + (data.get('name') || ''),
