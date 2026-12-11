@@ -1,0 +1,62 @@
+name: Al Rayan final QA (unpublished branch)
+
+on:
+  push:
+    branches:
+      - work/final-seo-tracking-mobile
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out this development branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check JavaScript syntax
+        run: node --check script.js
+
+      - name: Validate local links and image assets
+        run: python3 scripts/validate_site.py
+
+      - name: Validate SEO metadata, canonicals, sitemap, robots and schema
+        run: python3 scripts/validate_seo.py
+
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium
+
+      - name: Serve this branch locally (no deployment)
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/alrayan-http.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then
+              echo "Local preview server is ready."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/alrayan-http.log
+          exit 1
+
+      - name: Test responsive layouts, privacy controls, contact buttons and form
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: node scripts/capture_visual_review.cjs
+
+      - name: Upload QA screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: alrayan-final-qa-screenshots
+          path: visual-review/*.png
+          if-no-files-found: error
+          retention-days: 14
