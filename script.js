@@ -18,11 +18,40 @@
     image.style.objectFit = 'cover';
   };
 
-  const getConsent = () => {
+  // Only a valid stored choice or an explicit in-page click can enable analytics.
+  let runtimeConsent = null;
+  try {
+    const storedConsent = localStorage.getItem(CONSENT_KEY);
+    if (storedConsent === 'accepted' || storedConsent === 'rejected') runtimeConsent = storedConsent;
+  } catch (_) {
+    // Storage failure is never interpreted as consent.
+  }
+  let analyticsAllowed = runtimeConsent === 'accepted';
+
+  const getConsent = () => runtimeConsent;
+
+  const persistConsent = (choice) => {
+    runtimeConsent = choice;
+    analyticsAllowed = choice === 'accepted';
+    if (choice === 'rejected') stopGa4Events();
     try {
-      const value = localStorage.getItem(CONSENT_KEY);
-      return value === 'accepted' || value === 'rejected' ? value : null;
-    } catch (_) { return null; }
+      localStorage.setItem(CONSENT_KEY, choice);
+      return true;
+    } catch (_) {
+      // An explicit click applies only to this page session when storage is unavailable.
+      return false;
+    }
+  };
+
+  const stopGa4Events = () => {
+    analyticsAllowed = false;
+    const queue = window.dataLayer;
+    if (!Array.isArray(queue)) return;
+    // Remove GA4 event commands that have not yet been consumed by gtag.js.
+    for (let index = queue.length - 1; index >= 0; index -= 1) {
+      const item = queue[index];
+      if (item && item[0] === 'event') queue.splice(index, 1);
+    }
   };
 
   const pushEvent = (name, parameters = {}) => {
@@ -40,24 +69,31 @@
   };
 
   const loadMeasurement = () => {
-    if (getConsent() !== 'accepted' || window.__alRayanMeasurementLoaded) return;
+    if (getConsent() !== 'accepted' || !analyticsAllowed || window.__alRayanMeasurementLoaded) return;
+    if (!isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]{10}$/)) return;
     window.__alRayanMeasurementLoaded = true;
 
-    if (isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]{10}$/)) {
-      window.dataLayer = window.dataLayer || [];
-      window.gtag = function(){ window.dataLayer.push(arguments); };
-      window.gtag('js', new Date());
-      window.gtag('config', CONFIG.ga4MeasurementId, { anonymize_ip: true, send_page_view: false });
-      loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(CONFIG.ga4MeasurementId), 'alrayan-ga4');
-      if (!window.__alRayanPageViewSent) {
-        window.__alRayanPageViewSent = true;
-        track('page_view', {
-          page_location: window.location.href,
-          page_path: window.location.pathname,
-          page_title: document.title,
-          device_category: window.matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop'
-        });
-      }
+    window.dataLayer = window.dataLayer || [];
+    // Keep one guarded gtag queue: after withdrawal, event commands are rejected immediately.
+    if (typeof window.gtag !== 'function' || !window.__alRayanGtagGuardInstalled) {
+      window.gtag = function () {
+        if (arguments[0] === 'event' && !analyticsAllowed) return;
+        window.dataLayer.push(arguments);
+      };
+      window.__alRayanGtagGuardInstalled = true;
+    }
+    window.gtag('js', new Date());
+    window.gtag('config', CONFIG.ga4MeasurementId, { anonymize_ip: true, send_page_view: false });
+    loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(CONFIG.ga4MeasurementId), 'alrayan-ga4');
+
+    if (!window.__alRayanPageViewSent) {
+      window.__alRayanPageViewSent = true;
+      track('page_view', {
+        page_location: window.location.href,
+        page_path: window.location.pathname,
+        page_title: document.title,
+        device_category: window.matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop'
+      });
     }
 
     if (isConfigured(CONFIG.clarityProjectId, /^[a-z0-9]{5,20}$/i)) {
@@ -67,7 +103,7 @@
       })(window, document, 'clarity', 'script', CONFIG.clarityProjectId);
     }
 
-    if (isConfigured(CONFIG.metaPixelId, /^\d{5,20}$/)) {
+    if (isConfigured(CONFIG.metaPixelId, /^\\d{5,20}$/)) {
       !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
         n.callMethod.apply(n,arguments):n.queue.push(arguments);};if(!f._fbq)f._fbq=n;
         n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
@@ -79,17 +115,19 @@
   };
 
   const track = (name, parameters = {}) => {
-    if (getConsent() !== 'accepted') return;
+    if (getConsent() !== 'accepted' || !analyticsAllowed) return;
     pushEvent(name, parameters);
     if (typeof window.gtag === 'function') window.gtag('event', name, parameters);
   };
 
-  const showConsentBanner = () => {
+  const showConsentBanner = (force = false) => {
     const consent = getConsent();
-    if (consent) {
+    if (!force && consent) {
       if (consent === 'accepted') loadMeasurement();
       return;
     }
+    if (document.querySelector('.consent-banner')) return;
+
     const banner = document.createElement('aside');
     banner.className = 'consent-banner';
     banner.setAttribute('aria-label', 'إعدادات الخصوصية');
@@ -97,13 +135,34 @@
     document.body.appendChild(banner);
     banner.querySelectorAll('[data-consent]').forEach((button) => {
       button.addEventListener('click', () => {
-        try { localStorage.setItem(CONSENT_KEY, button.dataset.consent); } catch (_) {}
+        const choice = button.dataset.consent;
+        persistConsent(choice);
         banner.remove();
-        if (button.dataset.consent === 'accepted') loadMeasurement();
+        if (choice === 'accepted') loadMeasurement();
       });
     });
   };
 
+  const installPrivacySettingsLink = () => {
+    const footer = document.querySelector('footer');
+    if (!footer || footer.querySelector('[data-open-privacy]')) return;
+
+    const link = document.createElement('a');
+    link.href = '#privacy-settings';
+    link.dataset.openPrivacy = 'true';
+    link.textContent = 'إعدادات الخصوصية';
+
+    const footerGroup = footer.querySelector('.lux-footer-grid > div:last-child, .footer-grid > div:last-child');
+    const target = footerGroup || footer.querySelector('.container') || footer;
+    const policyLink = Array.from(target.querySelectorAll('a')).find((item) => /سياسة الخصوصية/.test(item.textContent));
+    if (policyLink) policyLink.insertAdjacentElement('afterend', link);
+    else target.appendChild(link);
+
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      showConsentBanner(true);
+    });
+  };
 
   const EMIRATE_NAMES = {
     'dubai':'دبي','abu-dhabi':'أبوظبي','sharjah':'الشارقة','ajman':'عجمان',
@@ -249,6 +308,7 @@
     document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
     configureContactLinks();
     applyPageContent();
+    installPrivacySettingsLink();
     showConsentBanner();
 
     // Consistent fine-line SVG service and contact icons.
