@@ -62,7 +62,7 @@ for page in pages:
         indexable.append((rel, parser.canonical))
     if not parser.title.strip():
         errors.append(f"{rel}: missing title")
-    if not parser.description:
+    if not noindex and not parser.description:
         errors.append(f"{rel}: missing meta description")
     if not parser.canonical:
         errors.append(f"{rel}: missing canonical URL")
@@ -72,12 +72,18 @@ for page in pages:
         errors.append(f"{rel}: Arabic lang/RTL declaration missing")
     if parser.h1 != 1 and not noindex:
         errors.append(f"{rel}: expected exactly one H1, found {parser.h1}")
-    if parser.canonical:
+    # Legacy aliases may share the canonical URL of their replacement page only while noindex.
+    if parser.canonical and not noindex:
         canonical_seen.setdefault(parser.canonical, []).append(rel)
 
 for canonical, files in canonical_seen.items():
     if len(files) > 1:
-        errors.append("duplicate canonical: " + canonical + " -> " + ", ".join(files))
+        errors.append("duplicate canonical among indexable pages: " + canonical + " -> " + ", ".join(files))
+
+sitemap_set = set(sitemap_urls)
+for rel, canonical in indexable:
+    if canonical and canonical not in sitemap_set:
+        errors.append(f"indexable page missing from sitemap: {rel} -> {canonical}")
 
 sitemap_path = ROOT / "sitemap.xml"
 robots_path = ROOT / "robots.txt"
