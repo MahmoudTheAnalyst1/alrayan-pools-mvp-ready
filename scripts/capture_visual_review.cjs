@@ -143,50 +143,77 @@ fs.mkdirSync(out, { recursive: true });
   }
 
 
-  // Run a test-only GTM container stub to verify event names and prevent false lead conversion.
+  // Test GA4 directly with a local stub: consent gating, event names, and no duplicate/false leads.
   {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await context.addInitScript(() => {
-      localStorage.setItem('alrayan_tracking_consent_v1', 'accepted');
       window.__openedWhatsApp = null;
       window.open = (url, target) => { window.__openedWhatsApp = { url, target }; return { opener: null }; };
     });
     await context.route('**/assets/site-config.js', route => route.fulfill({
       status: 200,
       contentType: 'application/javascript',
-      body: "window.AL_RAYAN_CONFIG={domain:'http://127.0.0.1:4173/',phoneNumber:'+971568020563',whatsappNumber:'971568020563',gtmId:'GTM-TEST123',ga4MeasurementId:'',clarityProjectId:'',metaPixelId:'',requireAnalyticsConsent:true};"
+      body: "window.AL_RAYAN_CONFIG={domain:'http://127.0.0.1:4173/',phoneNumber:'+971568020563',whatsappNumber:'971568020563',gtmId:'',ga4MeasurementId:'G-W6K9DE9Q6P',clarityProjectId:'',metaPixelId:'',requireAnalyticsConsent:true};"
     }));
-    await context.route('https://www.googletagmanager.com/gtm.js?id=GTM-TEST123', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+    let gaRequests = 0;
+    await context.route('https://www.googletagmanager.com/gtag/js?id=G-W6K9DE9Q6P', route => {
+      gaRequests += 1;
+      return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
+    });
     const page = await context.newPage();
-    page.on('pageerror', error => failures.push('analytics @ 390px JS: ' + error.message));
+    page.on('pageerror', error => failures.push('GA4 @ 390px JS: ' + error.message));
     await page.goto(pages[0].url, { waitUntil: 'networkidle', timeout: 60000 });
+    if (!(await page.locator('.consent-banner').isVisible())) failures.push('GA4: first visit did not show consent banner');
+    if (gaRequests !== 0 || await page.locator('#alrayan-ga4').count()) failures.push('GA4: analytics loaded before consent');
+    await page.locator('[data-consent="accepted"]').click();
+    await page.waitForSelector('#alrayan-ga4', { timeout: 10000 });
     await page.evaluate(() => {
       document.addEventListener('click', event => {
         const link = event.target.closest && event.target.closest('a');
         if (link && !link.hidden && (link.href.startsWith('tel:') || link.href.includes('wa.me/') || link.href.includes('/cities/'))) event.preventDefault();
       }, true);
     });
-    const readEvents = () => page.evaluate(() => (window.dataLayer || []).filter(item => item && typeof item === 'object' && typeof item.event === 'string').map(item => item.event));
+    const readEvents = () => page.evaluate(() => (window.dataLayer || []).filter(item => item && item[0] === 'event').map(item => item[1]));
     let events = await readEvents();
-    if (events.filter(name => name === 'page_view').length !== 1) failures.push('analytics: expected exactly one page_view, got ' + events.filter(name => name === 'page_view').length);
+    if (events.filter(name => name === 'page_view').length !== 1) failures.push('GA4: expected exactly one page_view after consent, got ' + events.filter(name => name === 'page_view').length);
     await page.locator('.float-call').click();
     await page.locator('.float-wa').click();
     await page.locator('.lux-service-card a').first().click();
     await page.locator('.lux-emirates-grid a').first().click();
-    events = await readEvents();
-    for (const required of ['click_call', 'click_whatsapp', 'click_service', 'click_location']) {
-      if (!events.includes(required)) failures.push('analytics: missing event ' + required);
-    }
     await page.locator('#quote-form [name="name"]').fill('Test Visitor');
     await page.locator('#quote-form [name="phone"]').fill('0500000000');
     await page.locator('#quote-form [name="city"]').selectOption({ label: 'دبي' });
     await page.locator('#quote-form [name="service"]').selectOption({ label: 'صيانة المسابح' });
     await page.locator('#quote-form button[type="submit"]').click();
     const handoff = await page.evaluate(() => window.__openedWhatsApp);
-    if (!handoff || !handoff.url.startsWith('https://wa.me/971568020563?text=')) failures.push('analytics: form did not prepare the expected WhatsApp hand-off');
+    if (!handoff || !handoff.url.startsWith('https://wa.me/971568020563?text=')) failures.push('GA4: form did not prepare the expected WhatsApp hand-off');
     events = await readEvents();
-    if (!events.includes('form_submit')) failures.push('analytics: missing form_submit event');
-    if (events.includes('generate_lead')) failures.push('analytics: form hand-off incorrectly counted as a confirmed lead');
+    for (const required of ['page_view', 'click_call', 'click_whatsapp', 'click_service', 'click_location', 'form_submit']) {
+      const count = events.filter(name => name === required).length;
+      if (count !== 1) failures.push('GA4: expected exactly one ' + required + ', got ' + count);
+    }
+    if (events.includes('generate_lead')) failures.push('GA4: WhatsApp hand-off incorrectly counted as a confirmed lead');
+    if (gaRequests !== 1) failures.push('GA4: expected one gtag.js request, got ' + gaRequests);
+    await context.close();
+  }
+
+  // A rejected visitor must not load GA4 or enqueue analytics events.
+  {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addInitScript(() => localStorage.setItem('alrayan_tracking_consent_v1', 'rejected'));
+    await context.route('**/assets/site-config.js', route => route.fulfill({
+      status: 200, contentType: 'application/javascript',
+      body: "window.AL_RAYAN_CONFIG={phoneNumber:'+971568020563',whatsappNumber:'971568020563',gtmId:'',ga4MeasurementId:'G-W6K9DE9Q6P',requireAnalyticsConsent:true};"
+    }));
+    let gaRequests = 0;
+    await context.route('https://www.googletagmanager.com/gtag/js?id=G-W6K9DE9Q6P', route => {
+      gaRequests += 1;
+      return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
+    });
+    const page = await context.newPage();
+    await page.goto(pages[0].url, { waitUntil: 'networkidle', timeout: 60000 });
+    if (gaRequests !== 0 || await page.locator('#alrayan-ga4').count()) failures.push('GA4: rejected consent still loaded analytics');
+    if (await page.evaluate(() => (window.dataLayer || []).some(item => item && item[0] === 'event'))) failures.push('GA4: rejected consent queued analytics events');
     await context.close();
   }
 
