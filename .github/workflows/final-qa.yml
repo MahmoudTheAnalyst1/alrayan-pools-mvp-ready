@@ -37,7 +37,7 @@ jobs:
 
       - name: Install Playwright Chromium
         run: |
-          npm install --no-save playwright@1.58.2
+          npm install --no-save playwright@1.58.2 lighthouse@12.8.2
           npx playwright install --with-deps chromium
 
       - name: Serve this branch locally (no deployment)
@@ -57,6 +57,19 @@ jobs:
         env:
           BASE_URL: http://127.0.0.1:4173
         run: node scripts/capture_visual_review.cjs
+
+      - name: Run Lighthouse mobile and desktop audits
+        run: |
+          mkdir -p visual-review
+          CHROME_BIN="$(find "$HOME/.cache/ms-playwright" -type f -name chrome | head -n 1)"
+          if [ -z "$CHROME_BIN" ]; then
+            echo "Playwright Chromium binary was not found."
+            exit 1
+          fi
+          export CHROME_PATH="$CHROME_BIN"
+          npx lighthouse http://127.0.0.1:4173/ --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=visual-review/lighthouse-mobile.json --quiet
+          npx lighthouse http://127.0.0.1:4173/ --preset=desktop --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=visual-review/lighthouse-desktop.json --quiet
+          node -e "for (const f of ['visual-review/lighthouse-mobile.json','visual-review/lighthouse-desktop.json']) { const r=require('./'+f); const c=r.categories; const a=r.audits; console.log(f, JSON.stringify({performance:Math.round(c.performance.score*100),accessibility:Math.round(c.accessibility.score*100),bestPractices:Math.round(c['best-practices'].score*100),seo:Math.round(c.seo.score*100),LCP:a['largest-contentful-paint'].displayValue,CLS:a['cumulative-layout-shift'].displayValue,TBT:a['total-blocking-time'].displayValue})); }"
 
       - name: Upload QA screenshots
         uses: actions/upload-artifact@v4
