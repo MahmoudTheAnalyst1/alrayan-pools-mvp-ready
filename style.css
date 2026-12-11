@@ -1057,3 +1057,25 @@ body.consent-open .float-wa{
 @media(min-width:521px) and (max-width:760px){
   .float-call,.float-wa{bottom:calc(18px + env(safe-area-inset-bottom, 0px))}
 }
+
+
+/* Final mobile contact controls: keep the floating actions clear of privacy UI. */
+body.consent-open .float-call,
+body.consent-open .float-wa{
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+@media(max-width:520px){
+  .float-call,.float-wa{
+    width:48px;min-width:48px;height:48px;min-height:48px;
+    bottom:calc(14px + env(safe-area-inset-bottom, 0px));
+    padding:10px!important;gap:0;
+    border-radius:14px!important;
+  }
+  .float-call{left:12px;right:auto}
+  .float-wa{right:12px;left:auto}
+  .float-call span,.float-wa span{display:none!important}
+}
+@media(min-width:521px) and (max-width:760px){
+  .float-call,.float-wa{bottom:calc(18px + env(safe-area-inset-bottom, 0px))}
+}
