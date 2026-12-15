@@ -23,6 +23,8 @@ on:
 permissions:
   contents: read
 
+# Validation-only: no deployment, DNS, Pages or repository writes.
+
 concurrency:
   group: pr9-validation-${{ github.ref }}
   cancel-in-progress: true
