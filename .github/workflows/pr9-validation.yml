@@ -61,7 +61,13 @@ jobs:
               print(f"PASS: {key} = {value}")
           PY
 
-      - name: Validate canonical, Open Graph, schema, old hosts, links and assets
+      - name: Validate custom-domain SEO across deployable pages
+        run: python scripts/validate_seo.py
+
+      - name: Validate legacy local links and image manifest
+        run: python scripts/validate_site.py
+
+      - name: Validate all 110 HTML files, CSS/JS paths and repository metadata
         run: python scripts/validate_pr9.py
 
       - name: Confirm validation made no repository changes
