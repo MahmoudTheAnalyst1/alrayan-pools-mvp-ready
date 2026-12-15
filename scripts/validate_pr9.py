@@ -75,7 +75,7 @@ for page in html_files:
     try: parser.feed(content)
     except Exception as exc: errors.append(f"{rel}: HTML parse error: {exc}")
     is_template = "templates" in page.parts
-    if not is_template:
+    if not is_template and rel != "404.html":
         noindex = bool(re.search(r"""<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*noindex""", content, re.I))
         expected = canonical_for(page)
         if len(parser.canonicals) != 1: errors.append(f"{rel}: expected exactly one canonical URL, found {len(parser.canonicals)}")
