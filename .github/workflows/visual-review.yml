@@ -13,17 +13,17 @@ jobs:
   screenshots:
     runs-on: ubuntu-24.04
     steps:
-      - name: Check out responsive test script
+      - name: Check out the commit under test
         uses: actions/checkout@v4
         with:
-          ref: content/premium-arabic-copy
+          ref: ${{ github.sha }}
 
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright@1.58.2
           npx playwright install --with-deps chromium
 
-      - name: Serve this publishing branch locally (no deployment)
+      - name: Serve the selected branch locally (no deployment)
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/alrayan-http.log 2>&1 &
           for attempt in $(seq 1 20); do
