@@ -24,14 +24,28 @@ fs.mkdirSync(out, { recursive: true });
       await page.addInitScript(() => localStorage.setItem('alrayan_tracking_consent_v1', 'rejected'));
       await page.goto(target.url, { waitUntil: 'networkidle', timeout: 60000 });
       await page.evaluate(async () => {
+        // The site enables smooth scrolling globally. Disable it during the
+        // visual sweep so IntersectionObserver reveal targets are actually
+        // brought into view before the full-page screenshot is taken.
+        document.documentElement.style.scrollBehavior = 'auto';
+        document.body.style.scrollBehavior = 'auto';
         const images = [...document.images].filter(img => img.getAttribute('src'));
         images.forEach(img => { img.loading = 'eager'; });
-        const step = Math.max(300, Math.floor(innerHeight * 0.65));
-        for (let y = 0; y < document.body.scrollHeight; y += step) {
-          window.scrollTo(0, y);
-          await new Promise(resolve => setTimeout(resolve, 120));
+        const revealTargets = [...document.querySelectorAll('.reveal-on-scroll')];
+        for (const target of revealTargets) {
+          const top = target.getBoundingClientRect().top + window.scrollY - 120;
+          window.scrollTo(0, Math.max(0, top));
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          await new Promise(resolve => setTimeout(resolve, 90));
+        }
+        window.scrollTo(0, document.body.scrollHeight);
+        await new Promise(resolve => setTimeout(resolve, 180));
+        const unrevealed = revealTargets.filter(el => !el.classList.contains('is-visible'));
+        if (unrevealed.length) {
+          throw new Error('Reveal observer left ' + unrevealed.length + ' content blocks hidden');
         }
         window.scrollTo(0, 0);
+        await new Promise(resolve => setTimeout(resolve, 120));
       });
       await page.waitForTimeout(900);
       const layout = await page.evaluate(() => ({
