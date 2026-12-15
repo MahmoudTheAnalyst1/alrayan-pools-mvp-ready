@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - content/premium-arabic-copy
+      - chore/connect-alrayanpools-ae
   workflow_dispatch:
 
 permissions:
