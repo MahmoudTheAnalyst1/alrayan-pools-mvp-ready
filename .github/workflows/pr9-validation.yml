@@ -1,4 +1,4 @@
-name: PR #9 production validation (read-only)
+name: 'PR #9 production validation (read-only)'
 
 on:
   push:
@@ -56,7 +56,7 @@ jobs:
               "metaPixelId": "''",
           }
           for key, value in expected.items():
-              if not re.search(r"\\b" + key + r"\\s*:\\s*" + re.escape(value), config):
+              if not re.search(r"\b" + key + r"\s*:\s*" + re.escape(value), config):
                   raise SystemExit(f"FAIL: {key} is not configured as expected ({value})")
               print(f"PASS: {key} = {value}")
           PY
