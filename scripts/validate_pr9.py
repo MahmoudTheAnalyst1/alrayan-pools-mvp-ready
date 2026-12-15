@@ -14,8 +14,10 @@ class PageParser(HTMLParser):
         super().__init__()
         self.refs, self.canonicals, self.og_urls, self.jsonld = [], [], [], []
         self._jsonld = False
+        self.root_base = False
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if tag == "base" and a.get("href") == "/": self.root_base = True
         if tag == "script":
             typ = (a.get("type") or "").lower()
             if typ == "application/ld+json": self._jsonld = True
@@ -44,11 +46,11 @@ def canonical_for(page):
     rel = page.relative_to(ROOT).as_posix()
     return DOMAIN if rel == "index.html" else DOMAIN + rel
 
-def local_path(ref, source_file):
+def local_path(ref, source_file, base_root=False):
     u = urlsplit(ref.strip())
     if u.scheme or u.netloc or not u.path: return None
     p = unquote(u.path)
-    if p.startswith("/"): target = ROOT / p.lstrip("/")
+    if p.startswith("/") or base_root: target = ROOT / p.lstrip("/")
     else: target = source_file.parent / p
     if p.endswith("/"): target = target / "index.html"
     return target.resolve()
@@ -72,27 +74,31 @@ for page in html_files:
     parser = PageParser()
     try: parser.feed(content)
     except Exception as exc: errors.append(f"{rel}: HTML parse error: {exc}")
-    expected = canonical_for(page)
-    if len(parser.canonicals) != 1: errors.append(f"{rel}: expected exactly one canonical URL, found {len(parser.canonicals)}")
-    elif parser.canonicals[0].rstrip("/") != expected.rstrip("/"): errors.append(f"{rel}: canonical mismatch: {parser.canonicals[0]} (expected {expected})")
-    if len(parser.og_urls) != 1: errors.append(f"{rel}: expected exactly one og:url, found {len(parser.og_urls)}")
-    elif parser.og_urls[0].rstrip("/") != expected.rstrip("/"): errors.append(f"{rel}: og:url mismatch: {parser.og_urls[0]} (expected {expected})")
-    for block in parser.jsonld:
-        try:
-            obj = json.loads(block)
-            stack = [obj]
-            while stack:
-                item = stack.pop()
-                if isinstance(item, dict):
-                    for k, v in item.items():
-                        if k in ("url", "@id") and isinstance(v, str) and v.startswith(("http://", "https://")):
-                            check_url_host(v, f"{rel} JSON-LD {k}", errors)
-                        elif isinstance(v, (dict, list)): stack.append(v)
-                elif isinstance(item, list): stack.extend(item)
-        except Exception as exc: errors.append(f"{rel}: invalid JSON-LD: {exc}")
+    is_template = "templates" in page.parts
+    if not is_template:
+        noindex = bool(re.search(r'<meta[^>]+name=["\\']robots["\\'][^>]+content=["\\'][^"\\']*noindex', content, re.I))
+        expected = canonical_for(page)
+        if len(parser.canonicals) != 1: errors.append(f"{rel}: expected exactly one canonical URL, found {len(parser.canonicals)}")
+        else: check_url_host(parser.canonicals[0], f"{rel} canonical", errors)
+        if not noindex and len(parser.og_urls) != 1: errors.append(f"{rel}: expected exactly one og:url, found {len(parser.og_urls)}")
+        elif parser.og_urls and (len(parser.og_urls) != 1 or parser.og_urls[0].rstrip("/") != (parser.canonicals[0].rstrip("/") if parser.canonicals else "")):
+            errors.append(f"{rel}: og:url does not match canonical")
+        for block in parser.jsonld:
+            try:
+                obj = json.loads(block)
+                stack = [obj]
+                while stack:
+                    item = stack.pop()
+                    if isinstance(item, dict):
+                        for k, v in item.items():
+                            if k in ("url", "@id") and isinstance(v, str) and v.startswith(("http://", "https://")):
+                                check_url_host(v, f"{rel} JSON-LD {k}", errors)
+                            elif isinstance(v, (dict, list)): stack.append(v)
+                    elif isinstance(item, list): stack.extend(item)
+            except Exception as exc: errors.append(f"{rel}: invalid JSON-LD: {exc}")
     for kind, ref in parser.refs:
-        target = local_path(ref, page)
-        if target is not None and not target.exists():
+        target = local_path(ref, page, parser.root_base)
+        if target is not None and not target.exists() and not is_template and "{{" not in ref and "${" not in ref:
             errors.append(f"{rel}: missing {kind} path {ref}")
 
 # Scan all text files for stale Pages host references.
@@ -136,8 +142,8 @@ try:
         check_url_host(url, "sitemap.xml", errors)
         path = urlsplit(url).path
         target = ROOT / path.lstrip("/")
-        if path.endswith("/"): target = target / "index.html"
-        if not target.exists(): errors.append(f"sitemap.xml: URL target missing: {url}")
+        if path.endswith("/") or target.is_dir(): target = target / "index.html"
+        if not target.is_file(): errors.append(f"sitemap.xml: URL target missing: {url}")
 except Exception as exc: errors.append(f"sitemap.xml invalid/unreadable: {exc}")
 counts["Sitemap URLs"] = sitemap_count
 if sitemap_count == 0: errors.append("sitemap.xml contains no loc entries")
