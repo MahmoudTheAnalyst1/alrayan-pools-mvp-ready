@@ -1059,3 +1059,17 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   outline: 3px solid #c9aa70 !important;
   outline-offset: 3px !important;
 }
+
+
+/* Persistent privacy controls, including on narrow mobile viewports. */
+.consent-settings-trigger{
+  position:fixed;z-index:1200;left:22px;bottom:90px;
+  min-height:40px;padding:9px 14px;border:1px solid #c9aa70;border-radius:999px;
+  background:#062b43;color:#fff;font:inherit;font-size:13px;font-weight:700;
+  box-shadow:0 8px 24px rgba(0,0,0,.24);cursor:pointer
+}
+.consent-settings-trigger:hover{background:#0b3b57}
+.consent-settings-trigger:focus-visible{outline:3px solid #c9aa70;outline-offset:3px}
+@media(max-width:760px){
+  .consent-settings-trigger{left:12px;bottom:74px;min-height:38px;padding:8px 11px;font-size:12px}
+}

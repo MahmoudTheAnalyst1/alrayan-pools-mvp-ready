@@ -77,21 +77,53 @@
     if (typeof window.fbq === 'function' && name === 'generate_lead') window.fbq('track', 'Lead');
   };
 
-  const showConsentBanner = () => {
-    if (getConsent()) {
-      if (getConsent() === 'accepted') loadMeasurement();
+  const updateConsentMode = (choice) => {
+    const granted = choice === 'accepted';
+    // On first acceptance, initialize the consent-gated libraries first so their
+    // APIs exist before the explicit grant is sent. On later revocation/regrant,
+    // the already-loaded APIs receive the updated state.
+    if (granted) loadMeasurement();
+    if (typeof window.gtag === 'function') {
+      window.gtag('consent', 'update', {
+        analytics_storage: granted ? 'granted' : 'denied',
+        ad_storage: granted ? 'granted' : 'denied',
+        ad_user_data: granted ? 'granted' : 'denied',
+        ad_personalization: granted ? 'granted' : 'denied'
+      });
+    }
+    if (typeof window.fbq === 'function') window.fbq('consent', granted ? 'grant' : 'revoke');
+  };
+
+  const installConsentSettingsTrigger = () => {
+    if (document.querySelector('[data-open-consent-settings]')) return;
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'consent-settings-trigger';
+    trigger.dataset.openConsentSettings = 'true';
+    trigger.textContent = 'إعدادات الخصوصية';
+    trigger.setAttribute('aria-label', 'تغيير إعدادات الموافقة على القياس');
+    trigger.addEventListener('click', () => showConsentBanner(true));
+    document.body.appendChild(trigger);
+  };
+
+  const showConsentBanner = (force = false) => {
+    const current = getConsent();
+    if (!force && current) {
+      if (current === 'accepted') loadMeasurement();
       return;
     }
+    if (document.querySelector('.consent-banner')) return;
     const banner = document.createElement('aside');
     banner.className = 'consent-banner';
     banner.setAttribute('aria-label', 'إعدادات الخصوصية');
-    banner.innerHTML = '<div><strong>اختيارات الخصوصية</strong><p>قد يستخدم الموقع أدوات قياس اختيارية لفهم الأداء وتحسين التجربة. لن تُحمّل أدوات التحليل أو التسويق قبل اختيارك. يمكنك الموافقة أو الرفض.</p><a href="privacy.html">راجع سياسة الخصوصية</a></div><div class="consent-actions"><button type="button" class="btn btn-primary" data-consent="accepted">أوافق على القياس</button><button type="button" class="btn btn-outline consent-reject" data-consent="rejected">رفض القياس</button></div>';
+    banner.innerHTML = '<div><strong>اختيارات الخصوصية</strong><p>قد يستخدم الموقع أدوات قياس اختيارية لفهم الأداء وتحسين التجربة. لن تُحمّل أدوات التحليل أو التسويق قبل اختيارك. يمكنك تغيير قرارك لاحقاً من زر إعدادات الخصوصية.</p><a href="privacy.html">راجع سياسة الخصوصية</a></div><div class="consent-actions"><button type="button" class="btn btn-primary" data-consent="accepted">أوافق على القياس</button><button type="button" class="btn btn-outline consent-reject" data-consent="rejected">رفض القياس</button></div>';
     document.body.appendChild(banner);
     banner.querySelectorAll('[data-consent]').forEach((button) => {
       button.addEventListener('click', () => {
-        try { localStorage.setItem(CONSENT_KEY, button.dataset.consent); } catch (_) {}
+        const choice = button.dataset.consent;
+        try { localStorage.setItem(CONSENT_KEY, choice); } catch (_) {}
         banner.remove();
-        if (button.dataset.consent === 'accepted') loadMeasurement();
+        updateConsentMode(choice);
       });
     });
   };
@@ -241,6 +273,7 @@
     document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
     configureContactLinks();
     applyPageContent();
+    installConsentSettingsTrigger();
     showConsentBanner();
 
     // Consistent fine-line SVG service and contact icons.
