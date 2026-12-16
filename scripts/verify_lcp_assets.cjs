@@ -32,7 +32,9 @@ const pages = [
         if (!state.complete || state.naturalWidth < 1) throw new Error(item.path + ': image did not load successfully');
         if (item.staticPriority) {
           const preload = await page.locator('link[rel="preload"][as="image"]').first().evaluate((link) => ({ srcset: link.getAttribute('imagesrcset'), sizes: link.getAttribute('imagesizes') }));
-          if (!preload.srcset || !preload.srcset.includes('night-pool.webp') || !preload.srcset.includes('night-pool@2x.webp')) throw new Error('Homepage image preload does not match the responsive hero srcset');
+          const heroSrcset = await page.locator(item.image).first().getAttribute('srcset');
+          if (!preload.srcset || !preload.srcset.includes('night-pool.webp') || !preload.srcset.includes('night-pool@2x.webp')) throw new Error('Homepage image preload is missing a responsive candidate');
+          if (preload.srcset !== heroSrcset) throw new Error('Homepage preload srcset differs from the hero image srcset');
         }
         console.log('PASS ' + viewport.name + ' ' + item.path + ' ' + JSON.stringify(state));
       }
