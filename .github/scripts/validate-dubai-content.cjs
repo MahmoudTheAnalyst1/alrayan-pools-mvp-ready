@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const dir = path.join(process.cwd(), 'cities', 'dubai');
 const files = ['index.html','pool-design.html','pool-construction.html','pool-building.html','pool-maintenance.html','pool-cleaning.html','pool-renovation.html','leak-detection.html','water-disinfection.html','equipment-supply.html','pool-repair.html','filter-maintenance.html','pump-maintenance.html','equipment-installation.html'];
-const errors=[];
+// Validates the working branch content independently from the pinned PR17 browser-test snapshot.\nconst errors=[];
 for(const file of files){
  const html=fs.readFileSync(path.join(dir,file),'utf8');
  const title=html.match(/<title>([\s\S]*?)<\/title>/i)?.[1]||'';
