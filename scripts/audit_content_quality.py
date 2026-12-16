@@ -144,7 +144,7 @@ print(f"Duplicate titles/descriptions: {len(duplicate_titles)}/{len(duplicate_de
 draft_indexable = []
 for page in pages:
     source = page.read_text(encoding='utf-8')
-    match = re.search(r'<script\\b[^>]*id=[\"\\']page-content-meta[\"\\'][^>]*>(.*?)</script>', source, re.I | re.S)
+    match = re.search(r"<script\b[^>]*id=['\"]page-content-meta['\"][^>]*>(.*?)</script>", source, re.I | re.S)
     if not match:
         continue
     try:
