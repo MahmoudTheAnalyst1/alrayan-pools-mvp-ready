@@ -1,14 +1,16 @@
-# Dubai HTML refresh — QA status
+# Dubai HTML refresh — QA and review status
 
 Status date: 2026-12-17  
 Branch: `content/dubai-html-refresh-pr17-qa-2026-12-17`  
-PR #17 browser target: `340dfffc1ffac1f57deca1c8b9e69def9d017ebe`
+PR #20 browser-tested commit: `d12842cc0c2529a366df110f48d64838a90e3356`  
+GitHub Actions run: [#49927149248](https://github.com/MahmoudTheAnalyst1/alrayan-pools-mvp-ready/actions/runs/49927149248)  
+Result: **276 passed, 0 failed**.
 
-## Content scope completed
+## Content scope
 
-Updated the 14 Dubai HTML pages:
+The refresh covers these 14 Dubai pages under `cities/dubai/`:
 
-- `cities/dubai/index.html`
+- `index.html`
 - `pool-design.html`
 - `pool-construction.html`
 - `pool-building.html`
@@ -25,36 +27,51 @@ Updated the 14 Dubai HTML pages:
 
 The service-page paths above are all under `cities/dubai/`.
 
-## Static checks performed against the current branch
+## Previously completed automated checks
 
-- All 14 pages contain a title and meta description.
-- All 14 pages retain `draft_noindex_until_local_review`.
-- Visible FAQ entries and FAQPage JSON-LD were compared page by page: question and answer pairs match on all 14 pages.
-- Local homepage fragment links were checked against the homepage IDs; no broken fragments were found in the checked pages.
-- Each page retains a contact CTA to the existing homepage `#contact` section.
-- No stale `./#quote`, `./#about`, `./#work`, or `./#areas` links remain in the 14 Dubai pages.
-- `robots`, canonical elements, and the page review status were compared with the base branch and were unchanged on all 14 pages.
+The following results are from the existing GitHub Actions run #49927149248 on commit `d12842cc0c2529a366df110f48d64838a90e3356`. **No tests were rerun for this status update.**
 
-## Browser QA status for PR #17
+- Playwright browser suite: **276/276 passed; 0 failed**.
+- HTTP response checks: 29/29.
+- Arabic RTL checks: 28/28.
+- Page title and H1 checks: 28/28.
+- Browser page-error checks: 28/28.
+- Navigation checks: 28/28.
+- CTA checks: 56/56.
+- Contact-form checks: 6/6.
+- Mobile menu selection/close and destination checks: 14/14 each.
+- The form test intercepted the WhatsApp window-opening action and verified the prepared destination/message; it did not send a real WhatsApp message.
 
-Playwright test coverage has been added in `.github/scripts/test-dubai-pr17.cjs` and a GitHub Actions workflow has been added in `.github/workflows/dubai-content-pr17-playwright.yml`.
+The run's report recorded the tested commit above and produced the screenshots and JSON/Markdown reports as workflow artifacts. These are historical results for that exact commit, not a claim that the current follow-up edits were tested.
 
-The workflow pins the site under test to PR #17 commit `340dfffc1ffac1f57deca1c8b9e69def9d017ebe`, serves it locally inside the runner, and is designed to test all 14 pages at desktop and mobile viewports. It also intercepts `window.open` during the form test so no WhatsApp message is sent.
+## Static validation record
 
-**Not yet verified:** the first Actions run (`49921366852`) stopped at the content validator before browser installation and Playwright execution because the checked-out content snapshot still contained stale fragments. Those fragments were corrected in later commits, but no successful rerun has completed. Consequently, no Playwright screenshots or test artifacts have been generated yet. Do not treat browser QA as passed.
+Earlier static checks on the refresh confirmed the page metadata, Arabic RTL markup, visible FAQ and FAQPage JSON-LD correspondence, homepage contact anchors, and preservation of the existing indexing/canonical safeguards. Those checks were not rerun as part of this update.
+
+## Commercial content review — separate from automated QA
+
+The 14 pages were reviewed for service relevance, clarity, Dubai relevance, contact paths, and unsupported commercial promises. This is a content review, **not an automated test and not company-owner approval**.
+
+Five service-page sidebar WhatsApp prompts were made more specific so a prospective customer can provide useful initial information:
+
+- Equipment installation: equipment-room photos and the requested device specifications.
+- Equipment supply: device type, model, and required specifications, without implying stock or availability.
+- Filter maintenance: filter type and pressure reading, if available.
+- Leak detection: symptoms and estimated water-level drop, if possible.
+- Water disinfection: pool volume, available water readings, and known treatment products.
 
 ## Business-owner confirmation still required
 
-Before approving final copy, the company should confirm:
+The company should confirm before final commercial approval:
 
-- Which of the listed services are currently offered and the exact scope of each.
-- Whether installation, repair, renovation, leak inspection, and chemical treatment are offered directly or through another provider.
+- Which listed services are currently provided and the exact scope of each.
+- Whether installation, repair, renovation, leak inspection, and chemical treatment are performed directly or through another provider.
 - Which equipment brands/models, parts, and supply options can actually be quoted.
-- Any warranty terms, stock, prices, lead times, appointment windows, or service-area limits before adding such claims.
-- The correct technical safety procedure and any product-specific restrictions for water treatment.
+- The correct company contact number and that it is monitored for calls and WhatsApp enquiries.
+- The actual service-area limits within Dubai and any technical safety procedures or product-specific restrictions for water treatment.
 
-No new claims about named Dubai districts, completed projects, guarantees, stock, prices, or response times were added by this refresh.
+Do not add claims about stock, prices, warranties, lead times, appointment windows, completed projects, or response times without company confirmation.
 
 ## Deployment and indexing safeguards
 
-No change was made to `master`, GitHub Pages, sitemap, robots directives, canonical URLs, GA4 event names, DNS, or production deployment. PR #17 and the content PR must remain unmerged until the owner approves them and browser QA is completed.
+No changes were made to `master`, GitHub Pages, sitemap, robots directives, canonical URLs, GA4 settings, DNS, or production deployment. No pull request was merged. The historical Playwright result above must not be interpreted as a test of edits made after commit `d12842cc0c2529a366df110f48d64838a90e3356`.
