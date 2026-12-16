@@ -52,13 +52,13 @@ jobs:
           BASE_URL: http://127.0.0.1:4173
         run: node scripts/capture_visual_review.cjs
       - name: Lighthouse mobile homepage
-        run: npx lighthouse http://127.0.0.1:4173/ --preset=mobile --only-categories=performance --output=json --output-path=./lighthouse-home-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
+        run: npx lighthouse http://127.0.0.1:4173/ --preset=perf --form-factor=mobile --only-categories=performance --output=json --output-path=./lighthouse-home-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
       - name: Lighthouse desktop homepage
-        run: npx lighthouse http://127.0.0.1:4173/ --preset=desktop --only-categories=performance --output=json --output-path=./lighthouse-home-desktop.json --chrome-flags='--headless --no-sandbox' --quiet
+        run: npx lighthouse http://127.0.0.1:4173/ --preset=desktop --form-factor=desktop --only-categories=performance --output=json --output-path=./lighthouse-home-desktop.json --chrome-flags='--headless --no-sandbox' --quiet
       - name: Lighthouse mobile service page
-        run: npx lighthouse http://127.0.0.1:4173/cities/abu-dhabi/pool-building.html --preset=mobile --only-categories=performance --output=json --output-path=./lighthouse-service-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
+        run: npx lighthouse http://127.0.0.1:4173/cities/abu-dhabi/pool-building.html --preset=perf --form-factor=mobile --only-categories=performance --output=json --output-path=./lighthouse-service-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
       - name: Lighthouse desktop service page
-        run: npx lighthouse http://127.0.0.1:4173/cities/abu-dhabi/pool-building.html --preset=desktop --only-categories=performance --output=json --output-path=./lighthouse-service-desktop.json --chrome-flags='--headless --no-sandbox' --quiet
+        run: npx lighthouse http://127.0.0.1:4173/cities/abu-dhabi/pool-building.html --preset=desktop --form-factor=desktop --only-categories=performance --output=json --output-path=./lighthouse-service-desktop.json --chrome-flags='--headless --no-sandbox' --quiet
       - name: Print measured LCP and performance scores
         run: |
           node - <<'NODE'
