@@ -5,14 +5,15 @@
   const CONFIG = window.AL_RAYAN_CONFIG || {};
   const CONSENT_KEY = 'alrayan_tracking_consent_v1';
   const isConfigured = (value, pattern) => typeof value === 'string' && pattern.test(value);
-  const setResponsiveImage = (image, src, alt) => {
+  const setResponsiveImage = (image, src, alt, priority = false) => {
     if (!image || !src) return;
     image.src = src;
     image.srcset = src.endsWith('.webp') ? src + ' 1x, ' + src.replace('.webp', '@2x.webp') + ' 2x' : '';
     image.alt = alt || image.alt || '';
     image.width = 551;
     image.height = 230;
-    image.loading = 'lazy';
+    image.loading = priority ? 'eager' : 'lazy';
+    image.fetchPriority = priority ? 'high' : 'auto';
     image.decoding = 'async';
     image.style.aspectRatio = '551 / 230';
     image.style.objectFit = 'cover';
@@ -192,7 +193,7 @@
       });
       const image = document.querySelector('.service-page-image img');
       if (image && serviceImages[service]) {
-        setResponsiveImage(image, serviceImages[service], serviceImageAlts[service]);
+        setResponsiveImage(image, serviceImages[service], serviceImageAlts[service], true);
       }
       if (service === 'pool-renovation') {
         const figure = document.querySelector('.service-page-image');
@@ -218,12 +219,12 @@
       if (hero) {
         const existingHeroImage = hero.querySelector('img') || document.querySelector('.service-page-image img');
         if (existingHeroImage) {
-          setResponsiveImage(existingHeroImage, cityImages[city], 'مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية');
+          setResponsiveImage(existingHeroImage, cityImages[city], 'مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية', true);
         } else if (!hero.querySelector('[data-emirate-hero]')) {
         const figure = document.createElement('figure');
         figure.className = 'emirate-hero-image';
         figure.dataset.emirateHero = 'true';
-        figure.innerHTML = '<img src="' + cityImages[city] + '" srcset="' + cityImages[city] + ' 1x, ' + cityImages[city].replace('.webp','@2x.webp') + ' 2x" width="551" height="230" loading="lazy" decoding="async" style="aspect-ratio:551/230;object-fit:cover" alt="مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية"><figcaption>صورة تعريفية من مكتبة الصور</figcaption>';
+        figure.innerHTML = '<img src="' + cityImages[city] + '" srcset="' + cityImages[city] + ' 1x, ' + cityImages[city].replace('.webp','@2x.webp') + ' 2x" width="551" height="230" fetchpriority="high" loading="eager" decoding="async" style="aspect-ratio:551/230;object-fit:cover" alt="مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية"><figcaption>صورة تعريفية من مكتبة الصور</figcaption>';
         const breadcrumb = hero.querySelector('.breadcrumbs');
         if (breadcrumb) breadcrumb.insertAdjacentElement('afterend', figure);
         else hero.insertAdjacentElement('afterbegin', figure);
