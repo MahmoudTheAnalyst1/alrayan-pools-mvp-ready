@@ -1034,3 +1034,28 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 }
 .service-page-image,.emirate-hero-image{max-width:551px!important}
 .service-page-image img,.emirate-hero-image img{max-width:551px!important}
+
+
+/* Consent choice contrast fix: keep both privacy actions clearly visible. */
+.consent-banner .consent-reject,
+.consent-banner button.consent-reject,
+.consent-banner .btn-outline.consent-reject {
+  background: #e7d7b7 !important;
+  color: #062b43 !important;
+  border: 2px solid #c9aa70 !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+  box-shadow: 0 4px 14px rgba(6, 43, 67, .16) !important;
+}
+.consent-banner button[data-consent="accepted"] {
+  background: #087e83 !important;
+  color: #ffffff !important;
+  border: 2px solid #087e83 !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+}
+.consent-banner .consent-reject:focus-visible,
+.consent-banner button[data-consent="accepted"]:focus-visible {
+  outline: 3px solid #c9aa70 !important;
+  outline-offset: 3px !important;
+}
