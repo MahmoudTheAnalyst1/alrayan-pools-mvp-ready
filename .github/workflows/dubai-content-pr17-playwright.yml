@@ -55,10 +55,10 @@ jobs:
           cat /tmp/dubai-pr17-http.log
           exit 1
 
-      - name: Run targeted mobile navigation regressions first
+      - name: Run targeted mobile CTA regression cases first
         env:
           BASE_URL: http://127.0.0.1:4173
-          TEST_SCOPE: nav
+          TEST_SCOPE: cta
           SITE_SHA: ${{ github.sha }}
         run: node .github/scripts/test-dubai-pr17.cjs
 

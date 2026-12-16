@@ -34,7 +34,7 @@ const record = (name, pass, detail) => {
   const browser = await chromium.launch({ headless: true });
   try {
     for (const file of pages) {
-      const modes = scope === 'nav' ? ['mobile'] : ['desktop', 'mobile'];
+      const modes = (scope === 'nav' || scope === 'cta') ? ['mobile'] : ['desktop', 'mobile'];
       for (const mode of modes) {
         const mobile = mode === 'mobile';
         const context = await browser.newContext(mobile
@@ -54,6 +54,7 @@ const record = (name, pass, detail) => {
         record(file + ' ' + mode + ' no browser page errors', pageErrors.length === 0, pageErrors.join(' | '));
         const nav = page.locator('header .nav');
         const toggle = page.locator('header .nav-toggle');
+        if (scope !== 'cta') {
         if (mobile) {
           record(file + ' mobile menu toggle visible', await toggle.isVisible().catch(() => false));
           await toggle.click();
@@ -92,6 +93,7 @@ const record = (name, pass, detail) => {
           } else {
             record(file + ' mobile navigation link exists', false, 'No navigation links found');
           }
+          await page.goto(base + '/' + file, { waitUntil: 'domcontentloaded' });
         } else {
           record(file + ' desktop navigation visible', await nav.isVisible().catch(() => false));
           record(file + ' desktop menu toggle hidden', !(await toggle.isVisible().catch(() => false)));
@@ -103,6 +105,7 @@ const record = (name, pass, detail) => {
             record(file + ' desktop nav destination exists', !!hash && await page.locator(decodeURIComponent(hash)).count() === 1, href);
             await page.goto(base + '/' + file, { waitUntil: 'domcontentloaded' });
           }
+        }
         }
         if (scope === 'nav') { await context.close(); continue; }
         const primary = page.locator('.page-hero .btn-primary, .hero-actions .btn-primary').first();
