@@ -1,0 +1,52 @@
+name: PR17 Dubai Playwright retry with artifacts
+
+on:
+  push:
+    branches:
+      - qa/dubai-pr17-playwright-retry-2026-12-17
+
+permissions:
+  contents: read
+
+jobs:
+  pr17-browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 340dfffc1ffac1f57deca1c8b9e69def9d017ebe
+          path: site
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate edited Dubai HTML
+        run: node .github/scripts/validate-dubai-content.cjs
+      - name: Install browser
+        run: |
+          npm init -y
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Start local server for PR17 snapshot
+        run: |
+          python3 -m http.server 4173 --directory site > /tmp/pr17-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:4173/cities/dubai/index.html >/dev/null && exit 0
+            sleep 1
+          done
+          cat /tmp/pr17-server.log
+          exit 1
+      - name: Test all Dubai pages on desktop and mobile
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: node .github/scripts/test-dubai-pr17.cjs
+      - name: Upload screenshots and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dubai-pr17-playwright-artifacts
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 30
