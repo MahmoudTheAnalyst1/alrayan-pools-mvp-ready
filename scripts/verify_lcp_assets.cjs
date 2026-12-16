@@ -31,10 +31,14 @@ const pages = [
         if (state.fetchPriority !== 'high') throw new Error(item.path + ': expected high fetch priority, got ' + state.fetchPriority);
         if (!state.complete || state.naturalWidth < 1) throw new Error(item.path + ': image did not load successfully');
         if (item.staticPriority) {
-          const preload = await page.locator('link[rel="preload"][as="image"]').first().evaluate((link) => ({ srcset: link.getAttribute('imagesrcset'), sizes: link.getAttribute('imagesizes') }));
           const heroSrcset = await page.locator(item.image).first().getAttribute('srcset');
-          if (!preload.srcset || !preload.srcset.includes('night-pool.webp') || !preload.srcset.includes('night-pool@2x.webp')) throw new Error('Homepage image preload is missing a responsive candidate');
-          if (preload.srcset !== heroSrcset) throw new Error('Homepage preload srcset differs from the hero image srcset');
+          const mobileSource = await page.locator('picture.lux-hero-picture source[media*="max-width"]').getAttribute('srcset');
+          const mobilePreload = await page.locator('link[rel="preload"][as="image"][media*="max-width"]').getAttribute('href');
+          const desktopPreload = await page.locator('link[rel="preload"][as="image"][media*="min-width"]').getAttribute('imagesrcset');
+          if (mobileSource !== 'images/client-library/hero/night-pool.webp') throw new Error('Mobile hero source is not the optimized 1x image');
+          if (mobilePreload !== 'images/client-library/hero/night-pool.webp') throw new Error('Mobile hero preload does not match its source');
+          if (!desktopPreload || desktopPreload !== heroSrcset) throw new Error('Desktop preload srcset differs from the hero image srcset');
+          if (viewport.name === 'mobile' && !state.src.endsWith('/night-pool.webp')) throw new Error('Mobile selected the 2x hero image instead of the 1x candidate');
         }
         console.log('PASS ' + viewport.name + ' ' + item.path + ' ' + JSON.stringify(state));
       }
