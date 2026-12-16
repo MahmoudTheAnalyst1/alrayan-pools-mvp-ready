@@ -347,9 +347,10 @@
 
     const form = document.querySelector('.quote-form');
     if (!form) return;
+    let handoffInProgress = false;
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      if (!form.reportValidity()) return;
+      if (handoffInProgress || !form.reportValidity()) return;
       const data = new FormData(form);
       const status = form.querySelector('.form-status');
       const rawWa = (CONFIG.whatsappNumber || '').replace(/[^0-9]/g, '');
@@ -363,8 +364,6 @@
         service: String(data.get('service') || ''),
         form_id: form.id || 'quote-form'
       };
-      track('form_submit', details);
-      track('generate_lead', details);
       const message = [
         'طلب تقييم لخدمة مسبح من موقع الريان',
         'الاسم: ' + (data.get('name') || ''),
@@ -373,11 +372,30 @@
         'المنطقة: ' + (details.area || 'غير محددة'),
         'الخدمة: ' + details.service,
         'التفاصيل: ' + (data.get('details') || 'غير محدد')
-      ].join('\n');
+      ].join('\\n');
       const url = 'https://wa.me/' + rawWa + '?text=' + encodeURIComponent(message);
-      const opened = window.open(url, '_blank', 'noopener,noreferrer');
-      if (!opened) window.location.href = url;
-      if (status) status.textContent = 'جهزنا رسالة طلبك. راجع البيانات في واتساب، ثم أرسلها إلى فريق الريان لإتمام الاستفسار.';
+
+      handoffInProgress = true;
+      const submitButtons = Array.from(form.querySelectorAll('button[type="submit"], input[type="submit"]'));
+      submitButtons.forEach((button) => { button.disabled = true; });
+      // Keep current GA4 event names and emit once per valid submission.
+      track('form_submit', details);
+      track('generate_lead', details);
+
+      // Avoid noopener in the feature string: it can make window.open return null,
+      // which caused the old fallback to navigate the current tab as well.
+      const opened = window.open(url, '_blank');
+      if (opened) {
+        try { opened.opener = null; } catch (_) {}
+        if (status) status.textContent = 'جهزنا رسالة طلبك في نافذة واتساب جديدة. راجع البيانات ثم أرسلها إلى فريق الريان.';
+      } else {
+        if (status) status.textContent = 'سيتم فتح واتساب في هذه الصفحة لإكمال إرسال طلبك.';
+        window.location.assign(url);
+      }
+      window.setTimeout(() => {
+        handoffInProgress = false;
+        submitButtons.forEach((button) => { button.disabled = false; });
+      }, 2000);
     });
   });
 })();
