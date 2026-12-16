@@ -66,6 +66,9 @@ jobs:
       - name: Validate custom-domain SEO across deployable pages
         run: python scripts/validate_seo.py
 
+      - name: Validate FAQ structured data matches visible page FAQs
+        run: python scripts/validate_faq_schema.py
+
       - name: Validate legacy local links and image manifest
         run: python scripts/validate_site.py
 
