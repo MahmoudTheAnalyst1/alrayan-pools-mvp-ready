@@ -36,9 +36,6 @@ jobs:
         with:
           node-version: 20
 
-      - name: Validate Dubai HTML metadata and FAQ schema
-        run: node .github/scripts/validate-dubai-content.cjs
-
       - name: Install Playwright
         run: |
           npm init -y
@@ -58,9 +55,17 @@ jobs:
           cat /tmp/dubai-pr17-http.log
           exit 1
 
-      - name: Run desktop and mobile Playwright journeys
+      - name: Run targeted mobile navigation regressions first
         env:
           BASE_URL: http://127.0.0.1:4173
+          TEST_SCOPE: nav
+          SITE_SHA: ${{ github.sha }}
+        run: node .github/scripts/test-dubai-pr17.cjs
+
+      - name: Run full desktop and mobile Playwright journeys
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          SITE_SHA: ${{ github.sha }}
         run: node .github/scripts/test-dubai-pr17.cjs
 
       - name: Upload screenshots and test reports

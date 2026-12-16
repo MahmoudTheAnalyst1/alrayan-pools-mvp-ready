@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const base = process.env.BASE_URL || 'http://127.0.0.1:4173';
+const scope = process.env.TEST_SCOPE || 'all';
 const pages = [
   'cities/dubai/index.html',
   'cities/dubai/pool-design.html',
@@ -33,7 +34,8 @@ const record = (name, pass, detail) => {
   const browser = await chromium.launch({ headless: true });
   try {
     for (const file of pages) {
-      for (const mode of ['desktop', 'mobile']) {
+      const modes = scope === 'nav' ? ['mobile'] : ['desktop', 'mobile'];
+      for (const mode of modes) {
         const mobile = mode === 'mobile';
         const context = await browser.newContext(mobile
           ? { ...devices['iPhone 13'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }
@@ -54,19 +56,41 @@ const record = (name, pass, detail) => {
         const toggle = page.locator('header .nav-toggle');
         if (mobile) {
           record(file + ' mobile menu toggle visible', await toggle.isVisible().catch(() => false));
-          await toggle.click().catch(() => {});
-          record(file + ' mobile menu opens', await nav.evaluate(el => el.classList.contains('open')).catch(() => false));
+          await toggle.click();
+          const menuReady = await page.waitForFunction(() => {
+            const menu = document.querySelector('header .nav');
+            if (!menu || !menu.classList.contains('open')) return false;
+            const style = getComputedStyle(menu);
+            const rect = menu.getBoundingClientRect();
+            return style.visibility === 'visible' &&
+              rect.width > 0 && rect.left >= -1 && rect.right <= window.innerWidth + 1;
+          }, null, { timeout: 8000 }).then(() => true).catch(() => false);
+          record(file + ' mobile menu opens and finishes transition', menuReady);
           await page.screenshot({ path: path.join(shots, file.split('/').pop().replace('.html','') + '-mobile-menu.png'), fullPage: false });
           const firstNav = nav.locator('a').first();
           if (await firstNav.count()) {
             const href = await firstNav.getAttribute('href');
-            await firstNav.click().catch(() => {});
-            record(file + ' mobile navigation closes after selection', !(await nav.evaluate(el => el.classList.contains('open')).catch(() => true)));
-            if (href && href.includes('#')) {
-              const target = new URL(href, base + '/' + file);
-              record(file + ' mobile nav destination exists', await page.locator(decodeURIComponent(target.hash)).count() === 1, href);
+            const resolvedHref = await firstNav.evaluate(el => el.href);
+            await firstNav.evaluate(el => {
+              el.addEventListener('click', () => {
+                const menu = el.closest('.nav');
+                sessionStorage.setItem('__alrayan_nav_closed_after_click',
+                  String(!!menu && !menu.classList.contains('open')));
+              }, { once: true });
+            });
+            await firstNav.click();
+            await page.waitForURL(url => url.href === resolvedHref, { timeout: 15000 });
+            const closedAfterHandler = await page.evaluate(() =>
+              sessionStorage.getItem('__alrayan_nav_closed_after_click') === 'true');
+            record(file + ' mobile navigation closes after selection', closedAfterHandler, href || '');
+            const target = new URL(resolvedHref);
+            if (target.hash) {
+              const targetId = decodeURIComponent(target.hash.slice(1));
+              const destinationExists = await page.locator('[id="' + targetId.replace(/"/g, '\\"') + '"]').count() === 1;
+              record(file + ' mobile nav destination exists on resolved page', destinationExists, resolvedHref);
             }
-            await page.goto(base + '/' + file, { waitUntil: 'domcontentloaded' });
+          } else {
+            record(file + ' mobile navigation link exists', false, 'No navigation links found');
           }
         } else {
           record(file + ' desktop navigation visible', await nav.isVisible().catch(() => false));
@@ -80,6 +104,7 @@ const record = (name, pass, detail) => {
             await page.goto(base + '/' + file, { waitUntil: 'domcontentloaded' });
           }
         }
+        if (scope === 'nav') { await context.close(); continue; }
         const primary = page.locator('.page-hero .btn-primary, .hero-actions .btn-primary').first();
         if (await primary.count()) {
           const href = await primary.getAttribute('href');
@@ -97,6 +122,7 @@ const record = (name, pass, detail) => {
       }
     }
 
+    if (scope !== 'nav') {
     // Validate form behaviour on the homepage while intercepting window.open.
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     await context.addInitScript(() => {
@@ -131,6 +157,7 @@ const record = (name, pass, detail) => {
     record('form does not navigate to external WhatsApp', !page.url().startsWith('https://wa.me/'));
     await page.screenshot({ path: path.join(shots, 'homepage-contact-form.png'), fullPage: true });
     await context.close();
+    }
   } finally {
     await browser.close();
   }
