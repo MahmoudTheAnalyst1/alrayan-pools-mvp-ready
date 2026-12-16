@@ -2,6 +2,7 @@ from collections import defaultdict
 from html.parser import HTMLParser
 from pathlib import Path
 import re
+import json
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -140,6 +141,23 @@ print(f"Pages with fewer than 300 words: {sum(r['words'] < 300 for r in content_
 print(f"Pages with fewer than 8 internal links: {sum(r['links'] < 8 for r in records)}")
 print(f"Missing image alt attributes: {sum(r['missing_alt'] for r in records)}")
 print(f"Duplicate titles/descriptions: {len(duplicate_titles)}/{len(duplicate_descriptions)}")
+draft_indexable = []
+for page in pages:
+    source = page.read_text(encoding='utf-8')
+    match = re.search(r'<script\\b[^>]*id=[\"\\']page-content-meta[\"\\'][^>]*>(.*?)</script>', source, re.I | re.S)
+    if not match:
+        continue
+    try:
+        marker = json.loads(match.group(1)).get('status', '')
+    except json.JSONDecodeError:
+        continue
+    if marker == 'draft_noindex_until_local_review':
+        draft_indexable.append(page.relative_to(ROOT).as_posix())
+
+print(f"Pages marked draft_noindex_until_local_review but currently indexable: {len(draft_indexable)}")
+if draft_indexable:
+    print("REVIEW REQUIRED: confirm local coverage and editorial approval before treating these pages as fully approved for indexing.")
+    print("Marked pages: " + " | ".join(draft_indexable))
 if errors:
     print(f"Content quality checks failed: {len(errors)} issue(s)")
     print("\n".join(errors))
