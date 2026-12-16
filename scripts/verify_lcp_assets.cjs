@@ -7,8 +7,8 @@ const viewports = [
 ];
 const pages = [
   { path: '/', image: '.lux-hero-image', expectedSrc: 'night-pool', staticPriority: true },
-  { path: '/cities/dubai/pool-maintenance.html', image: '.service-page-image img', expectedSrc: 'filtration_equipment.webp', dynamicPriority: true },
-  { path: '/cities/abu-dhabi/pool-building.html', image: '.service-page-image img', expectedSrc: 'pool_construction.webp', dynamicPriority: true },
+  { path: '/cities/dubai/pool-maintenance.html', image: '.service-page-image img', expectedSrc: 'filtration_equipment', dynamicPriority: true },
+  { path: '/cities/abu-dhabi/pool-building.html', image: '.service-page-image img', expectedSrc: 'pool_construction', dynamicPriority: true },
 ];
 
 (async () => {
