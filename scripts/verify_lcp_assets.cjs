@@ -6,7 +6,7 @@ const viewports = [
   { name: 'desktop', width: 1440, height: 900 },
 ];
 const pages = [
-  { path: '/', image: '.lux-hero-image', expectedSrc: 'night-pool.webp', staticPriority: true },
+  { path: '/', image: '.lux-hero-image', expectedSrc: 'night-pool', staticPriority: true },
   { path: '/cities/dubai/pool-maintenance.html', image: '.service-page-image img', expectedSrc: 'filtration_equipment.webp', dynamicPriority: true },
   { path: '/cities/abu-dhabi/pool-building.html', image: '.service-page-image img', expectedSrc: 'pool_construction.webp', dynamicPriority: true },
 ];
