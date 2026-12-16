@@ -64,13 +64,13 @@ const record = (name, pass, detail) => {
             record(file + ' mobile navigation closes after selection', !(await nav.evaluate(el => el.classList.contains('open')).catch(() => true)));
             if (href && href.includes('#')) {
               const target = new URL(href, base + '/' + file);
-              record(file + ' mobile nav destination is a real section', target.hash === '#why-alrayan' || target.hash === '#services' || target.hash === '#projects' || target.hash === '#emirates' || target.hash === '#faq' || target.hash === '#contact');
+              record(file + ' mobile nav destination exists', await page.locator(decodeURIComponent(target.hash)).count() === 1, href);
             }
             await page.goto(base + '/' + file, { waitUntil: 'domcontentloaded' });
           }
         } else {
           record(file + ' desktop navigation visible', await nav.isVisible().catch(() => false));
-          record(file + ' desktop menu toggle hidden', !(await toggle.isVisible().catch(() => false)));
+          record(file + ' desktop menu toggle hidden', !(await toggle.isVisible().catch(() => false)));\n          const firstNav = nav.locator('a').first();\n          if (await firstNav.count()) {\n            const href = await firstNav.getAttribute('href');\n            await firstNav.click().catch(() => {});\n            const hash = new URL(href || '', base + '/' + file).hash;\n            record(file + ' desktop nav destination exists', !!hash && await page.locator(decodeURIComponent(hash)).count() === 1, href);\n            await page.goto(base + '/' + file, { waitUntil: 'domcontentloaded' });\n          }
         }
         const primary = page.locator('.page-hero .btn-primary, .hero-actions .btn-primary').first();
         if (await primary.count()) {
