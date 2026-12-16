@@ -164,7 +164,7 @@ const record = (name, pass, detail) => {
   } finally {
     await browser.close();
   }
-  const report = { testedAt: new Date().toISOString(), targetCommit: '340dfffc1ffac1f57deca1c8b9e69def9d017ebe', pageCount: pages.length, viewports: ['desktop 1440x1000', 'mobile 390x844'], total: results.length, passed: results.filter(x => x.pass).length, failed: failures.length, results, failures };
+  const report = { testedAt: new Date().toISOString(), targetCommit: process.env.SITE_SHA || process.env.GITHUB_SHA || 'unknown', pageCount: pages.length, viewports: ['desktop 1440x1000', 'mobile 390x844'], total: results.length, passed: results.filter(x => x.pass).length, failed: failures.length, results, failures };
   fs.writeFileSync(path.join(out, 'playwright-pr17-report.json'), JSON.stringify(report, null, 2));
   fs.writeFileSync(path.join(out, 'playwright-pr17-report.md'), '# PR #17 Playwright report\n\n' + report.passed + '/' + report.total + ' checks passed.\n\n' + results.map(x => '- [' + (x.pass ? 'PASS' : 'FAIL') + '] ' + x.name + (x.detail ? ' — ' + x.detail : '')).join('\n'));
   console.log(JSON.stringify({ total: report.total, passed: report.passed, failed: report.failed, failures }, null, 2));
