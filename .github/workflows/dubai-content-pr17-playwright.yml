@@ -24,10 +24,10 @@ jobs:
       - name: Checkout QA and content branch
         uses: actions/checkout@v4
 
-      - name: Checkout PR17 candidate site snapshot
+      - name: Checkout current development branch snapshot
         uses: actions/checkout@v4
         with:
-          ref: 340dfffc1ffac1f57deca1c8b9e69def9d017ebe
+          ref: ${{ github.sha }}
           path: site
           fetch-depth: 1
 
@@ -45,7 +45,7 @@ jobs:
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
 
-      - name: Serve PR17 candidate without publishing
+      - name: Serve current development snapshot without publishing
         run: |
           python3 -m http.server 4173 --directory site > /tmp/dubai-pr17-http.log 2>&1 &
           echo $! > /tmp/dubai-pr17-http.pid
