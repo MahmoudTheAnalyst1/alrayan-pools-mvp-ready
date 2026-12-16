@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const dir = path.join(process.cwd(), 'site', 'cities', 'dubai');
+const dir = path.join(process.cwd(), 'cities', 'dubai');
 const files = ['index.html','pool-design.html','pool-construction.html','pool-building.html','pool-maintenance.html','pool-cleaning.html','pool-renovation.html','leak-detection.html','water-disinfection.html','equipment-supply.html','pool-repair.html','filter-maintenance.html','pump-maintenance.html','equipment-installation.html'];
 const errors=[];
 for(const file of files){
