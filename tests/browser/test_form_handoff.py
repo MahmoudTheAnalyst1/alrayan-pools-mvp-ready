@@ -1,4 +1,5 @@
 import time
+from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright
 
 BASE_URL = "http://127.0.0.1:8765/index.html"
@@ -26,6 +27,7 @@ with sync_playwright() as p:
     evidence = page.evaluate("""() => ({
       opens: window.__openCalls.length,
       target: window.__openCalls[0]?.target,
+      url: window.__openCalls[0]?.url,
       features: window.__openCalls[0]?.features ?? null,
       openerCleared: window.__openCalls[0]?.w?.opener === null,
       buttonDisabled: document.querySelector('form.quote-form button[type=submit]').disabled,
@@ -34,6 +36,8 @@ with sync_playwright() as p:
     assert evidence["opens"] == 1, evidence
     assert evidence["target"] == "_blank" and evidence["features"] is None, evidence
     assert evidence["openerCleared"], evidence
+    message = parse_qs(urlparse(evidence["url"]).query)["text"][0]
+    assert "\\n" not in message and "\n" in message, message
     assert evidence["buttonDisabled"], evidence
     assert evidence["events"].count("phone_click") == 1, evidence
     assert evidence["events"].count("whatsapp_click") == 1, evidence
