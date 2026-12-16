@@ -62,3 +62,5 @@ with sync_playwright() as p:
     print("PASS popup-blocked fallback attempted exactly one WhatsApp navigation:", requests[0])
     context.close()
     browser.close()
+
+# Regression coverage includes phone/WhatsApp click tracking and the blocked-popup fallback.
