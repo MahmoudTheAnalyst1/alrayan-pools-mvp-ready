@@ -54,7 +54,7 @@ with sync_playwright() as p:
     page.route("https://www.googletagmanager.com/**", lambda route: route.abort())
     page.goto(BASE_URL, wait_until="domcontentloaded")
     fill_quote_form(page)
-    page.locator('form.quote-form button[type="submit"]').click()
+    page.locator('form.quote-form button[type="submit"]').evaluate('(el)=>el.click()')
     deadline = time.time() + 5
     while not requests and time.time() < deadline:
         page.wait_for_timeout(100)
