@@ -79,6 +79,10 @@
 
   const updateConsentMode = (choice) => {
     const granted = choice === 'accepted';
+    // On first acceptance, initialize the consent-gated libraries first so their
+    // APIs exist before the explicit grant is sent. On later revocation/regrant,
+    // the already-loaded APIs receive the updated state.
+    if (granted) loadMeasurement();
     if (typeof window.gtag === 'function') {
       window.gtag('consent', 'update', {
         analytics_storage: granted ? 'granted' : 'denied',
@@ -88,7 +92,6 @@
       });
     }
     if (typeof window.fbq === 'function') window.fbq('consent', granted ? 'grant' : 'revoke');
-    if (granted) loadMeasurement();
   };
 
   const installConsentSettingsTrigger = () => {
