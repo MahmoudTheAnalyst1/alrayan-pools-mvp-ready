@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - content/premium-arabic-copy
+      - chore/connect-alrayanpools-ae
   workflow_dispatch:
 
 permissions:
@@ -13,30 +14,32 @@ jobs:
   screenshots:
     runs-on: ubuntu-24.04
     steps:
-      - name: Check out responsive test script
+      - name: Check out the commit under test
         uses: actions/checkout@v4
         with:
-          ref: content/premium-arabic-copy
+          ref: ${{ github.sha }}
 
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright@1.58.2
           npx playwright install --with-deps chromium
 
-      - name: Wait for this revision to reach GitHub Pages
+      - name: Serve the selected branch locally (no deployment)
         run: |
-          BASE="https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready"
-          for attempt in $(seq 1 36); do
-            if curl -fsS "$BASE/style.css" | grep -q "Bounded curved section divider"; then
-              echo "Luxury visual stylesheet is deployed."
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/alrayan-http.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then
+              echo "Local preview server is ready."
               exit 0
             fi
-            sleep 10
+            sleep 1
           done
-          echo "The updated visual stylesheet did not become available."
+          cat /tmp/alrayan-http.log
           exit 1
 
       - name: Test 360, 390, 768, 1024 and 1440 pixel layouts
+        env:
+          BASE_URL: http://127.0.0.1:4173
         run: node scripts/capture_visual_review.cjs
 
       - name: Upload desktop and mobile screenshots

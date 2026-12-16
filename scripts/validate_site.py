@@ -5,7 +5,6 @@ import re
 import sys
 
 ROOT = Path(".").resolve()
-PROJECT_PREFIX = "/alrayan-pools-mvp-ready/"
 EXPECTED_ALT = {
     "images/client-library/hero/luxury-villa-pool.webp": "مسبح فيلا فاخر عند الغروب تحيط به أشجار النخيل",
     "images/client-library/hero/night-pool.webp": "مسبح مضاء ليلاً أمام فيلا فاخرة",
@@ -51,10 +50,7 @@ def local_target(ref, html_path, base_at_root):
     if u.scheme or u.netloc or not u.path:
         return None
     path = u.path
-    if path.startswith(PROJECT_PREFIX):
-        path = path[len(PROJECT_PREFIX):]
-        target = ROOT / path
-    elif path.startswith("/"):
+    if path.startswith("/"):
         target = ROOT / path.lstrip("/")
     elif base_at_root:
         target = ROOT / path

@@ -1,0 +1,76 @@
+name: 'PR #9 production validation (read-only)'
+
+on:
+  push:
+    branches:
+      - chore/connect-alrayanpools-ae
+    paths:
+      - '.github/workflows/pr9-validation.yml'
+      - 'scripts/validate_pr9.py'
+      - 'assets/site-config.js'
+      - '**.html'
+      - '**.css'
+      - '**.js'
+      - 'schema.json'
+      - 'sitemap.xml'
+      - 'robots.txt'
+      - 'CNAME'
+  pull_request:
+    branches:
+      - content/premium-arabic-copy
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Validation-only: no deployment, DNS, Pages or repository writes.
+
+concurrency:
+  group: pr9-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate 110 production HTML pages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact commit under test
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify verified GA4 and disabled optional integrations
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          config = Path("assets/site-config.js").read_text(encoding="utf-8")
+          expected = {
+              "ga4MeasurementId": "'G-W6K9DE9Q6P'",
+              "gtmId": "''",
+              "clarityProjectId": "''",
+              "metaPixelId": "''",
+          }
+          for key, value in expected.items():
+              if not re.search(r"\b" + key + r"\s*:\s*" + re.escape(value), config):
+                  raise SystemExit(f"FAIL: {key} is not configured as expected ({value})")
+              print(f"PASS: {key} = {value}")
+          PY
+
+      - name: Validate custom-domain SEO across deployable pages
+        run: python scripts/validate_seo.py
+
+      - name: Validate legacy local links and image manifest
+        run: python scripts/validate_site.py
+
+      - name: Validate all 110 HTML files, CSS/JS paths and repository metadata
+        run: python scripts/validate_pr9.py
+
+      - name: Confirm validation made no repository changes
+        run: git diff --exit-code

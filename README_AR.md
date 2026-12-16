@@ -1,6 +1,6 @@
 # Al Rayan Pools — الموقع العربي لخدمات المسابح في الإمارات
 
-الموقع المنشور: https://mahmoudtheanalyst1.github.io/alrayan-pools-mvp-ready/
+النطاق المستهدف للإطلاق: https://alrayanpools.ae/
 
 ## بنية الصفحات
 - الصفحة الرئيسية: `index.html`.
