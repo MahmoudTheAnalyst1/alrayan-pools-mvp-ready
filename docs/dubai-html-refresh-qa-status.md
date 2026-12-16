@@ -50,27 +50,29 @@ Earlier static checks on the refresh confirmed the page metadata, Arabic RTL mar
 
 ## Commercial content review — separate from automated QA
 
-The 14 pages were reviewed for service relevance, clarity, Dubai relevance, contact paths, and unsupported commercial promises. This is a content review, **not an automated test and not company-owner approval**.
+The 14 Dubai pages were reviewed for service relevance, clarity, Dubai relevance, contact paths, and unsupported commercial promises. This is a content review, **not an automated test**.
 
 Five service-page sidebar WhatsApp prompts were made more specific so a prospective customer can provide useful initial information:
 
 - Equipment installation: equipment-room photos and the requested device specifications.
-- Equipment supply: device type, model, and required specifications, without implying stock or availability.
+- Equipment supply: device type, model, and required specifications.
 - Filter maintenance: filter type and pressure reading, if available.
 - Leak detection: symptoms and estimated water-level drop, if possible.
 - Water disinfection: pool volume, available water readings, and known treatment products.
 
-## Business-owner confirmation still required
+## Business-owner confirmation received
 
-The company should confirm before final commercial approval:
+On 2026-12-17, the project owner confirmed the following commercial facts for this review:
 
-- Which listed services are currently provided and the exact scope of each.
-- Whether installation, repair, renovation, leak inspection, and chemical treatment are performed directly or through another provider.
-- Which equipment brands/models, parts, and supply options can actually be quoted.
-- The correct company contact number and that it is monitored for calls and WhatsApp enquiries.
-- The actual service-area limits within Dubai and any technical safety procedures or product-specific restrictions for water treatment.
+- Al Rayan Pools provides all services listed on the website.
+- Services are performed directly by the company's own team.
+- The equipment mentioned on the website can be supplied.
+- **056 802 0563** is the approved number for calls and WhatsApp enquiries.
+- The company serves all seven emirates of the United Arab Emirates.
 
-Do not add claims about stock, prices, warranties, lead times, appointment windows, completed projects, or response times without company confirmation.
+The Dubai pages remain locally focused on Dubai search intent and Dubai service details; their coverage references now clarify that the company operates across all seven emirates. The company-wide Organization/LocalBusiness coverage is represented as the UAE, while each Dubai Service schema remains scoped to Dubai.
+
+Do not add claims about prices, warranties, lead times, appointment windows, completed projects, or response times without specific company confirmation.
 
 ## Deployment and indexing safeguards
 
