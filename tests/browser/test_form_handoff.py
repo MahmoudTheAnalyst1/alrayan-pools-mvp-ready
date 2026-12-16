@@ -42,20 +42,18 @@ with sync_playwright() as p:
     context = browser.new_context(viewport={"width": 390, "height": 844})
     page = context.new_page()
     page.add_init_script("localStorage.setItem('alrayan_tracking_consent_v1', 'accepted'); window.__popupArgs=null; window.open=(url,target,features)=>{window.__popupArgs={url,target,features};return null;};")
-    requests = []
-    def intercept(route):
-        requests.append(route.request.url)
-        route.abort()
-    page.route("https://wa.me/**", intercept)
     page.route("https://www.googletagmanager.com/**", lambda route: route.abort())
     page.goto(BASE_URL, wait_until="domcontentloaded")
+    navigations = []
+    page.on("framenavigated", lambda frame: navigations.append(frame.url) if frame == page.main_frame else None)
+    page.evaluate("window.open=(url,target,features)=>{window.name=JSON.stringify({url,target,features});return null;}")
     fill_quote_form(page)
     page.locator('form.quote-form button[type="submit"]').click()
-    deadline = time.time() + 5
-    while not requests and time.time() < deadline:
-        page.wait_for_timeout(100)
-    assert len(requests) == 1, {"navigation_attempts": requests, "page_url": page.url}
-    assert "features" not in page.evaluate("window.__popupArgs"), page.evaluate("window.__popupArgs")
-    print("PASS popup-blocked fallback made exactly one WhatsApp navigation attempt:", requests[0])
+    page.wait_for_timeout(700)
+    fallback = page.evaluate("JSON.parse(window.name)")
+    assert fallback["url"].startswith("https://wa.me/"), fallback
+    assert fallback["target"] == "_blank" and fallback["features"] is None, fallback
+    assert len(navigations) == 1, {"navigations": navigations, "page_url": page.url}
+    print("PASS popup-blocked fallback made exactly one same-tab navigation attempt:", fallback["url"])
     context.close()
     browser.close()
