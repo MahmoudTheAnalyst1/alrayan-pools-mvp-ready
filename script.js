@@ -372,7 +372,7 @@
         'المنطقة: ' + (details.area || 'غير محددة'),
         'الخدمة: ' + details.service,
         'التفاصيل: ' + (data.get('details') || 'غير محدد')
-      ].join('\\n');
+      ].join('\n');
       const url = 'https://wa.me/' + rawWa + '?text=' + encodeURIComponent(message);
 
       handoffInProgress = true;
