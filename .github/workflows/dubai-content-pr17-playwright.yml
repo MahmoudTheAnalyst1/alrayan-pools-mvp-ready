@@ -4,7 +4,10 @@ on:
   push:
     branches:
       - content/dubai-html-refresh-pr17-qa-2026-12-17
-  pull_request:\n    branches:\n      - content/dubai-html-refresh-pr17-qa-2026-12-17\n  workflow_dispatch:
+  pull_request:
+    branches:
+      - content/dubai-html-refresh-pr17-qa-2026-12-17
+  workflow_dispatch:
 
 permissions:
   contents: read
