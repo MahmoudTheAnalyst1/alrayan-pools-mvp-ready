@@ -18,8 +18,7 @@ const pages = [
       const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: viewport.name === 'mobile' ? 2 : 1 });
       for (const item of pages) {
         await page.goto(baseUrl + item.path, { waitUntil: 'domcontentloaded' });
-        await page.waitForFunction((selector) => !!document.querySelector(selector), item.image);
-        await page.waitForTimeout(150);
+        await page.waitForFunction((selector) => { const image = document.querySelector(selector); return image && image.complete && image.naturalWidth > 0; }, item.image, { timeout: 10000 });
         const state = await page.locator(item.image).first().evaluate((img) => ({
           src: img.currentSrc || img.src,
           loading: img.loading,
