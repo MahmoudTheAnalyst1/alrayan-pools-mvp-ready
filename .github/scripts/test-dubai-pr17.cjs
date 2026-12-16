@@ -70,7 +70,15 @@ const record = (name, pass, detail) => {
           }
         } else {
           record(file + ' desktop navigation visible', await nav.isVisible().catch(() => false));
-          record(file + ' desktop menu toggle hidden', !(await toggle.isVisible().catch(() => false)));\n          const firstNav = nav.locator('a').first();\n          if (await firstNav.count()) {\n            const href = await firstNav.getAttribute('href');\n            await firstNav.click().catch(() => {});\n            const hash = new URL(href || '', base + '/' + file).hash;\n            record(file + ' desktop nav destination exists', !!hash && await page.locator(decodeURIComponent(hash)).count() === 1, href);\n            await page.goto(base + '/' + file, { waitUntil: 'domcontentloaded' });\n          }
+          record(file + ' desktop menu toggle hidden', !(await toggle.isVisible().catch(() => false)));
+          const firstNav = nav.locator('a').first();
+          if (await firstNav.count()) {
+            const href = await firstNav.getAttribute('href');
+            await firstNav.click().catch(() => {});
+            const hash = new URL(href || '', base + '/' + file).hash;
+            record(file + ' desktop nav destination exists', !!hash && await page.locator(decodeURIComponent(hash)).count() === 1, href);
+            await page.goto(base + '/' + file, { waitUntil: 'domcontentloaded' });
+          }
         }
         const primary = page.locator('.page-hero .btn-primary, .hero-actions .btn-primary').first();
         if (await primary.count()) {
