@@ -963,7 +963,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   }
   .nav.open{transform:translateX(0);visibility:visible}
   .nav a{padding:14px 4px!important;border-bottom:1px solid var(--site-line);font-size:16px!important}
-  body.menu-open:after{content:"";position:fixed;inset:70px 0 0;background:rgba(0,12,22,.62);z-index:900}
+  body.menu-open:after{content:"";position:fixed;inset:70px 0 0;background:rgba(0,12,22,.62);z-index:40}
   .lux-hero{min-height:86svh}
   .lux-hero-copy{padding:110px 0 42px}
   .lux-hero-copy-inner{width:calc(100% - 36px)}

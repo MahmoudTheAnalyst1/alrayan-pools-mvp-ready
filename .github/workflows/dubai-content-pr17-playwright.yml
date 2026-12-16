@@ -1,0 +1,78 @@
+name: Dubai content validation and PR17 Playwright QA
+
+on:
+  push:
+    branches:
+      - content/dubai-html-refresh-pr17-qa-2026-12-17
+  pull_request:
+    branches:
+      - content/dubai-html-refresh-pr17-qa-2026-12-17
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dubai-html-refresh-pr17-qa
+  cancel-in-progress: false
+
+jobs:
+  validate-and-test-pr17:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout QA and content branch
+        uses: actions/checkout@v4
+
+      - name: Checkout current development branch snapshot
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: site
+          fetch-depth: 1
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Playwright
+        run: |
+          npm init -y
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+
+      - name: Serve current development snapshot without publishing
+        run: |
+          python3 -m http.server 4173 --directory site > /tmp/dubai-pr17-http.log 2>&1 &
+          echo $! > /tmp/dubai-pr17-http.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/cities/dubai/index.html > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/dubai-pr17-http.log
+          exit 1
+
+      - name: Run targeted mobile CTA regression cases first
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          TEST_SCOPE: cta
+          SITE_SHA: ${{ github.sha }}
+        run: node .github/scripts/test-dubai-pr17.cjs
+
+      - name: Run full desktop and mobile Playwright journeys
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          SITE_SHA: ${{ github.sha }}
+        run: node .github/scripts/test-dubai-pr17.cjs
+
+      - name: Upload screenshots and test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dubai-pr17-playwright-artifacts
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 30
