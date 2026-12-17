@@ -70,9 +70,16 @@ const emirates = [
         if (quoteUrl.pathname !== '/' || quoteUrl.searchParams.get('city') !== citySlug || quoteUrl.searchParams.get('service') !== slug || quoteUrl.hash !== '#contact') {
           throw new Error(path + ': quote CTA is missing the correct prefilled city/service');
         }
-        const navigationContactLinks = await page.locator('nav a[href*="#contact"], footer a[href*="#contact"], nav a[href*="#quote"], footer a[href*="#quote"]').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
-        if (navigationContactLinks.some((href) => /[?&](city|service)=/.test(href || ''))) {
-          throw new Error(path + ': ordinary navigation/footer contact link was rewritten as a quote CTA');
+        const navigationLinksUnchanged = await page.evaluate(async () => {
+          const html = await fetch(window.location.pathname).then((response) => response.text());
+          const original = new DOMParser().parseFromString(html, 'text/html');
+          const selector = 'nav a[href*="#contact"], footer a[href*="#contact"], nav a[href*="#quote"], footer a[href*="#quote"]';
+          const before = [...original.querySelectorAll(selector)].map((a) => a.getAttribute('href'));
+          const after = [...document.querySelectorAll(selector)].map((a) => a.getAttribute('href'));
+          return JSON.stringify(before) === JSON.stringify(after);
+        });
+        if (!navigationLinksUnchanged) {
+          throw new Error(path + ': ordinary navigation/footer contact link destination changed at runtime');
         }
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
         if (overflow) throw new Error(path + ': horizontal overflow at 390px');
