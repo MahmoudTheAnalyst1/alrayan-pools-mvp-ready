@@ -227,7 +227,7 @@
       // Rewrite only explicit quote/assessment CTAs. Keep ordinary navigation,
       // breadcrumbs, in-page links and footer destinations exactly as authored.
       const quoteCtas = document.querySelectorAll(
-        'a[data-cta], .hero-actions a.btn-primary, .side-cta a.btn-primary, .content-section a.btn-primary'
+        'a[data-cta]:not(nav a):not(footer a), .hero-actions a.btn-primary, .side-cta a.btn-primary, .content-section a.btn-primary'
       );
       quoteCtas.forEach((link) => {
         if (!link.matches('a[href*="#contact"], a[href*="#quote"]')) return;
