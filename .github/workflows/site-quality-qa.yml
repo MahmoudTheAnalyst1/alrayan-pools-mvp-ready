@@ -47,11 +47,11 @@ jobs:
           BASE_URL: http://127.0.0.1:4173
         run: node scripts/site-quality-qa.cjs
       - name: Lighthouse mobile homepage
-        run: npx lighthouse http://127.0.0.1:4173/ --preset=perf --form-factor=mobile --only-categories=performance --output=json --output-path=./lighthouse-home-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
+        run: npx lighthouse http://127.0.0.1:4173/ --preset=perf --form-factor=mobile --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-home-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
       - name: Lighthouse desktop homepage
-        run: npx lighthouse http://127.0.0.1:4173/ --preset=desktop --form-factor=desktop --only-categories=performance --output=json --output-path=./lighthouse-home-desktop.json --chrome-flags='--headless --no-sandbox' --quiet
+        run: npx lighthouse http://127.0.0.1:4173/ --preset=desktop --form-factor=desktop --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-home-desktop.json --chrome-flags='--headless --no-sandbox' --quiet
       - name: Lighthouse mobile service page
-        run: npx lighthouse http://127.0.0.1:4173/cities/dubai/pool-maintenance.html --preset=perf --form-factor=mobile --only-categories=performance --output=json --output-path=./lighthouse-service-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
+        run: npx lighthouse http://127.0.0.1:4173/cities/dubai/pool-maintenance.html --preset=perf --form-factor=mobile --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-service-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
       - name: Print measured performance, LCP and CLS
         run: |
           node - <<'NODE'
@@ -59,11 +59,16 @@ jobs:
           for (const file of ['lighthouse-home-mobile.json','lighthouse-home-desktop.json','lighthouse-service-mobile.json']) {
             const report = JSON.parse(fs.readFileSync(file, 'utf8'));
             const audits = report.audits || {};
-            const score = report.categories?.performance?.score;
+            const categories = ['performance','accessibility','seo','best-practices'];
+            const scores = categories.map((category) => {
+              const score = report.categories?.[category]?.score;
+              if (!Number.isFinite(score)) throw new Error('Missing Lighthouse ' + category + ' score in ' + file);
+              return category + '=' + Math.round(score * 100);
+            });
             const lcp = audits['largest-contentful-paint']?.numericValue;
             const cls = audits['cumulative-layout-shift']?.numericValue;
-            if (!Number.isFinite(lcp) || !Number.isFinite(score)) throw new Error('Missing Lighthouse metrics in ' + file);
-            console.log(file + ': performance=' + Math.round(score * 100) + ', LCP_ms=' + Math.round(lcp) + ', CLS=' + (Number.isFinite(cls) ? cls.toFixed(3) : 'n/a'));
+            if (!Number.isFinite(lcp)) throw new Error('Missing Lighthouse LCP in ' + file);
+            console.log(file + ': ' + scores.join(', ') + ', LCP_ms=' + Math.round(lcp) + ', CLS=' + (Number.isFinite(cls) ? cls.toFixed(3) : 'n/a'));
           }
           NODE
       - name: Upload Lighthouse evidence
