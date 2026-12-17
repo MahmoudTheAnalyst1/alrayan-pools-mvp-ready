@@ -1,5 +1,3 @@
-500;600;700;800&display=swap');
-
 /* Premium Arabic typography and refined interaction layer */
 :root {
   --navy: #071f31;
@@ -1059,3 +1057,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   outline: 3px solid #c9aa70 !important;
   outline-offset: 3px !important;
 }
+
+/* WCAG 2.2: keep footer contact links above the minimum touch-target size. */
+.footer a { min-height: 28px; display: flex; align-items: center; padding-block: 3px; box-sizing: border-box; }
+
+/* Responsive picture wrappers preserve the 1x source on mobile and 2x on larger displays. */
+.responsive-image-picture { display: block; width: 100%; }

@@ -3,16 +3,28 @@
   'use strict';
 
   const CONFIG = window.AL_RAYAN_CONFIG || {};
+
+  const ensureFavicon = () => {
+    if (document.querySelector('link[rel~="icon"]')) return;
+    const icon = document.createElement('link');
+    icon.rel = 'icon';
+    icon.type = 'image/svg+xml';
+    icon.href = '/assets/favicon.svg';
+    document.head.appendChild(icon);
+  };
+  ensureFavicon();
   const CONSENT_KEY = 'alrayan_tracking_consent_v1';
   const isConfigured = (value, pattern) => typeof value === 'string' && pattern.test(value);
-  const setResponsiveImage = (image, src, alt) => {
+  const setResponsiveImage = (image, src, alt, priority = false) => {
     if (!image || !src) return;
     image.src = src;
-    image.srcset = src.endsWith('.webp') ? src + ' 1x, ' + src.replace('.webp', '@2x.webp') + ' 2x' : '';
+    const isMobileViewport = window.matchMedia ? window.matchMedia('(max-width: 768px)').matches : window.innerWidth <= 768;
+    image.srcset = src.endsWith('.webp') ? (isMobileViewport ? src + ' 1x' : src + ' 1x, ' + src.replace('.webp', '@2x.webp') + ' 2x') : '';
     image.alt = alt || image.alt || '';
     image.width = 551;
     image.height = 230;
-    image.loading = 'lazy';
+    image.loading = priority ? 'eager' : 'lazy';
+    image.fetchPriority = priority ? 'high' : 'auto';
     image.decoding = 'async';
     image.style.aspectRatio = '551 / 230';
     image.style.objectFit = 'cover';
@@ -101,29 +113,61 @@
     'dubai':'دبي','abu-dhabi':'أبوظبي','sharjah':'الشارقة','ajman':'عجمان',
     'ras-al-khaimah':'رأس الخيمة','fujairah':'الفجيرة','umm-al-quwain':'أم القيوين'
   };
+  const SERVICE_NAMES = {
+    'pool-construction':'إنشاء المسابح','pool-design':'تصميم المسابح','pool-building':'بناء المسابح',
+    'pool-maintenance':'صيانة المسابح','pool-cleaning':'تنظيف المسابح','pool-repair':'إصلاح المسابح',
+    'leak-detection':'كشف تسربات المسابح','filter-maintenance':'صيانة فلاتر المسابح',
+    'pump-maintenance':'صيانة مضخات المسابح','water-disinfection':'تعقيم مياه المسابح',
+    'equipment-supply':'توريد معدات المسابح','equipment-installation':'تركيب معدات المسابح',
+    'pool-renovation':'تجديد المسابح'
+  };
   const getPageEmirate = () => {
     const segments = window.location.pathname.split('/').filter(Boolean);
     const slug = segments.find((segment) => Object.prototype.hasOwnProperty.call(EMIRATE_NAMES, segment));
     return slug ? EMIRATE_NAMES[slug] : '';
   };
+  const getPageService = () => {
+    const segments = window.location.pathname.split('/').filter(Boolean);
+    const slug = segments.length ? segments[segments.length - 1].replace(/\.html$/, '') : '';
+    return SERVICE_NAMES[slug] || '';
+  };
 
   const configureContactLinks = () => {
     const phone = (CONFIG.phoneNumber || '').replace(/[^0-9+]/g, '');
     const wa = (CONFIG.whatsappNumber || '').replace(/[^0-9]/g, '');
+    const query = new URLSearchParams(window.location.search);
+    const emirate = getPageEmirate() || EMIRATE_NAMES[query.get('city')] || '';
+    const service = getPageService() || SERVICE_NAMES[query.get('service')] || '';
     if (phone && phone.length >= 7) {
       document.querySelectorAll('[data-phone-link], a[href^="tel:"]').forEach((link) => {
         link.href = 'tel:' + phone;
         if (link.textContent.includes('YOUR_') || link.textContent.includes('PLACEHOLDER')) link.textContent = '056 802 0563';
-        link.setAttribute('aria-label', 'اتصل بالريان على 056 802 0563');
+        const visibleLabel = link.querySelector('span')?.textContent.trim() || link.textContent.trim();
+        link.setAttribute('aria-label', visibleLabel ? visibleLabel + ' - 056 802 0563' : 'اتصل بالريان على 056 802 0563');
       });
     }
     if (wa && wa.length >= 8) {
       document.querySelectorAll('[data-wa-link], a[href*="wa.me"]').forEach((link) => {
-        link.href = 'https://wa.me/' + wa;
+        const url = new URL('https://wa.me/' + wa);
+        if (service && emirate) url.searchParams.set('text', 'مرحبًا، أود الاستفسار عن خدمة ' + service + ' في ' + emirate + '.');
+        link.href = url.toString();
         if (link.textContent.includes('YOUR_') || link.textContent.includes('PLACEHOLDER')) link.textContent = '056 802 0563';
-        link.setAttribute('aria-label', 'تواصل مع الريان عبر واتساب على 056 802 0563');
+        const visibleLabel = link.querySelector('span')?.textContent.trim() || link.textContent.trim();
+        link.setAttribute('aria-label', visibleLabel ? visibleLabel + ' - 056 802 0563' : 'تواصل مع الريان عبر واتساب على 056 802 0563');
       });
     }
+  };
+
+  const wrapFloatingContactActions = () => {
+    const links = Array.from(document.querySelectorAll('a.float-call, a.float-wa'));
+    if (!links.length || links[0].closest('[data-floating-contact-region]')) return;
+    const region = document.createElement('div');
+    region.className = 'floating-contact-region';
+    region.setAttribute('role', 'region');
+    region.setAttribute('aria-label', 'خيارات التواصل السريع');
+    region.setAttribute('data-floating-contact-region', 'true');
+    links[0].parentNode.insertBefore(region, links[0]);
+    links.forEach((link) => region.appendChild(link));
   };
 
   const applyPageContent = () => {
@@ -142,14 +186,6 @@
       'equipment-supply':'حدّد المعدات المناسبة لمواصفات الحوض',
       'equipment-installation':'اطلب تنسيق تركيب معدات المسبح',
       'pool-renovation':'استكشف حلول تجديد الحوض والتشطيبات'
-    };
-    const serviceNames = {
-      'pool-construction':'إنشاء المسابح','pool-design':'تصميم المسابح','pool-building':'بناء المسابح',
-      'pool-maintenance':'صيانة المسابح','pool-cleaning':'تنظيف المسابح','pool-repair':'إصلاح المسابح',
-      'leak-detection':'كشف تسربات المسابح','filter-maintenance':'صيانة فلاتر المسابح',
-      'pump-maintenance':'صيانة مضخات المسابح','water-disinfection':'تعقيم مياه المسابح',
-      'equipment-supply':'توريد معدات المسابح','equipment-installation':'تركيب معدات المسابح',
-      'pool-renovation':'تجديد المسابح'
     };
     const serviceImageAlts = {
       'pool-construction':'فريق عمل في موقع إنشاء حوض سباحة خرساني',
@@ -187,12 +223,19 @@
     const city = cityIndex >= 0 ? parts[cityIndex + 1] : '';
     const service = parts.length ? parts[parts.length - 1].replace(/\.html$/, '') : '';
     if (city && emirateNames[city] && serviceLabels[service]) {
-      document.querySelectorAll('a[href*="#contact"],a[href*="#quote"]').forEach((link) => {
-        if (/تقييم|استشارة|عرض سعر|مراجعة/.test(link.textContent)) link.textContent = serviceLabels[service];
+      const quoteUrl = '/?city=' + encodeURIComponent(city) + '&service=' + encodeURIComponent(service) + '#contact';
+      // Rewrite only explicit quote/assessment CTAs. Keep ordinary navigation,
+      // breadcrumbs, in-page links and footer destinations exactly as authored.
+      const quoteCtas = document.querySelectorAll(
+        'a[data-cta]:not(nav a):not(footer a), .hero-actions a.btn-primary, .side-cta a.btn-primary, .content-section a.btn-primary'
+      );
+      quoteCtas.forEach((link) => {
+        if (!link.matches('a[href*="#contact"], a[href*="#quote"]')) return;
+        link.href = quoteUrl;
       });
       const image = document.querySelector('.service-page-image img');
       if (image && serviceImages[service]) {
-        setResponsiveImage(image, serviceImages[service], serviceImageAlts[service]);
+        setResponsiveImage(image, serviceImages[service], serviceImageAlts[service], true);
       }
       if (service === 'pool-renovation') {
         const figure = document.querySelector('.service-page-image');
@@ -218,12 +261,12 @@
       if (hero) {
         const existingHeroImage = hero.querySelector('img') || document.querySelector('.service-page-image img');
         if (existingHeroImage) {
-          setResponsiveImage(existingHeroImage, cityImages[city], 'مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية');
+          setResponsiveImage(existingHeroImage, cityImages[city], 'مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية', true);
         } else if (!hero.querySelector('[data-emirate-hero]')) {
         const figure = document.createElement('figure');
         figure.className = 'emirate-hero-image';
         figure.dataset.emirateHero = 'true';
-        figure.innerHTML = '<img src="' + cityImages[city] + '" srcset="' + cityImages[city] + ' 1x, ' + cityImages[city].replace('.webp','@2x.webp') + ' 2x" width="551" height="230" loading="lazy" decoding="async" style="aspect-ratio:551/230;object-fit:cover" alt="مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية"><figcaption>صورة تعريفية من مكتبة الصور</figcaption>';
+        figure.innerHTML = '<img src="' + cityImages[city] + '" srcset="' + cityImages[city] + ' 1x, ' + cityImages[city].replace('.webp','@2x.webp') + ' 2x" width="551" height="230" fetchpriority="high" loading="eager" decoding="async" style="aspect-ratio:551/230;object-fit:cover" alt="مسبح بتصميم يعكس طبيعة العقارات في ' + emirateNames[city] + ' — صورة تعريفية"><figcaption>صورة تعريفية من مكتبة الصور</figcaption>';
         const breadcrumb = hero.querySelector('.breadcrumbs');
         if (breadcrumb) breadcrumb.insertAdjacentElement('afterend', figure);
         else hero.insertAdjacentElement('afterbegin', figure);
@@ -240,6 +283,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
     configureContactLinks();
+    wrapFloatingContactActions();
     applyPageContent();
     showConsentBanner();
 
@@ -347,9 +391,18 @@
 
     const form = document.querySelector('.quote-form');
     if (!form) return;
+    const query = new URLSearchParams(window.location.search);
+    const cityName = EMIRATE_NAMES[query.get('city')] || '';
+    const serviceName = SERVICE_NAMES[query.get('service')] || '';
+    const citySelect = form.querySelector('[name="city"]');
+    const serviceSelect = form.querySelector('[name="service"]');
+    if (cityName && citySelect) citySelect.value = cityName;
+    if (serviceName && serviceSelect) serviceSelect.value = serviceName;
+
+    let handoffInProgress = false;
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      if (!form.reportValidity()) return;
+      if (handoffInProgress || !form.reportValidity()) return;
       const data = new FormData(form);
       const status = form.querySelector('.form-status');
       const rawWa = (CONFIG.whatsappNumber || '').replace(/[^0-9]/g, '');
@@ -363,7 +416,6 @@
         service: String(data.get('service') || ''),
         form_id: form.id || 'quote-form'
       };
-      track('form_submit', { ...details, submission_status: 'whatsapp_handoff' });
       const message = [
         'طلب تقييم لخدمة مسبح من موقع الريان',
         'الاسم: ' + (data.get('name') || ''),
@@ -374,9 +426,24 @@
         'التفاصيل: ' + (data.get('details') || 'غير محدد')
       ].join('\n');
       const url = 'https://wa.me/' + rawWa + '?text=' + encodeURIComponent(message);
-      const opened = window.open(url, '_blank', 'noopener,noreferrer');
-      if (!opened) window.location.href = url;
-      if (status) status.textContent = 'جهزنا رسالة طلبك. راجع البيانات في واتساب، ثم أرسلها إلى فريق الريان لإتمام الاستفسار.';
+
+      handoffInProgress = true;
+      const submitButtons = Array.from(form.querySelectorAll('button[type="submit"], input[type="submit"]'));
+      submitButtons.forEach((button) => { button.disabled = true; });
+      track('form_submit', { ...details, submission_status: 'whatsapp_handoff' });
+
+      const opened = window.open(url, '_blank');
+      if (opened) {
+        try { opened.opener = null; } catch (_) {}
+        if (status) status.textContent = 'جهزنا رسالة طلبك في نافذة واتساب جديدة. راجع البيانات ثم أرسلها إلى فريق الريان.';
+      } else {
+        if (status) status.textContent = 'سيتم فتح واتساب في هذه الصفحة لإكمال إرسال طلبك.';
+        window.location.assign(url);
+      }
+      window.setTimeout(() => {
+        handoffInProgress = false;
+        submitButtons.forEach((button) => { button.disabled = false; });
+      }, 2000);
     });
   });
 })();

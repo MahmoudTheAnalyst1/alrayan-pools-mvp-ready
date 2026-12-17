@@ -1,0 +1,194 @@
+const { chromium } = require('playwright');
+const axe = require('axe-core');
+
+const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:4173';
+const services = [
+  ['equipment-installation', 'تركيب معدات المسابح'],
+  ['equipment-supply', 'توريد معدات المسابح'],
+  ['filter-maintenance', 'صيانة فلاتر المسابح'],
+  ['leak-detection', 'كشف تسربات المسابح'],
+  ['pool-building', 'بناء المسابح'],
+  ['pool-cleaning', 'تنظيف المسابح'],
+  ['pool-construction', 'إنشاء المسابح'],
+  ['pool-design', 'تصميم المسابح'],
+  ['pool-maintenance', 'صيانة المسابح'],
+  ['pool-renovation', 'تجديد المسابح'],
+  ['pool-repair', 'إصلاح المسابح'],
+  ['pump-maintenance', 'صيانة مضخات المسابح'],
+  ['water-disinfection', 'تعقيم مياه المسابح']
+];
+const emirates = [
+  ['dubai', 'دبي'],
+  ['abu-dhabi', 'أبوظبي'],
+  ['sharjah', 'الشارقة'],
+  ['ajman', 'عجمان'],
+  ['ras-al-khaimah', 'رأس الخيمة'],
+  ['fujairah', 'الفجيرة'],
+  ['umm-al-quwain', 'أم القيوين']
+];
+
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+
+    // Verify service/emirate context on all 91 existing service pages.
+    for (const [citySlug, cityName] of emirates) {
+      for (const [slug, label] of services) {
+        const path = '/cities/' + citySlug + '/' + slug + '.html';
+        const response = await page.goto(baseUrl + path, { waitUntil: 'domcontentloaded' });
+        if (!response || response.status() !== 200) throw new Error(path + ': page did not return HTTP 200');
+        await page.waitForFunction(() => {
+          const link = document.querySelector('a[data-wa-link], a[href*="wa.me"]');
+          if (!link) return false;
+          try { return new URL(link.href).searchParams.has('text'); } catch (_) { return false; }
+        }, undefined, { timeout: 8000 });
+
+        if (!(await page.locator('link[rel~="icon"]').count())) throw new Error(path + ': favicon link is missing');
+        const fontLinkCount = await page.locator('link[href*="fonts.googleapis.com"]').count();
+        const sourceResponse = await page.request.get(baseUrl + path);
+        const sourceHtml = await sourceResponse.text();
+        if (!fontLinkCount || !sourceHtml.includes('rel="preload"') || !sourceHtml.includes("this.rel='stylesheet'")) throw new Error(path + ': non-blocking Arabic font preload is missing');
+        const footerPhone = page.locator('footer.footer a[data-phone-link]').first();
+        if (await footerPhone.count()) {
+          const targetHeight = await footerPhone.evaluate((a) => a.getBoundingClientRect().height);
+          if (targetHeight < 24) throw new Error(path + ': footer phone touch target is below 24px');
+        }
+        const floatingLinks = await page.locator('a.float-call, a.float-wa').count();
+        if (floatingLinks && !(await page.locator('[data-floating-contact-region][role="region"]').count())) throw new Error(path + ': floating contact links are outside a named region');
+        if (!(await page.locator('.service-page-image picture source[media*="max-width"]').count())) throw new Error(path + ': mobile 1x source is missing for the service hero image');
+        const waHref = await page.locator('a[data-wa-link], a[href*="wa.me"]').first().evaluate((a) => a.href);
+        const waText = new URL(waHref).searchParams.get('text') || '';
+        if (!waText.includes(label) || !waText.includes(cityName)) {
+          throw new Error(path + ': WhatsApp link is missing service/emirate context');
+        }
+
+        const quoteCta = page.locator('a[data-cta][href*="#contact"], a[data-cta][href*="#quote"], .hero-actions a.btn-primary[href*="#contact"], .hero-actions a.btn-primary[href*="#quote"], .side-cta a.btn-primary[href*="#contact"], .side-cta a.btn-primary[href*="#quote"], .content-section a.btn-primary[href*="#contact"], .content-section a.btn-primary[href*="#quote"]').first();
+        if (!(await quoteCta.count())) throw new Error(path + ': no explicit quote CTA was found');
+        const quoteHref = await quoteCta.evaluate((a) => a.href);
+        const quoteUrl = new URL(quoteHref);
+        if (quoteUrl.pathname !== '/' || quoteUrl.searchParams.get('city') !== citySlug || quoteUrl.searchParams.get('service') !== slug || quoteUrl.hash !== '#contact') {
+          throw new Error(path + ': quote CTA is missing the correct prefilled city/service');
+        }
+        const navigationLinksUnchanged = await page.evaluate(async () => {
+          const html = await fetch(window.location.pathname).then((response) => response.text());
+          const original = new DOMParser().parseFromString(html, 'text/html');
+          const selector = 'nav a[href*="#contact"], footer a[href*="#contact"], nav a[href*="#quote"], footer a[href*="#quote"]';
+          const before = [...original.querySelectorAll(selector)].map((a) => a.getAttribute('href'));
+          const after = [...document.querySelectorAll(selector)].map((a) => a.getAttribute('href'));
+          return JSON.stringify(before) === JSON.stringify(after);
+        });
+        if (!navigationLinksUnchanged) {
+          throw new Error(path + ': ordinary navigation/footer contact link destination changed at runtime');
+        }
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+        if (overflow) throw new Error(path + ': horizontal overflow at 390px');
+      }
+    }
+    console.log('PASS all 91 service pages: CTA context, WhatsApp context, HTTP 200 and mobile overflow');
+
+    // Exercise the real visible CTA, prefill and WhatsApp handoff for all 91 city/service combinations.
+    for (const [citySlug, cityName] of emirates) {
+      for (const [slug, label] of services) {
+        const path = '/cities/' + citySlug + '/' + slug + '.html';
+        await page.goto(baseUrl + path, { waitUntil: 'domcontentloaded' });
+        const cta = page.locator('a[href*="service=' + slug + '"]:visible').first();
+        if (!(await cta.count())) throw new Error(path + ': no visible quote CTA points to the prefilled homepage form');
+        const ctaUrl = new URL(await cta.evaluate((a) => a.href));
+        if (ctaUrl.searchParams.get('city') !== citySlug || ctaUrl.searchParams.get('service') !== slug || ctaUrl.hash !== '#contact') {
+          throw new Error(path + ': quote CTA carries incorrect emirate/service context');
+        }
+        await cta.click();
+        await page.waitForURL((url) => url.pathname === '/' && url.searchParams.get('city') === citySlug && url.searchParams.get('service') === slug);
+        const cityValue = await page.locator('select[name="city"]').inputValue();
+        const serviceValue = await page.locator('select[name="service"]').inputValue();
+        if (cityValue !== cityName) throw new Error(path + ': emirate was not prefilled (' + cityValue + ')');
+        if (serviceValue !== label) throw new Error(path + ': service was not prefilled (' + serviceValue + ')');
+
+        await page.evaluate(() => {
+          window.__handoffCalls = [];
+          window.open = (url) => { window.__handoffCalls.push(url); return { opener: window }; };
+        });
+        await page.locator('input[name="name"]').fill('اختبار آلي');
+        await page.locator('input[name="phone"]').fill('+971500000000');
+        await page.locator('textarea[name="details"]').fill('Automated QA only. No message will be sent.');
+        await page.locator('form.quote-form').evaluate((form) => { form.requestSubmit(); form.requestSubmit(); });
+        await page.waitForFunction(() => window.__handoffCalls && window.__handoffCalls.length === 1);
+        const message = await page.evaluate(() => new URL(window.__handoffCalls[0]).searchParams.get('text'));
+        if (!message.includes('الإمارة: ' + cityName) || !message.includes('الخدمة: ' + label) || !message.includes('الهاتف: +971500000000')) {
+          throw new Error(path + ': generated WhatsApp message is missing form details');
+        }
+        const handoffCount = await page.evaluate(() => window.__handoffCalls.length);
+        if (handoffCount !== 1) throw new Error(path + ': duplicate WhatsApp handoff detected');
+        console.log('PASS quote journey ' + citySlug + '/' + slug);
+      }
+    }
+
+    const schema = await page.evaluate(async () => {
+      const response = await fetch('/cities/dubai/pool-renovation.html');
+      const html = await response.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const nodes = [...doc.querySelectorAll('script[type="application/ld+json"]')].flatMap((script) => {
+        try { const data = JSON.parse(script.textContent); return data['@graph'] || [data]; } catch (_) { return []; }
+      });
+      const service = nodes.find((node) => node['@type'] === 'Service');
+      const breadcrumb = nodes.find((node) => node['@type'] === 'BreadcrumbList');
+      return { serviceType: service?.serviceType, serviceId: service?.['@id'], crumb: breadcrumb?.itemListElement?.[2] };
+    });
+    if (schema.serviceType !== 'تجديد حمامات السباحة' || !(schema.serviceId || '').includes('pool-renovation.html#service') || schema.crumb?.item !== 'https://alrayanpools.ae/cities/dubai/pool-renovation.html') {
+      throw new Error('Dubai renovation structured data does not match the page');
+    }
+    console.log('PASS Dubai renovation structured data');
+
+    // Audit every indexable URL in the production sitemap with axe-core.
+    const sitemapResponse = await page.request.get(baseUrl + '/sitemap.xml');
+    if (!sitemapResponse.ok()) throw new Error('Sitemap could not be fetched for accessibility audit');
+    const sitemap = await sitemapResponse.text();
+    const sitemapPaths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
+    if (sitemapPaths.length < 90) throw new Error('Expected at least 90 sitemap URLs, found ' + sitemapPaths.length);
+    let totalViolations = 0;
+    let severeViolations = 0;
+    for (const path of sitemapPaths) {
+      const response = await page.goto(baseUrl + path, { waitUntil: 'domcontentloaded' });
+      if (!response || response.status() !== 200) throw new Error(path + ': sitemap URL did not return HTTP 200');
+      await page.addScriptTag({ content: axe.source });
+      const result = await page.evaluate(async () => axe.run(document));
+      totalViolations += result.violations.length;
+      const severe = result.violations.filter((item) => item.impact === 'critical' || item.impact === 'serious');
+      severeViolations += severe.length;
+      const ids = result.violations.map((item) => item.id + ':' + item.impact).join(', ');
+      console.log('AXE ' + path + ': ' + (ids || '0 violations'));
+      if (result.violations.length) throw new Error(path + ': Axe violations: ' + result.violations.map((item) => item.id + ' (' + item.impact + ')').join(', '));
+    }
+    console.log('PASS Axe sitemap audit: ' + sitemapPaths.length + ' pages, ' + totalViolations + ' total violation instances, ' + severeViolations + ' serious/critical');
+    if (totalViolations !== 0) throw new Error('Expected zero Axe violations across the sitemap, found ' + totalViolations);
+
+    await page.goto(baseUrl + '/cities/dubai/pool-maintenance.html', { waitUntil: 'domcontentloaded' });
+    const imagePriority = await page.locator('.service-page-image img').first().evaluate((img) => ({ loading: img.loading, fetchPriority: img.fetchPriority || img.getAttribute('fetchpriority'), srcset: img.srcset }));
+    if (imagePriority.loading !== 'eager' || imagePriority.fetchPriority !== 'high') throw new Error('Service hero image is not prioritized for loading');
+    if (imagePriority.srcset.includes('@2x')) throw new Error('Mobile service hero still offers an oversized 2x image');
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    if (!(await page.locator('.lux-services-grid picture source[media*="max-width"]').count())) throw new Error('Homepage service cards are missing mobile 1x picture sources');
+    await page.keyboard.press('Tab');
+    const keyboardFocus = await page.evaluate(() => {
+      const active = document.activeElement;
+      const rect = active?.getBoundingClientRect();
+      const style = active ? getComputedStyle(active) : null;
+      return {
+        tag: active?.tagName || '',
+        visible: !!rect && rect.width > 0 && rect.height > 0,
+        focusIndicator: !!style && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2
+      };
+    });
+    if (keyboardFocus.tag === 'BODY' || !keyboardFocus.visible || !keyboardFocus.focusIndicator) {
+      throw new Error('Keyboard Tab did not reach a visible control with a clear focus indicator');
+    }
+    await page.locator('#quote-form').scrollIntoViewIfNeeded();
+    const unlabeledControls = await page.locator('#quote-form input:not([type="hidden"]), #quote-form select, #quote-form textarea').evaluateAll((controls) => controls.filter((control) => !control.labels || control.labels.length === 0).map((control) => control.name || control.tagName));
+    if (unlabeledControls.length) throw new Error('Quote form has controls without programmatic labels: ' + unlabeledControls.join(', '));
+    console.log('PASS keyboard focus visibility and all quote-form controls have associated labels');
+    console.log('PASS all 91 service pages, all 91 emirate/service quote journeys, schema, full sitemap Axe and mobile-sized image sources');
+  } finally {
+    await browser.close();
+  }
+})().catch((error) => { console.error(error); process.exit(1); });
