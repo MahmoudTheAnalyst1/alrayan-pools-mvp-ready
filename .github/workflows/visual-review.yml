@@ -1,6 +1,16 @@
 name: Capture Al Rayan visual review screenshots
 
 on:
+  pull_request:
+    branches:
+      - content/premium-arabic-copy
+    paths:
+      - '**.html'
+      - 'images/**'
+      - 'style.css'
+      - 'script.js'
+      - 'scripts/capture_visual_review.cjs'
+      - '.github/workflows/visual-review.yml'
   push:
     branches:
       - content/premium-arabic-copy
