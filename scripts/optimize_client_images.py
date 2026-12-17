@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = "images/client-library/"
 ASSETS = {
     "luxury": ("hero/luxury-villa-pool.webp", "مسبح فيلا فاخر عند الغروب تحيط به أشجار النخيل"),
+    "dubai_hero": ("hero/hero-dubai-villa-pool-skyline.webp", "مسبح فاخر أمام فيلا عصرية في دبي مع إطلالة على أفق المدينة"),
     "night": ("hero/night-pool.webp", "مسبح مضاء ليلاً أمام فيلا فاخرة"),
     "construction": ("services/pool_construction.webp", "فريق عمل في موقع إنشاء حوض سباحة خرساني"),
     "filtration": ("services/filtration_equipment.webp", "نظام ترشيح ومضخات وصمامات لتدوير مياه المسبح"),
@@ -43,7 +44,7 @@ def set_attr(tag, name, value):
 def semantic_key(src, alt, page, preceding, ordinal):
     p = page.as_posix()
     low = (src + " " + alt).lower()
-    if p == "index.html" and ordinal == 0: return "night"
+    if p == "index.html" and ordinal == 0: return "dubai_hero"
     if p.startswith("cities/") and p.endswith("/index.html") and ordinal == 0:
         emirate = p.split("/")[1]
         return "resort" if emirate == "abu-dhabi" else "luxury"
@@ -129,6 +130,16 @@ def main():
         updated = re.sub(r"<img\b[^>]*>", update, original, flags=re.I|re.S)
         def update_metadata(match):
             old_path = match.group(0)
+            # Keep homepage head imagery on the approved Dubai hero, but never
+            # rewrite body <picture> candidates: they must stay paired to each IMG.
+            if page.relative_to(ROOT).as_posix() == "index.html":
+                head_end = updated.lower().find("</head>")
+                if head_end < 0 or match.start() >= head_end:
+                    return old_path
+                rel = ASSETS["dubai_hero"][0]
+                if "@2x" in old_path:
+                    rel = rel.replace(".webp", "@2x.webp")
+                return BASE + rel
             prefix = updated[:match.start()]
             if prefix.rfind("<img") > prefix.rfind(">"):
                 return old_path
