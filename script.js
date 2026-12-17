@@ -18,7 +18,8 @@
   const setResponsiveImage = (image, src, alt, priority = false) => {
     if (!image || !src) return;
     image.src = src;
-    image.srcset = src.endsWith('.webp') ? src + ' 1x, ' + src.replace('.webp', '@2x.webp') + ' 2x' : '';
+    const isMobileViewport = window.matchMedia ? window.matchMedia('(max-width: 768px)').matches : window.innerWidth <= 768;
+    image.srcset = src.endsWith('.webp') ? (isMobileViewport ? src + ' 1x' : src + ' 1x, ' + src.replace('.webp', '@2x.webp') + ' 2x') : '';
     image.alt = alt || image.alt || '';
     image.width = 551;
     image.height = 230;

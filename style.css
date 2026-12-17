@@ -1060,3 +1060,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 
 /* WCAG 2.2: keep footer contact links above the minimum touch-target size. */
 .footer a { min-height: 28px; display: flex; align-items: center; padding-block: 3px; box-sizing: border-box; }
+
+/* Responsive picture wrappers preserve the 1x source on mobile and 2x on larger displays. */
+.responsive-image-picture { display: block; width: 100%; }

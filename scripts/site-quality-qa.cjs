@@ -143,9 +143,12 @@ const emirates = [
     if (totalViolations !== 0) throw new Error('Expected zero Axe violations across the sitemap, found ' + totalViolations);
 
     await page.goto(baseUrl + '/cities/dubai/pool-maintenance.html', { waitUntil: 'domcontentloaded' });
-    const imagePriority = await page.locator('.service-page-image img').first().evaluate((img) => ({ loading: img.loading, fetchPriority: img.fetchPriority || img.getAttribute('fetchpriority') }));
+    const imagePriority = await page.locator('.service-page-image img').first().evaluate((img) => ({ loading: img.loading, fetchPriority: img.fetchPriority || img.getAttribute('fetchpriority'), srcset: img.srcset }));
     if (imagePriority.loading !== 'eager' || imagePriority.fetchPriority !== 'high') throw new Error('Service hero image is not prioritized for loading');
-    console.log('PASS all 91 service pages, all 13 Dubai quote journeys, schema, full sitemap Axe and hero image priority');
+    if (imagePriority.srcset.includes('@2x')) throw new Error('Mobile service hero still offers an oversized 2x image');
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    if (!(await page.locator('.lux-services-grid picture source[media*="max-width"]').count())) throw new Error('Homepage service cards are missing mobile 1x picture sources');
+    console.log('PASS all 91 service pages, all 13 Dubai quote journeys, schema, full sitemap Axe and mobile-sized image sources');
   } finally {
     await browser.close();
   }
