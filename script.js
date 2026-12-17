@@ -224,8 +224,13 @@
     const service = parts.length ? parts[parts.length - 1].replace(/\.html$/, '') : '';
     if (city && emirateNames[city] && serviceLabels[service]) {
       const quoteUrl = '/?city=' + encodeURIComponent(city) + '&service=' + encodeURIComponent(service) + '#contact';
-      document.querySelectorAll('a[href*="#contact"],a[href*="#quote"]').forEach((link) => {
-        if (/تقييم|استشارة|عرض سعر|مراجعة/.test(link.textContent)) link.textContent = serviceLabels[service];
+      // Rewrite only explicit quote/assessment CTAs. Keep ordinary navigation,
+      // breadcrumbs, in-page links and footer destinations exactly as authored.
+      const quoteCtas = document.querySelectorAll(
+        'a[data-cta], .hero-actions a.btn-primary, .side-cta a.btn-primary, .content-section a.btn-primary'
+      );
+      quoteCtas.forEach((link) => {
+        if (!link.matches('a[href*="#contact"], a[href*="#quote"]')) return;
         link.href = quoteUrl;
       });
       const image = document.querySelector('.service-page-image img');
