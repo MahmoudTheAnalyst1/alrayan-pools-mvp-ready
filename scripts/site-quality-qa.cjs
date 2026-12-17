@@ -45,7 +45,10 @@ const emirates = [
         }, undefined, { timeout: 8000 });
 
         if (!(await page.locator('link[rel~="icon"]').count())) throw new Error(path + ': favicon link is missing');
-        if (!(await page.locator('link[href*="fonts.googleapis.com"][onload]').count())) throw new Error(path + ': non-blocking Arabic font preload is missing');
+        const fontLinkCount = await page.locator('link[href*="fonts.googleapis.com"]').count();
+        const sourceResponse = await page.request.get(baseUrl + path);
+        const sourceHtml = await sourceResponse.text();
+        if (!fontLinkCount || !sourceHtml.includes('rel="preload"') || !sourceHtml.includes("this.rel='stylesheet'")) throw new Error(path + ': non-blocking Arabic font preload is missing');
         const footerPhone = page.locator('footer.footer a[data-phone-link]').first();
         if (await footerPhone.count()) {
           const targetHeight = await footerPhone.evaluate((a) => a.getBoundingClientRect().height);
