@@ -63,10 +63,16 @@ const emirates = [
           throw new Error(path + ': WhatsApp link is missing service/emirate context');
         }
 
-        const quoteHref = await page.locator('a[href*="#contact"],a[href*="#quote"]').first().evaluate((a) => a.href);
+        const quoteCta = page.locator('a[data-cta][href*="#contact"], a[data-cta][href*="#quote"], .hero-actions a.btn-primary[href*="#contact"], .hero-actions a.btn-primary[href*="#quote"], .side-cta a.btn-primary[href*="#contact"], .side-cta a.btn-primary[href*="#quote"], .content-section a.btn-primary[href*="#contact"], .content-section a.btn-primary[href*="#quote"]').first();
+        if (!(await quoteCta.count())) throw new Error(path + ': no explicit quote CTA was found');
+        const quoteHref = await quoteCta.evaluate((a) => a.href);
         const quoteUrl = new URL(quoteHref);
-        if (quoteUrl.pathname !== '/' || quoteUrl.searchParams.get('city') !== citySlug || quoteUrl.searchParams.get('service') !== slug) {
+        if (quoteUrl.pathname !== '/' || quoteUrl.searchParams.get('city') !== citySlug || quoteUrl.searchParams.get('service') !== slug || quoteUrl.hash !== '#contact') {
           throw new Error(path + ': quote CTA is missing the correct prefilled city/service');
+        }
+        const navigationContactLinks = await page.locator('nav a[href*="#contact"], footer a[href*="#contact"], nav a[href*="#quote"], footer a[href*="#quote"]').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
+        if (navigationContactLinks.some((href) => /[?&](city|service)=/.test(href || ''))) {
+          throw new Error(path + ': ordinary navigation/footer contact link was rewritten as a quote CTA');
         }
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
         if (overflow) throw new Error(path + ': horizontal overflow at 390px');
