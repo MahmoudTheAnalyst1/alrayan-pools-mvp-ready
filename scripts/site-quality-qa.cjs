@@ -29,7 +29,7 @@ const services = [
       const waText = new URL(waHref).searchParams.get('text') || '';
       if (!waText.includes(label) || !waText.includes('دبي')) throw new Error(slug + ': WhatsApp link is missing service/emirate context');
 
-      const cta = page.locator('a[href*="service=' + slug + '"]').first();
+      const cta = page.locator('a[href*="service=' + slug + '"]:visible').first();
       if (!(await cta.count())) throw new Error(slug + ': no quote CTA points to the prefilled homepage form');
       await cta.click();
       await page.waitForURL((url) => url.pathname === '/' && url.searchParams.get('city') === 'dubai' && url.searchParams.get('service') === slug);
@@ -67,7 +67,7 @@ const services = [
       const breadcrumb = nodes.find((node) => node['@type'] === 'BreadcrumbList');
       return { serviceType: service?.serviceType, serviceId: service?.['@id'], crumb: breadcrumb?.itemListElement?.[2] };
     });
-    if (schema.serviceType !== 'تجديد حمامات السباحة' || !schema.serviceId.includes('pool-renovation.html#service') || schema.crumb?.item !== 'https://alrayanpools.ae/cities/dubai/pool-renovation.html') {
+    if (schema.serviceType !== 'تجديد حمامات السباحة' || !(schema.serviceId || '').includes('pool-renovation.html#service') || schema.crumb?.item !== 'https://alrayanpools.ae/cities/dubai/pool-renovation.html') {
       throw new Error('Dubai renovation structured data does not match the page');
     }
     console.log('PASS Dubai renovation structured data');
