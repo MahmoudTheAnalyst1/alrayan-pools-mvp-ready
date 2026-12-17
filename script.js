@@ -3,6 +3,16 @@
   'use strict';
 
   const CONFIG = window.AL_RAYAN_CONFIG || {};
+
+  const ensureFavicon = () => {
+    if (document.querySelector('link[rel~="icon"]')) return;
+    const icon = document.createElement('link');
+    icon.rel = 'icon';
+    icon.type = 'image/svg+xml';
+    icon.href = '/assets/favicon.svg';
+    document.head.appendChild(icon);
+  };
+  ensureFavicon();
   const CONSENT_KEY = 'alrayan_tracking_consent_v1';
   const isConfigured = (value, pattern) => typeof value === 'string' && pattern.test(value);
   const setResponsiveImage = (image, src, alt, priority = false) => {
@@ -131,7 +141,8 @@
       document.querySelectorAll('[data-phone-link], a[href^="tel:"]').forEach((link) => {
         link.href = 'tel:' + phone;
         if (link.textContent.includes('YOUR_') || link.textContent.includes('PLACEHOLDER')) link.textContent = '056 802 0563';
-        link.setAttribute('aria-label', 'اتصل بالريان على 056 802 0563');
+        const visibleLabel = link.querySelector('span')?.textContent.trim() || link.textContent.trim();
+        link.setAttribute('aria-label', visibleLabel ? visibleLabel + ' - 056 802 0563' : 'اتصل بالريان على 056 802 0563');
       });
     }
     if (wa && wa.length >= 8) {
@@ -140,9 +151,22 @@
         if (service && emirate) url.searchParams.set('text', 'مرحبًا، أود الاستفسار عن خدمة ' + service + ' في ' + emirate + '.');
         link.href = url.toString();
         if (link.textContent.includes('YOUR_') || link.textContent.includes('PLACEHOLDER')) link.textContent = '056 802 0563';
-        link.setAttribute('aria-label', 'تواصل مع الريان عبر واتساب على 056 802 0563');
+        const visibleLabel = link.querySelector('span')?.textContent.trim() || link.textContent.trim();
+        link.setAttribute('aria-label', visibleLabel ? visibleLabel + ' - 056 802 0563' : 'تواصل مع الريان عبر واتساب على 056 802 0563');
       });
     }
+  };
+
+  const wrapFloatingContactActions = () => {
+    const links = Array.from(document.querySelectorAll('a.float-call, a.float-wa'));
+    if (!links.length || links[0].closest('[data-floating-contact-region]')) return;
+    const region = document.createElement('div');
+    region.className = 'floating-contact-region';
+    region.setAttribute('role', 'region');
+    region.setAttribute('aria-label', 'خيارات التواصل السريع');
+    region.setAttribute('data-floating-contact-region', 'true');
+    links[0].parentNode.insertBefore(region, links[0]);
+    links.forEach((link) => region.appendChild(link));
   };
 
   const applyPageContent = () => {
@@ -253,6 +277,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
     configureContactLinks();
+    wrapFloatingContactActions();
     applyPageContent();
     showConsentBanner();
 

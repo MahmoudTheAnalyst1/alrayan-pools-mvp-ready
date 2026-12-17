@@ -44,6 +44,15 @@ const emirates = [
           try { return new URL(link.href).searchParams.has('text'); } catch (_) { return false; }
         }, undefined, { timeout: 8000 });
 
+        if (!(await page.locator('link[rel~="icon"]').count())) throw new Error(path + ': favicon link is missing');
+        if (!(await page.locator('link[rel="preload"][as="style"][href*="fonts.googleapis.com"]').count())) throw new Error(path + ': non-blocking Arabic font preload is missing');
+        const footerPhone = page.locator('footer.footer a[data-phone-link]').first();
+        if (await footerPhone.count()) {
+          const targetHeight = await footerPhone.evaluate((a) => a.getBoundingClientRect().height);
+          if (targetHeight < 24) throw new Error(path + ': footer phone touch target is below 24px');
+        }
+        const floatingLinks = await page.locator('a.float-call, a.float-wa').count();
+        if (floatingLinks && !(await page.locator('[data-floating-contact-region][role="region"]').count())) throw new Error(path + ': floating contact links are outside a named region');
         const waHref = await page.locator('a[data-wa-link], a[href*="wa.me"]').first().evaluate((a) => a.href);
         const waText = new URL(waHref).searchParams.get('text') || '';
         if (!waText.includes(label) || !waText.includes(cityName)) {
@@ -125,9 +134,10 @@ const emirates = [
       severeViolations += severe.length;
       const ids = result.violations.map((item) => item.id + ':' + item.impact).join(', ');
       console.log('AXE ' + path + ': ' + (ids || '0 violations'));
-      if (severe.length) throw new Error(path + ': serious/critical accessibility violations: ' + severe.map((item) => item.id).join(', '));
+      if (result.violations.length) throw new Error(path + ': Axe violations: ' + result.violations.map((item) => item.id + ' (' + item.impact + ')').join(', '));
     }
     console.log('PASS Axe sitemap audit: ' + sitemapPaths.length + ' pages, ' + totalViolations + ' total violation instances, ' + severeViolations + ' serious/critical');
+    if (totalViolations !== 0) throw new Error('Expected zero Axe violations across the sitemap, found ' + totalViolations);
 
     await page.goto(baseUrl + '/cities/dubai/pool-maintenance.html', { waitUntil: 'domcontentloaded' });
     const imagePriority = await page.locator('.service-page-image img').first().evaluate((img) => ({ loading: img.loading, fetchPriority: img.fetchPriority || img.getAttribute('fetchpriority') }));

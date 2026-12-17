@@ -7,7 +7,9 @@ on:
     paths:
       - 'index.html'
       - 'script.js'
-      - 'cities/dubai/**'
+      - 'cities/**'
+      - 'style.css'
+      - 'assets/**'
       - 'scripts/site-quality-qa.cjs'
       - '.github/workflows/site-quality-qa.yml'
   workflow_dispatch:
@@ -42,7 +44,7 @@ jobs:
           done
           cat /tmp/alrayan-quality-http.log
           exit 1
-      - name: Test all 13 Dubai quote journeys, WhatsApp handoff and accessibility
+      - name: Test all 91 service pages, Dubai quote journeys, full sitemap Axe and accessibility
         env:
           BASE_URL: http://127.0.0.1:4173
         run: node scripts/site-quality-qa.cjs
@@ -63,6 +65,7 @@ jobs:
             const scores = categories.map((category) => {
               const score = report.categories?.[category]?.score;
               if (!Number.isFinite(score)) throw new Error('Missing Lighthouse ' + category + ' score in ' + file);
+              if (category !== 'performance' && score < 1) throw new Error(file + ': ' + category + ' score is ' + Math.round(score * 100) + ', expected 100');
               return category + '=' + Math.round(score * 100);
             });
             const lcp = audits['largest-contentful-paint']?.numericValue;
