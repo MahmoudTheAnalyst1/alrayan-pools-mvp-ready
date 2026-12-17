@@ -198,8 +198,10 @@
     const city = cityIndex >= 0 ? parts[cityIndex + 1] : '';
     const service = parts.length ? parts[parts.length - 1].replace(/\.html$/, '') : '';
     if (city && emirateNames[city] && serviceLabels[service]) {
+      const quoteUrl = '/?city=' + encodeURIComponent(city) + '&service=' + encodeURIComponent(service) + '#contact';
       document.querySelectorAll('a[href*="#contact"],a[href*="#quote"]').forEach((link) => {
         if (/تقييم|استشارة|عرض سعر|مراجعة/.test(link.textContent)) link.textContent = serviceLabels[service];
+        link.href = quoteUrl;
       });
       const image = document.querySelector('.service-page-image img');
       if (image && serviceImages[service]) {
