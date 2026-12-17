@@ -23,8 +23,9 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="preload" as="image" href="images/client-library/hero/night-pool.webp" type="image/webp" fetchpriority="high">
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+  <link rel="preload" as="image" href="images/client-library/hero/night-pool.webp" media="(max-width: 768px)" type="image/webp" fetchpriority="high">
+  <link rel="preload" as="image" imagesrcset="images/client-library/hero/night-pool.webp 1x, images/client-library/hero/night-pool@2x.webp 2x" media="(min-width: 769px)" type="image/webp" fetchpriority="high">
   <link rel="stylesheet" href="style.css">
   <script defer src="assets/site-config.js"></script>
   <script defer src="script.js"></script>
@@ -130,6 +131,7 @@
 <main>
   <section class="lux-hero" aria-label="الريان للمسابح">
     <picture class="lux-hero-picture">
+      <source media="(max-width: 768px)" srcset="images/client-library/hero/night-pool.webp" type="image/webp">
       <img class="lux-hero-image"
         src="images/client-library/hero/night-pool.webp"
         alt="مسبح مضاء ليلاً أمام فيلا فاخرة"
@@ -324,7 +326,7 @@
         <label>الاسم الكامل<input name="name" autocomplete="name" placeholder="الاسم كما تود التواصل به" required></label>
         <label>رقم الهاتف<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="رقم الهاتف للتواصل" required></label>
         <label>الإمارة<select name="city" required><option value="">حدد إمارة العقار</option><option>دبي</option><option>أبوظبي</option><option>الشارقة</option><option>عجمان</option><option>رأس الخيمة</option><option>الفجيرة</option><option>أم القيوين</option></select></label>
-        <label>نوع الخدمة<select name="service" required><option value="">حدد الخدمة المطلوبة</option><option>تصميم المسابح</option><option>بناء المسابح</option><option>صيانة المسابح</option><option>تنظيف المسابح</option><option>تجديد وإصلاح المسابح</option><option>أنظمة تعقيم المياه</option><option>كشف التسربات</option><option>صيانة المضخات والفلاتر</option><option>توريد وتركيب المعدات</option></select></label>
+        <label>نوع الخدمة<select name="service" required><option value="">حدد الخدمة المطلوبة</option><option value="تصميم المسابح">تصميم المسابح</option><option value="إنشاء المسابح">إنشاء المسابح</option><option value="بناء المسابح">بناء المسابح</option><option value="صيانة المسابح">صيانة المسابح</option><option value="تنظيف المسابح">تنظيف المسابح</option><option value="كشف تسربات المسابح">كشف تسربات المسابح</option><option value="تجديد المسابح">تجديد المسابح</option><option value="إصلاح المسابح">إصلاح المسابح</option><option value="تعقيم مياه المسابح">تعقيم مياه المسابح</option><option value="صيانة مضخات المسابح">صيانة مضخات المسابح</option><option value="صيانة فلاتر المسابح">صيانة فلاتر المسابح</option><option value="توريد معدات المسابح">توريد معدات المسابح</option><option value="تركيب معدات المسابح">تركيب معدات المسابح</option></select></label>
         <label>تفاصيل إضافية<textarea name="details" rows="4" placeholder="نوع العقار، المنطقة، الأبعاد التقريبية، حالة المسبح أو تفاصيل المشروع"></textarea></label>
         <button class="lux-btn lux-btn-gold lux-submit" type="submit" data-cta="lux_form_submit">إعداد طلبك وإرساله عبر واتساب <span>←</span></button>
         <small>تُجهّز رسالة تتضمن بيانات الطلب لفتحها في واتساب ومراجعتها قبل الإرسال. لا تُحفظ البيانات على خادم الموقع.</small>

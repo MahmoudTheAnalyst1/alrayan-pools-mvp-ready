@@ -1,0 +1,77 @@
+name: Al Rayan site quality QA
+
+on:
+  pull_request:
+    branches:
+      - content/premium-arabic-copy
+    paths:
+      - 'index.html'
+      - 'script.js'
+      - 'cities/dubai/**'
+      - 'scripts/site-quality-qa.cjs'
+      - '.github/workflows/site-quality-qa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  site-quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out exact pull request commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser and audit tools
+        run: npm install --no-save playwright@1.58.2 axe-core@4.10.3 lighthouse@12.8.2
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Serve the exact branch locally (no deployment)
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/alrayan-quality-http.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/alrayan-quality-http.log
+          exit 1
+      - name: Test all 13 Dubai quote journeys, WhatsApp handoff and accessibility
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: node scripts/site-quality-qa.cjs
+      - name: Lighthouse mobile homepage
+        run: npx lighthouse http://127.0.0.1:4173/ --preset=perf --form-factor=mobile --only-categories=performance --output=json --output-path=./lighthouse-home-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
+      - name: Lighthouse desktop homepage
+        run: npx lighthouse http://127.0.0.1:4173/ --preset=desktop --form-factor=desktop --only-categories=performance --output=json --output-path=./lighthouse-home-desktop.json --chrome-flags='--headless --no-sandbox' --quiet
+      - name: Lighthouse mobile service page
+        run: npx lighthouse http://127.0.0.1:4173/cities/dubai/pool-maintenance.html --preset=perf --form-factor=mobile --only-categories=performance --output=json --output-path=./lighthouse-service-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
+      - name: Print measured performance, LCP and CLS
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          for (const file of ['lighthouse-home-mobile.json','lighthouse-home-desktop.json','lighthouse-service-mobile.json']) {
+            const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+            const audits = report.audits || {};
+            const score = report.categories?.performance?.score;
+            const lcp = audits['largest-contentful-paint']?.numericValue;
+            const cls = audits['cumulative-layout-shift']?.numericValue;
+            if (!Number.isFinite(lcp) || !Number.isFinite(score)) throw new Error('Missing Lighthouse metrics in ' + file);
+            console.log(file + ': performance=' + Math.round(score * 100) + ', LCP_ms=' + Math.round(lcp) + ', CLS=' + (Number.isFinite(cls) ? cls.toFixed(3) : 'n/a'));
+          }
+          NODE
+      - name: Upload Lighthouse evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: alrayan-site-quality-evidence
+          path: lighthouse-*.json
+          if-no-files-found: error
+          retention-days: 14
+
+# This workflow serves the pull-request branch locally only. It never deploys or writes to GitHub Pages.
