@@ -339,8 +339,8 @@
     document.addEventListener('click', (event) => {
       const target = event.target.closest && event.target.closest('a, button');
       if (!target) return;
-      if (target.matches('a[data-phone-link], a[href^="tel:"]')) track('phone_click', { link_url: target.href });
-      if (target.matches('a[data-wa-link], a[href*="wa.me"]')) track('whatsapp_click', { link_url: target.href });
+      if (target.matches('a[data-phone-link], a[href^="tel:"]')) track('click_call', { link_url: target.href });
+      if (target.matches('a[data-wa-link], a[href*="wa.me"]')) track('click_whatsapp', { link_url: target.href });
       if (target.matches('[data-cta]')) track('cta_click', { cta_name: target.dataset.cta || 'unspecified', link_url: target.tagName === 'A' ? target.href : undefined });
       if (target.matches('[data-service-inquiry]')) track('service_inquiry', { service: target.dataset.service || 'unspecified' });
     });
@@ -363,8 +363,7 @@
         service: String(data.get('service') || ''),
         form_id: form.id || 'quote-form'
       };
-      track('form_submit', details);
-      track('generate_lead', details);
+      track('form_submit', { ...details, submission_status: 'whatsapp_handoff' });
       const message = [
         'طلب تقييم لخدمة مسبح من موقع الريان',
         'الاسم: ' + (data.get('name') || ''),
