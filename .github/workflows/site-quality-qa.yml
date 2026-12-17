@@ -48,6 +48,11 @@ jobs:
         env:
           BASE_URL: http://127.0.0.1:4173
         run: node scripts/site-quality-qa.cjs
+
+      - name: Verify image rendering at mobile, tablet and desktop widths
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: node scripts/capture_visual_review.cjs
       - name: Lighthouse mobile homepage
         run: npx lighthouse http://127.0.0.1:4173/ --preset=perf --form-factor=mobile --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-home-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
       - name: Lighthouse desktop homepage
@@ -74,6 +79,14 @@ jobs:
             console.log(file + ': ' + scores.join(', ') + ', LCP_ms=' + Math.round(lcp) + ', CLS=' + (Number.isFinite(cls) ? cls.toFixed(3) : 'n/a'));
           }
           NODE
+      - name: Upload responsive image screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: alrayan-responsive-image-screenshots
+          path: visual-review/*.png
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload Lighthouse evidence
         uses: actions/upload-artifact@v7
         with:
