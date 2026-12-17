@@ -87,34 +87,41 @@ const emirates = [
     }
     console.log('PASS all 91 service pages: CTA context, WhatsApp context, HTTP 200 and mobile overflow');
 
-    // Exercise all 13 Dubai quote journeys through the actual visible CTA.
-    for (const [slug, label] of services) {
-      await page.goto(baseUrl + '/cities/dubai/' + slug + '.html', { waitUntil: 'domcontentloaded' });
-      const cta = page.locator('a[href*="service=' + slug + '"]:visible').first();
-      if (!(await cta.count())) throw new Error(slug + ': no visible quote CTA points to the prefilled homepage form');
-      await cta.click();
-      await page.waitForURL((url) => url.pathname === '/' && url.searchParams.get('city') === 'dubai' && url.searchParams.get('service') === slug);
-      const cityValue = await page.locator('select[name="city"]').inputValue();
-      const serviceValue = await page.locator('select[name="service"]').inputValue();
-      if (cityValue !== 'دبي') throw new Error(slug + ': emirate was not prefilled (' + cityValue + ')');
-      if (serviceValue !== label) throw new Error(slug + ': service was not prefilled (' + serviceValue + ')');
+    // Exercise the real visible CTA, prefill and WhatsApp handoff for all 91 city/service combinations.
+    for (const [citySlug, cityName] of emirates) {
+      for (const [slug, label] of services) {
+        const path = '/cities/' + citySlug + '/' + slug + '.html';
+        await page.goto(baseUrl + path, { waitUntil: 'domcontentloaded' });
+        const cta = page.locator('a[href*="service=' + slug + '"]:visible').first();
+        if (!(await cta.count())) throw new Error(path + ': no visible quote CTA points to the prefilled homepage form');
+        const ctaUrl = new URL(await cta.evaluate((a) => a.href));
+        if (ctaUrl.searchParams.get('city') !== citySlug || ctaUrl.searchParams.get('service') !== slug || ctaUrl.hash !== '#contact') {
+          throw new Error(path + ': quote CTA carries incorrect emirate/service context');
+        }
+        await cta.click();
+        await page.waitForURL((url) => url.pathname === '/' && url.searchParams.get('city') === citySlug && url.searchParams.get('service') === slug);
+        const cityValue = await page.locator('select[name="city"]').inputValue();
+        const serviceValue = await page.locator('select[name="service"]').inputValue();
+        if (cityValue !== cityName) throw new Error(path + ': emirate was not prefilled (' + cityValue + ')');
+        if (serviceValue !== label) throw new Error(path + ': service was not prefilled (' + serviceValue + ')');
 
-      await page.evaluate(() => {
-        window.__handoffCalls = [];
-        window.open = (url) => { window.__handoffCalls.push(url); return { opener: window }; };
-      });
-      await page.locator('input[name="name"]').fill('اختبار آلي');
-      await page.locator('input[name="phone"]').fill('+971500000000');
-      await page.locator('textarea[name="details"]').fill('Automated QA only. No message will be sent.');
-      await page.locator('form.quote-form').evaluate((form) => { form.requestSubmit(); form.requestSubmit(); });
-      await page.waitForFunction(() => window.__handoffCalls && window.__handoffCalls.length === 1);
-      const message = await page.evaluate(() => new URL(window.__handoffCalls[0]).searchParams.get('text'));
-      if (!message.includes('الإمارة: دبي') || !message.includes('الخدمة: ' + label) || !message.includes('الهاتف: +971500000000')) {
-        throw new Error(slug + ': generated WhatsApp message is missing form details');
+        await page.evaluate(() => {
+          window.__handoffCalls = [];
+          window.open = (url) => { window.__handoffCalls.push(url); return { opener: window }; };
+        });
+        await page.locator('input[name="name"]').fill('اختبار آلي');
+        await page.locator('input[name="phone"]').fill('+971500000000');
+        await page.locator('textarea[name="details"]').fill('Automated QA only. No message will be sent.');
+        await page.locator('form.quote-form').evaluate((form) => { form.requestSubmit(); form.requestSubmit(); });
+        await page.waitForFunction(() => window.__handoffCalls && window.__handoffCalls.length === 1);
+        const message = await page.evaluate(() => new URL(window.__handoffCalls[0]).searchParams.get('text'));
+        if (!message.includes('الإمارة: ' + cityName) || !message.includes('الخدمة: ' + label) || !message.includes('الهاتف: +971500000000')) {
+          throw new Error(path + ': generated WhatsApp message is missing form details');
+        }
+        const handoffCount = await page.evaluate(() => window.__handoffCalls.length);
+        if (handoffCount !== 1) throw new Error(path + ': duplicate WhatsApp handoff detected');
+        console.log('PASS quote journey ' + citySlug + '/' + slug);
       }
-      const handoffCount = await page.evaluate(() => window.__handoffCalls.length);
-      if (handoffCount !== 1) throw new Error(slug + ': duplicate WhatsApp handoff detected');
-      console.log('PASS Dubai quote journey ' + slug);
     }
 
     const schema = await page.evaluate(async () => {
@@ -177,9 +184,9 @@ const emirates = [
       throw new Error('Keyboard Tab did not reach a visible control with a clear focus indicator');
     }
     await page.locator('#quote-form').scrollIntoViewIfNeeded();
-    const formLabels = await page.locator('#quote-form label').count();
-    if (formLabels < 4) throw new Error('Quote form is missing expected visible field labels');
-    console.log('PASS keyboard focus visibility and quote-form labels');
+    const unlabeledControls = await page.locator('#quote-form input:not([type="hidden"]), #quote-form select, #quote-form textarea').evaluateAll((controls) => controls.filter((control) => !control.labels || control.labels.length === 0).map((control) => control.name || control.tagName));
+    if (unlabeledControls.length) throw new Error('Quote form has controls without programmatic labels: ' + unlabeledControls.join(', '));
+    console.log('PASS keyboard focus visibility and all quote-form controls have associated labels');
     console.log('PASS all 91 service pages, all 13 Dubai quote journeys, schema, full sitemap Axe and mobile-sized image sources');
   } finally {
     await browser.close();
