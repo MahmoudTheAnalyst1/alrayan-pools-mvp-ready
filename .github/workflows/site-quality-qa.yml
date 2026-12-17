@@ -11,6 +11,7 @@ on:
       - 'style.css'
       - 'assets/**'
       - 'scripts/site-quality-qa.cjs'
+      - 'scripts/capture_visual_review.cjs'
       - '.github/workflows/site-quality-qa.yml'
   workflow_dispatch:
 
