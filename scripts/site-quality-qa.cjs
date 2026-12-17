@@ -162,6 +162,24 @@ const emirates = [
     if (imagePriority.srcset.includes('@2x')) throw new Error('Mobile service hero still offers an oversized 2x image');
     await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
     if (!(await page.locator('.lux-services-grid picture source[media*="max-width"]').count())) throw new Error('Homepage service cards are missing mobile 1x picture sources');
+    await page.keyboard.press('Tab');
+    const keyboardFocus = await page.evaluate(() => {
+      const active = document.activeElement;
+      const rect = active?.getBoundingClientRect();
+      const style = active ? getComputedStyle(active) : null;
+      return {
+        tag: active?.tagName || '',
+        visible: !!rect && rect.width > 0 && rect.height > 0,
+        focusIndicator: !!style && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2
+      };
+    });
+    if (keyboardFocus.tag === 'BODY' || !keyboardFocus.visible || !keyboardFocus.focusIndicator) {
+      throw new Error('Keyboard Tab did not reach a visible control with a clear focus indicator');
+    }
+    await page.locator('#quote-form').scrollIntoViewIfNeeded();
+    const formLabels = await page.locator('#quote-form label').count();
+    if (formLabels < 4) throw new Error('Quote form is missing expected visible field labels');
+    console.log('PASS keyboard focus visibility and quote-form labels');
     console.log('PASS all 91 service pages, all 13 Dubai quote journeys, schema, full sitemap Axe and mobile-sized image sources');
   } finally {
     await browser.close();
