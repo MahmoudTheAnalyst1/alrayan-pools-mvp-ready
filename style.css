@@ -1063,3 +1063,97 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 
 /* Responsive picture wrappers preserve the 1x source on mobile and 2x on larger displays. */
 .responsive-image-picture { display: block; width: 100%; }
+
+/* 2026-12 visual corrections: preserve the full daytime hero composition
+   and make every gallery photograph fill its complete card. */
+.lux-hero{
+  min-height:0!important;
+  height:auto!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  background:#062b43!important;
+}
+.lux-hero-picture{
+  position:relative!important;
+  inset:auto!important;
+  z-index:0!important;
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  height:auto!important;
+  aspect-ratio:551 / 230!important;
+  margin:0!important;
+  overflow:hidden;
+  background:#082b46;
+}
+.lux-hero-picture:before,
+.lux-hero-picture:after{display:none!important;content:none!important}
+.lux-hero-image{
+  position:static!important;
+  inset:auto!important;
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  height:100%!important;
+  max-height:none!important;
+  aspect-ratio:auto!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  filter:none!important;
+  animation:none!important;
+  margin:0!important;
+}
+.lux-hero-copy{
+  position:relative!important;
+  z-index:1!important;
+  display:block!important;
+  width:100%!important;
+  min-height:0!important;
+  padding:clamp(30px,4vw,54px) 0 clamp(34px,4vw,58px)!important;
+  background:linear-gradient(115deg,#062b43 0%,#0b3b57 68%,#082f49 100%)!important;
+}
+.lux-hero-copy-inner{padding:0!important}
+.lux-hero-copy-inner>p{color:#e5edf2!important}
+.lux-hero-assurances{color:#dbe7ed!important}
+.lux-gallery-item{
+  position:relative!important;
+  min-width:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  isolation:isolate;
+}
+.lux-gallery-item picture{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  overflow:hidden!important;
+}
+.lux-gallery-item picture source{display:none}
+.lux-gallery-item img{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  height:100%!important;
+  min-height:0!important;
+  aspect-ratio:auto!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  opacity:1!important;
+  margin:0!important;
+}
+.lux-gallery-item figcaption{z-index:2}
+@media(max-width:768px){
+  .lux-hero-picture{aspect-ratio:551 / 230!important}
+  .lux-hero-copy{padding:28px 0 34px!important}
+  .lux-hero-copy-inner{width:calc(100% - 36px)!important}
+  .lux-hero h1{font-size:clamp(27px,7.2vw,40px)!important}
+  .lux-hero-copy-inner>p{font-size:15px!important}
+}
+
