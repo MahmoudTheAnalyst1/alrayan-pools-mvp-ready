@@ -44,7 +44,6 @@ def set_attr(tag, name, value):
 def semantic_key(src, alt, page, preceding, ordinal):
     p = page.as_posix()
     low = (src + " " + alt).lower()
-    if p == "index.html" and "lux-hero-image" in tag: return "dubai_hero"
     if p == "index.html" and ordinal == 0: return "dubai_hero"
     if p.startswith("cities/") and p.endswith("/index.html") and ordinal == 0:
         emirate = p.split("/")[1]
