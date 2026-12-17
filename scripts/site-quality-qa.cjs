@@ -56,6 +56,7 @@ const emirates = [
         }
         const floatingLinks = await page.locator('a.float-call, a.float-wa').count();
         if (floatingLinks && !(await page.locator('[data-floating-contact-region][role="region"]').count())) throw new Error(path + ': floating contact links are outside a named region');
+        if (!(await page.locator('.service-page-image picture source[media*="max-width"]').count())) throw new Error(path + ': mobile 1x source is missing for the service hero image');
         const waHref = await page.locator('a[data-wa-link], a[href*="wa.me"]').first().evaluate((a) => a.href);
         const waText = new URL(waHref).searchParams.get('text') || '';
         if (!waText.includes(label) || !waText.includes(cityName)) {
