@@ -187,7 +187,7 @@ const emirates = [
     const unlabeledControls = await page.locator('#quote-form input:not([type="hidden"]), #quote-form select, #quote-form textarea').evaluateAll((controls) => controls.filter((control) => !control.labels || control.labels.length === 0).map((control) => control.name || control.tagName));
     if (unlabeledControls.length) throw new Error('Quote form has controls without programmatic labels: ' + unlabeledControls.join(', '));
     console.log('PASS keyboard focus visibility and all quote-form controls have associated labels');
-    console.log('PASS all 91 service pages, all 13 Dubai quote journeys, schema, full sitemap Axe and mobile-sized image sources');
+    console.log('PASS all 91 service pages, all 91 emirate/service quote journeys, schema, full sitemap Axe and mobile-sized image sources');
   } finally {
     await browser.close();
   }
