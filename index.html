@@ -24,8 +24,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
-  <link rel="preload" as="image" href="images/hero/Luxury%20Villa%20Pool%20with%20Dubai%20Skyline%20(1).png" media="(max-width: 768px)" type="image/png" fetchpriority="high">
-  <link rel="preload" as="image" imagesrcset="images/hero/Luxury%20Villa%20Pool%20with%20Dubai%20Skyline%20(1).png 1x" media="(min-width: 769px)" type="image/png" fetchpriority="high">
+  <link rel="preload" as="image" href="images/client-library/hero/hero-dubai-villa-pool-skyline.webp" media="(max-width: 768px)" type="image/webp" fetchpriority="high">
+  <link rel="preload" as="image" imagesrcset="images/client-library/hero/hero-dubai-villa-pool-skyline.webp 1x, images/client-library/hero/hero-dubai-villa-pool-skyline@2x.webp 2x" media="(min-width: 769px)" type="image/webp" fetchpriority="high">
   <link rel="stylesheet" href="style.css">
   <script defer src="assets/site-config.js"></script>
   <script defer src="script.js"></script>
@@ -131,11 +131,13 @@
 <main>
   <section class="lux-hero" aria-label="الريان للمسابح">
     <picture class="lux-hero-picture">
-      <source media="(max-width: 768px)" srcset="images/hero/Luxury%20Villa%20Pool%20with%20Dubai%20Skyline%20(1).png" type="image/png">
+      <source media="(max-width: 768px)" srcset="images/client-library/hero/hero-dubai-villa-pool-skyline.webp" type="image/webp">
       <img class="lux-hero-image"
-        src="images/hero/Luxury%20Villa%20Pool%20with%20Dubai%20Skyline%20(1).png"
+        src="images/client-library/hero/hero-dubai-villa-pool-skyline.webp"
         alt="مسبح فاخر أمام فيلا عصرية في دبي مع إطلالة على برج خليفة وأفق المدينة"
-        width="551" height="230" fetchpriority="high" loading="eager" decoding="async" style="aspect-ratio: 551 / 230; object-fit: cover">
+        width="551" height="230" fetchpriority="high" loading="eager" decoding="async"
+        srcset="images/client-library/hero/hero-dubai-villa-pool-skyline.webp 1x, images/client-library/hero/hero-dubai-villa-pool-skyline@2x.webp 2x"
+        style="aspect-ratio: 551 / 230; object-fit: cover">
     </picture>
     <div class="lux-hero-copy">
       <div class="container lux-hero-copy-inner">
