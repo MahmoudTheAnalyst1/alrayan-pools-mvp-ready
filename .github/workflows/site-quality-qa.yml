@@ -23,12 +23,12 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Check out exact pull request commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Install browser and audit tools
@@ -75,7 +75,7 @@ jobs:
           }
           NODE
       - name: Upload Lighthouse evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: alrayan-site-quality-evidence
           path: lighthouse-*.json
