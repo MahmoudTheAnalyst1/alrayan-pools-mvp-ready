@@ -78,12 +78,22 @@
       window['ga-disable-' + CONFIG.ga4MeasurementId] = false;
       window.dataLayer = window.dataLayer || [];
       window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
+      // Set denied defaults, then explicit category choices before config/page_view.
       window.gtag('consent', 'default', {
         analytics_storage: 'denied', ad_storage: 'denied',
         ad_user_data: 'denied', ad_personalization: 'denied'
       });
-      window.gtag('js', new Date());
-      window.gtag('config', CONFIG.ga4MeasurementId, { anonymize_ip: true });
+      window.gtag('consent', 'update', {
+        analytics_storage: 'granted',
+        ad_storage: hasConsent('marketing') ? 'granted' : 'denied',
+        ad_user_data: hasConsent('marketing') ? 'granted' : 'denied',
+        ad_personalization: hasConsent('marketing') ? 'granted' : 'denied'
+      });
+      if (!window.__alRayanGa4Configured) {
+        window.gtag('js', new Date());
+        window.gtag('config', CONFIG.ga4MeasurementId, { anonymize_ip: true });
+        window.__alRayanGa4Configured = true;
+      }
       loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(CONFIG.ga4MeasurementId), 'alrayan-ga4');
       updateGoogleConsent();
     }
@@ -92,24 +102,36 @@
   const loadMarketing = () => {
     if (!hasConsent('marketing')) return;
     if (isConfigured(CONFIG.clarityProjectId, /^[a-z0-9]{5,20}$/i)) {
-      (function(c,l,a,r,i,t,y){ c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments);};
-        t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;
-        t.dataset.alRayanOptional='true';
-        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-      })(window, document, 'clarity', 'script', CONFIG.clarityProjectId);
+      if (typeof window.clarity === 'function') {
+        window.clarity('consent', true);
+      } else if (!document.getElementById('alrayan-clarity')) {
+        const clarityScript = document.createElement('script');
+        clarityScript.id = 'alrayan-clarity';
+        clarityScript.async = true;
+        clarityScript.src = 'https://www.clarity.ms/tag/' + encodeURIComponent(CONFIG.clarityProjectId);
+        clarityScript.dataset.alRayanOptional = 'true';
+        document.head.appendChild(clarityScript);
+      }
     }
-    if (isConfigured(CONFIG.metaPixelId, /^\d{5,20}$/)) {
-      !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-        n.callMethod.apply(n,arguments):n.queue.push(arguments);};if(!f._fbq)f._fbq=n;
-        n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
-        t.src=v;t.dataset.alRayanOptional='true';s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);
-      }(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    if (isConfigured(CONFIG.metaPixelId, /^\\d{5,20}$/)) {
+      if (typeof window.fbq !== 'function') {
+        !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+          n.callMethod.apply(n,arguments):n.queue.push(arguments);};if(!f._fbq)f._fbq=n;
+          n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+          t.src=v;t.id='alrayan-meta-pixel';t.dataset.alRayanOptional='true';
+          s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);
+        }(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      }
       window.fbq('consent', 'grant');
-      window.fbq('init', CONFIG.metaPixelId);
-      window.fbq('track', 'PageView');
+      if (!window.__alRayanMetaInitialized) {
+        window.fbq('init', CONFIG.metaPixelId);
+        window.fbq('track', 'PageView');
+        window.__alRayanMetaInitialized = true;
+      }
     }
-    // GTM can contain analytics tags, so require BOTH independent permissions.
-    if (hasConsent('analytics') && isConfigured(CONFIG.gtmId, /^GTM-[A-Z0-9]+$/)) {
+    // GTM may contain analytics and marketing tags; require both permissions.
+    if (hasConsent('analytics') && isConfigured(CONFIG.gtmId, /^GTM-[A-Z0-9]+$/)
+        && !document.getElementById('alrayan-gtm')) {
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
       loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(CONFIG.gtmId), 'alrayan-gtm');
