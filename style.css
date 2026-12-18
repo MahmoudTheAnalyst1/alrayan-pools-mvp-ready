@@ -1207,3 +1207,16 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 #emirates .lux-emirates-grid > a > b { color: #f3f6f9 !important; }
 #emirates .lux-emirates-grid > a > span { color: #c2d0da !important; }
 #emirates .lux-emirates-grid > a > i { color: #e7d7b7 !important; }
+
+/* Accessibility: maintain readable foreground contrast on the unified dark theme. */
+.lux-overline,
+.lux-services-foot span,
+.lux-services-foot a,
+.lux-text-link {
+  opacity: 1 !important;
+  filter: none !important;
+}
+.lux-overline { color: #e7d7b7 !important; }
+.lux-services-foot span { color: #c2d0da !important; }
+.lux-services-foot a,
+.lux-text-link { color: #e7d7b7 !important; }
