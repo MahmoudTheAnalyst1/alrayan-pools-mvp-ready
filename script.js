@@ -13,6 +13,7 @@
     document.head.appendChild(icon);
   };
   ensureFavicon();
+  // Independent opt-in state; missing or invalid storage always means denied.
   const CONSENT_KEY = 'alrayan_consent_v2';
   const LEGACY_CONSENT_KEY = 'alrayan_tracking_consent_v1';
   const CONSENT_DEFAULT = Object.freeze({ analytics: 'denied', marketing: 'denied' });
