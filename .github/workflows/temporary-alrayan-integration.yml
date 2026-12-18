@@ -111,12 +111,14 @@ jobs:
 
           def replace_faq(html, source):
               details_re = re.compile(r"<details\b[^>]*>[\s\S]*?</details>", re.I)
-              target_details = details_re.findall(html)
+              target_matches = list(details_re.finditer(html))
               source_details = details_re.findall(source)
-              if not source_details or len(target_details) != len(source_details):
-                  raise RuntimeError(f"FAQ count mismatch: target={len(target_details)} source={len(source_details)}")
-              it = iter(source_details)
-              html = details_re.sub(lambda _: next(it), html)
+              if not source_details or not target_matches:
+                  raise RuntimeError(f"Missing visible FAQ block: target={len(target_matches)} source={len(source_details)}")
+              for left, right in zip(target_matches, target_matches[1:]):
+                  if html[left.end():right.start()].strip():
+                      raise RuntimeError("Visible FAQ details are not a contiguous block; refusing broad replacement")
+              html = html[:target_matches[0].start()] + "\\n".join(source_details) + html[target_matches[-1].end():]
 
               script_re = re.compile(r'(<script\b[^>]*type=["\']application/ld\+json["\'][^>]*>)([\s\S]*?)(</script>)', re.I)
               source_data = None
