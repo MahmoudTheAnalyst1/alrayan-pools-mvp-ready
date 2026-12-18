@@ -109,7 +109,7 @@
       || document.querySelector('footer');
     if (!footer || footer.querySelector('[data-open-consent-settings]')) return;
     const target = footer.classList.contains('lux-footer-bottom')
-      ? (footer.querySelector('span:first-child') || footer)
+      ? (footer.querySelector('span:last-child') || footer)
       : footer;
     const trigger = document.createElement('button');
     trigger.type = 'button';
