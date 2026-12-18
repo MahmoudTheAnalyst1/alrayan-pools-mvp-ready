@@ -64,7 +64,7 @@ def check_url_host(value, where, errors):
 errors, counts = [], {}
 html_files = sorted(p for p in ROOT.rglob("*.html") if ".git" not in p.parts and "node_modules" not in p.parts)
 counts["HTML files"] = len(html_files)
-if len(html_files) != 110: errors.append(f"Expected 110 HTML files; found {len(html_files)}")
+if len(html_files) != 118: errors.append(f"Expected 118 HTML files after adding seven English landing pages and one Arabic guide; found {len(html_files)}")
 
 all_html_text = []
 for page in html_files:

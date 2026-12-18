@@ -326,6 +326,34 @@ const emirates = [
     const unlabeledControls = await page.locator('#quote-form input:not([type="hidden"]), #quote-form select, #quote-form textarea').evaluateAll((controls) => controls.filter((control) => !control.labels || control.labels.length === 0).map((control) => control.name || control.tagName));
     if (unlabeledControls.length) throw new Error('Quote form has controls without programmatic labels: ' + unlabeledControls.join(', '));
     console.log('PASS keyboard focus visibility and all quote-form controls have associated labels');
+
+    const expansionPaths = [
+      '/en/pool-services-uae.html','/en/pool-maintenance-uae.html','/en/pool-cleaning-uae.html',
+      '/en/pool-repair-uae.html','/en/pool-leak-detection-uae.html','/en/pool-construction-uae.html',
+      '/en/pool-water-treatment-uae.html','/guides/green-pool-water.html'
+    ];
+    for (const path of expansionPaths) {
+      const response = await page.goto(baseUrl + path, { waitUntil: 'domcontentloaded' });
+      if (!response || response.status() !== 200) throw new Error(path + ': SEO expansion page did not return HTTP 200');
+      const info = await page.evaluate(() => ({
+        lang: document.documentElement.lang, dir: document.documentElement.dir, title: document.title,
+        description: document.querySelector('meta[name="description"]')?.content || '',
+        canonical: document.querySelector('link[rel="canonical"]')?.href || '',
+        h1: document.querySelectorAll('h1').length,
+        call: !!document.querySelector('a[href^="tel:"]'),
+        whatsapp: !!document.querySelector('a[href*="wa.me"]')
+      }));
+      const english = path.startsWith('/en/');
+      if (english && (!info.lang.toLowerCase().startsWith('en') || info.dir !== 'ltr')) throw new Error(path + ': English/LTR declaration missing');
+      if (!english && (!info.lang.toLowerCase().startsWith('ar') || info.dir !== 'rtl')) throw new Error(path + ': Arabic/RTL declaration missing');
+      if (!info.title || info.title.length > 60 || !info.description || info.description.length > 160) throw new Error(path + ': title or description invalid');
+      if (info.h1 !== 1 || info.canonical !== 'https://alrayanpools.ae' + path) throw new Error(path + ': H1/canonical mismatch');
+      if (!info.call || !info.whatsapp) throw new Error(path + ': phone or WhatsApp contact link missing');
+      const links = await page.locator('a[href]').evaluateAll(nodes => nodes.filter(a => { try { return new URL(a.href).hostname === 'alrayanpools.ae'; } catch (_) { return false; } }).length);
+      if (links < 8) throw new Error(path + ': fewer than 8 crawlable internal links');
+    }
+    console.log('PASS seven English UAE landing pages and Arabic green/cloudy-water guide');
+
     console.log('PASS all 91 service pages, all 91 emirate/service quote journeys, schema, full sitemap Axe and mobile-sized image sources');
   } finally {
     await browser.close();
