@@ -11,6 +11,7 @@ on:
       - 'style.css'
       - 'assets/**'
       - 'scripts/site-quality-qa.cjs'
+      - 'scripts/master-audit-regression.cjs'
       - 'scripts/capture_visual_review.cjs'
       - '.github/workflows/site-quality-qa.yml'
   workflow_dispatch:
@@ -49,6 +50,11 @@ jobs:
         env:
           BASE_URL: http://127.0.0.1:4173
         run: node scripts/site-quality-qa.cjs
+
+      - name: Verify seven emirate hubs, quote context, WhatsApp context and consent controls
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: node scripts/master-audit-regression.cjs
 
       - name: Verify image rendering at mobile, tablet and desktop widths
         env:

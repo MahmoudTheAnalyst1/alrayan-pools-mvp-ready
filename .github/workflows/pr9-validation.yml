@@ -66,6 +66,12 @@ jobs:
       - name: Validate custom-domain SEO across deployable pages
         run: python scripts/validate_seo.py
 
+      - name: Validate title and description lengths across all indexable pages
+        run: python scripts/validate_metadata_lengths.py
+
+      - name: Audit content depth, headings, internal links and metadata uniqueness
+        run: python scripts/audit_content_quality.py
+
       - name: Validate legacy local links and image manifest
         run: python scripts/validate_site.py
 
