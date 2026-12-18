@@ -40,13 +40,13 @@ for (const slug of englishPages) {
   const filename = path.join(root, relative);
   if (!fs.existsSync(filename)) { failures.push(relative + ': file missing'); continue; }
   const html = fs.readFileSync(filename, 'utf8');
-  const blocks = [...html.matchAll(/<script\\b[^>]*type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi)];
+  const blocks = [...html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
   if (!blocks.length) { failures.push(relative + ': JSON-LD block missing'); continue; }
   const nodes = [];
   for (const block of blocks) try { collectNodes(JSON.parse(block[1]), nodes); } catch (error) { failures.push(relative + ': invalid JSON-LD (' + error.message + ')'); }
   const types = new Set(nodes.flatMap(node => Array.isArray(node['@type']) ? node['@type'] : [node['@type']]));
   for (const type of requiredTypes) if (!types.has(type)) failures.push(relative + ': missing ' + type);
-  const canonicalMatch = html.match(/<link\\b(?=[^>]*rel=["']canonical["'])(?=[^>]*href=["']([^"']+)["'])[^>]*>/i);
+  const canonicalMatch = html.match(/<link\b(?=[^>]*rel=["']canonical["'])(?=[^>]*href=["']([^"']+)["'])[^>]*>/i);
   const canonical = canonicalMatch && canonicalMatch[1];
   const webPage = nodes.find(node => (Array.isArray(node['@type']) ? node['@type'] : [node['@type']]).includes('WebPage'));
   if (!canonical) failures.push(relative + ': canonical URL missing');
