@@ -108,6 +108,9 @@
       || document.querySelector('.lux-footer-bottom')
       || document.querySelector('footer');
     if (!footer || footer.querySelector('[data-open-consent-settings]')) return;
+    const target = footer.classList.contains('lux-footer-bottom')
+      ? (footer.querySelector('span:first-child') || footer)
+      : footer;
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = 'consent-settings-trigger';
@@ -118,7 +121,7 @@
     const wrapper = document.createElement('span');
     wrapper.className = 'privacy-settings-wrap';
     wrapper.append(document.createTextNode(' · '), trigger);
-    footer.appendChild(wrapper);
+    target.appendChild(wrapper);
   };
 
   const showConsentBanner = (force = false) => {
