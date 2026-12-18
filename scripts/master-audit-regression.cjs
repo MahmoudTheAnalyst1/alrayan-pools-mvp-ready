@@ -184,9 +184,9 @@ async function dataLayerSnapshot(page) {
       form.requestSubmit();
       form.requestSubmit();
     });
-    const handoffEvents = (await dataLayerSnapshot(page)).filter((item) => item.kind === 'event' && item.name === 'form_submit');
-    assert.equal(handoffEvents.length, 1, 'duplicate form_submit / WhatsApp handoff event detected');
-    assert.equal(handoffEvents[0].params.submission_status, 'whatsapp_handoff', 'form_submit was not identified as a WhatsApp handoff');
+    const handoffEvents = (await dataLayerSnapshot(page)).filter((item) => item.kind === 'event' && item.name === 'quote_whatsapp_handoff_attempt');
+    assert.equal(handoffEvents.length, 1, 'duplicate quote_whatsapp_handoff_attempt event detected');
+    assert.equal(handoffEvents[0].params.submission_status, 'whatsapp_handoff', 'quote_whatsapp_handoff_attempt was not identified as a WhatsApp handoff');
     assert.equal((await dataLayerSnapshot(page)).filter((item) => item.kind === 'event' && item.name === 'generate_lead').length, 0,
       'WhatsApp handoff was incorrectly counted as a completed lead');
     console.log('PASS consent and analytics: no pre-consent GA4, persisted reject, later accept/withdrawal, click events, one handoff, no fake lead');
