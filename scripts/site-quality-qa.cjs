@@ -243,10 +243,10 @@ const emirates = [
         if (target.pathname === '/cities/dubai/index.html') throw new Error(sourcePath + ': non-canonical Dubai index.html link remains');
         const normalizedPath = target.pathname.replace(/\\/g, '/');
         const aliasKey = normalizeInternalUrlForAliasCheck(target);
-        if (sourceTargets.has(normalizedPath) && sourceTargets.get(normalizedPath) !== aliasKey) {
-          duplicateTargetAliases.push({ sourcePath, target: normalizedPath, hrefs: [sourceTargets.get(normalizedPath), aliasKey] });
+        if (sourceTargets.has(aliasKey) && sourceTargets.get(aliasKey) !== normalizedPath) {
+          duplicateTargetAliases.push({ sourcePath, target: aliasKey, hrefs: [sourceTargets.get(aliasKey), normalizedPath] });
         } else {
-          sourceTargets.set(normalizedPath, aliasKey);
+          sourceTargets.set(aliasKey, normalizedPath);
         }
         discoveredInternalTargets.add(normalizedPath);
       }
