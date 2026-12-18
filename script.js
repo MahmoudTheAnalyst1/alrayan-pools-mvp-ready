@@ -470,7 +470,7 @@
       handoffInProgress = true;
       const submitButtons = Array.from(form.querySelectorAll('button[type="submit"], input[type="submit"]'));
       submitButtons.forEach((button) => { button.disabled = true; });
-      track('form_submit', { ...details, submission_status: 'whatsapp_handoff' });
+      track('quote_whatsapp_handoff_attempt', { ...details, submission_status: 'whatsapp_handoff' });
 
       const opened = window.open(url, '_blank');
       if (opened) {
