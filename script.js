@@ -13,7 +13,10 @@
     document.head.appendChild(icon);
   };
   ensureFavicon();
-  const CONSENT_KEY = 'alrayan_tracking_consent_v1';
+  // Independent opt-in state; missing or invalid storage always means denied.
+  const CONSENT_KEY = 'alrayan_consent_v2';
+  const LEGACY_CONSENT_KEY = 'alrayan_tracking_consent_v1';
+  const CONSENT_DEFAULT = Object.freeze({ analytics: 'denied', marketing: 'denied' });
   const isConfigured = (value, pattern) => typeof value === 'string' && pattern.test(value);
   const setResponsiveImage = (image, src, alt, priority = false) => {
     if (!image || !src) return;
@@ -30,77 +33,172 @@
     image.style.objectFit = 'cover';
   };
 
-  const getConsent = () => {
-    try { return localStorage.getItem(CONSENT_KEY); } catch (_) { return null; }
+  const readConsent = () => {
+    try {
+      const raw = localStorage.getItem(CONSENT_KEY);
+      if (!raw) return { ...CONSENT_DEFAULT, configured: false };
+      const parsed = JSON.parse(raw);
+      return {
+        analytics: parsed.analytics === 'granted' ? 'granted' : 'denied',
+        marketing: parsed.marketing === 'granted' ? 'granted' : 'denied',
+        configured: true
+      };
+    } catch (_) {
+      return { ...CONSENT_DEFAULT, configured: false };
+    }
   };
-
+  const hasConsent = (category) => readConsent()[category] === 'granted';
   const pushEvent = (name, parameters = {}) => {
+    if (!hasConsent('analytics')) return;
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({ event: name, ...parameters });
   };
-
   const loadScript = (src, id) => {
     if (document.getElementById(id)) return;
     const script = document.createElement('script');
     script.async = true;
     script.src = src;
     script.id = id;
+    script.dataset.alRayanOptional = 'true';
     document.head.appendChild(script);
   };
+  const updateGoogleConsent = () => {
+    if (typeof window.gtag !== 'function') return;
+    window.gtag('consent', 'update', {
+      analytics_storage: hasConsent('analytics') ? 'granted' : 'denied',
+      ad_storage: hasConsent('marketing') ? 'granted' : 'denied',
+      ad_user_data: hasConsent('marketing') ? 'granted' : 'denied',
+      ad_personalization: hasConsent('marketing') ? 'granted' : 'denied'
+    });
+  };
 
-  const loadMeasurement = () => {
-    if (window.__alRayanMeasurementLoaded) return;
-    window.__alRayanMeasurementLoaded = true;
+  const loadAnalytics = () => {
+    if (!hasConsent('analytics')) return;
+    if (isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]+$/)) {
+      window['ga-disable-' + CONFIG.ga4MeasurementId] = false;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
+      // Set Consent Mode defaults once, then update each category independently.
+      if (!window.__alRayanConsentDefaultsSet) {
+        window.gtag('consent', 'default', {
+          analytics_storage: 'denied', ad_storage: 'denied',
+          ad_user_data: 'denied', ad_personalization: 'denied'
+        });
+        window.__alRayanConsentDefaultsSet = true;
+      }
+      window.gtag('consent', 'update', {
+        analytics_storage: 'granted',
+        ad_storage: hasConsent('marketing') ? 'granted' : 'denied',
+        ad_user_data: hasConsent('marketing') ? 'granted' : 'denied',
+        ad_personalization: hasConsent('marketing') ? 'granted' : 'denied'
+      });
+      if (!window.__alRayanGa4Configured) {
+        window.gtag('js', new Date());
+        window.gtag('config', CONFIG.ga4MeasurementId, { anonymize_ip: true });
+        window.__alRayanGa4Configured = true;
+      }
+      loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(CONFIG.ga4MeasurementId), 'alrayan-ga4');
+      updateGoogleConsent();
+    }
+  };
 
-    if (isConfigured(CONFIG.gtmId, /^GTM-[A-Z0-9]+$/)) {
+  const loadMarketing = () => {
+    if (!hasConsent('marketing')) return;
+    if (isConfigured(CONFIG.clarityProjectId, /^[a-z0-9]{5,20}$/i)) {
+      if (typeof window.clarity === 'function') {
+        window.clarity('consent', true);
+      } else if (!document.getElementById('alrayan-clarity')) {
+        const clarityScript = document.createElement('script');
+        clarityScript.id = 'alrayan-clarity';
+        clarityScript.async = true;
+        clarityScript.src = 'https://www.clarity.ms/tag/' + encodeURIComponent(CONFIG.clarityProjectId);
+        clarityScript.dataset.alRayanOptional = 'true';
+        document.head.appendChild(clarityScript);
+      }
+    }
+    if (isConfigured(CONFIG.metaPixelId, /^\d{5,20}$/)) {
+      if (typeof window.fbq !== 'function') {
+        !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+          n.callMethod.apply(n,arguments):n.queue.push(arguments);};if(!f._fbq)f._fbq=n;
+          n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+          t.src=v;t.id='alrayan-meta-pixel';t.dataset.alRayanOptional='true';
+          s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);
+        }(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      }
+      window.fbq('consent', 'grant');
+      if (!window.__alRayanMetaInitialized) {
+        window.fbq('init', CONFIG.metaPixelId);
+        window.fbq('track', 'PageView');
+        window.__alRayanMetaInitialized = true;
+      }
+    }
+    // GTM may contain analytics and marketing tags; require both permissions.
+    if (hasConsent('analytics') && isConfigured(CONFIG.gtmId, /^GTM-[A-Z0-9]+$/)
+        && !document.getElementById('alrayan-gtm')) {
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
       loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(CONFIG.gtmId), 'alrayan-gtm');
-    } else if (isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]+$/)) {
-      window.dataLayer = window.dataLayer || [];
-      window.gtag = function(){ window.dataLayer.push(arguments); };
-      window.gtag('js', new Date());
-      window.gtag('config', CONFIG.ga4MeasurementId, { anonymize_ip: true });
-      loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(CONFIG.ga4MeasurementId), 'alrayan-ga4');
-    }
-
-    if (isConfigured(CONFIG.clarityProjectId, /^[a-z0-9]{5,20}$/i)) {
-      (function(c,l,a,r,i,t,y){ c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments);};
-        t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;
-        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-      })(window, document, 'clarity', 'script', CONFIG.clarityProjectId);
-    }
-
-    if (isConfigured(CONFIG.metaPixelId, /^\d{5,20}$/)) {
-      !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-        n.callMethod.apply(n,arguments):n.queue.push(arguments);};if(!f._fbq)f._fbq=n;
-        n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
-        t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);
-      }(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-      window.fbq('init', CONFIG.metaPixelId);
-      window.fbq('track', 'PageView');
     }
   };
 
+  const revokeAnalytics = () => {
+    if (isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]+$/)) {
+      window['ga-disable-' + CONFIG.ga4MeasurementId] = true;
+    }
+    updateGoogleConsent();
+    const ga = document.getElementById('alrayan-ga4');
+    if (ga) ga.remove();
+    const gtm = document.getElementById('alrayan-gtm');
+    if (gtm) gtm.remove();
+    // A script already executed cannot be unloaded; Consent Mode, GA disable flags and event gates stop subsequent collection.
+  };
+  const revokeMarketing = () => {
+    if (typeof window.fbq === 'function') {
+      try { window.fbq('consent', 'revoke'); } catch (_) {}
+    }
+    if (typeof window.clarity === 'function') {
+      try { window.clarity('consent', false); } catch (_) {}
+    }
+    ['alrayan-gtm'].forEach((id) => {
+      const script = document.getElementById(id);
+      if (script) script.remove();
+    });
+    document.querySelectorAll('script[data-al-rayan-optional="true"]').forEach((script) => {
+      if (!/googletagmanager\.com\/gtag\/js/.test(script.src)) script.remove();
+    });
+    // Previously executed third-party code cannot be unloaded from a browser tab.
+  };
+  const applyConsent = () => {
+    if (hasConsent('analytics')) loadAnalytics();
+    else revokeAnalytics();
+    if (hasConsent('marketing')) loadMarketing();
+    else revokeMarketing();
+    updateGoogleConsent();
+  };
+  const saveConsent = (analytics, marketing) => {
+    const next = {
+      analytics: analytics ? 'granted' : 'denied',
+      marketing: marketing ? 'granted' : 'denied',
+      updatedAt: new Date().toISOString()
+    };
+    try {
+      localStorage.setItem(CONSENT_KEY, JSON.stringify(next));
+      localStorage.removeItem(LEGACY_CONSENT_KEY);
+    } catch (_) {}
+    applyConsent();
+    const banner = document.querySelector('.consent-banner');
+    if (banner) banner.remove();
+  };
   const track = (name, parameters = {}) => {
-    if (getConsent() !== 'accepted') return;
-    pushEvent(name, parameters);
-    if (typeof window.gtag === 'function') window.gtag('event', name, parameters);
-    if (typeof window.fbq === 'function' && name === 'generate_lead') window.fbq('track', 'Lead');
-  };
-
-  const updateConsentMode = (choice) => {
-    const granted = choice === 'accepted';
-    if (granted) loadMeasurement();
-    if (typeof window.gtag === 'function') {
-      window.gtag('consent', 'update', {
-        analytics_storage: granted ? 'granted' : 'denied',
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        ad_personalization: 'denied'
-      });
+    if (hasConsent('analytics')) {
+      pushEvent(name, parameters);
+      if (typeof window.gtag === 'function') window.gtag('event', name, parameters);
     }
-    if (typeof window.fbq === 'function') window.fbq('consent', granted ? 'grant' : 'revoke');
+    // Only a confirmed lead event may be sent to an opted-in marketing pixel.
+    // WhatsApp handoff attempts are not completed leads and are never mapped to Lead.
+    if (hasConsent('marketing') && name === 'generate_lead' && typeof window.fbq === 'function') {
+      window.fbq('track', 'Lead');
+    }
   };
 
   const installConsentSettingsTrigger = () => {
@@ -116,7 +214,7 @@
     trigger.className = 'consent-settings-trigger';
     trigger.dataset.openConsentSettings = 'true';
     trigger.textContent = 'إعدادات الخصوصية';
-    trigger.setAttribute('aria-label', 'تغيير إعدادات الموافقة على القياس');
+    trigger.setAttribute('aria-label', 'تغيير موافقتي على التحليلات والتسويق');
     trigger.addEventListener('click', () => showConsentBanner(true));
     const wrapper = document.createElement('span');
     wrapper.className = 'privacy-settings-wrap';
@@ -125,28 +223,21 @@
   };
 
   const showConsentBanner = (force = false) => {
-    const current = getConsent();
-    if (!force && current) {
-      if (current === 'accepted') updateConsentMode('accepted');
-      return;
-    }
+    const current = readConsent();
+    if (!force && current.configured) return;
     if (document.querySelector('.consent-banner')) return;
     const banner = document.createElement('aside');
     banner.className = 'consent-banner';
     banner.setAttribute('aria-label', 'إعدادات الخصوصية');
-    banner.innerHTML = '<div><strong>اختيارات الخصوصية</strong><p>قد يستخدم الموقع أدوات قياس اختيارية لفهم الأداء وتحسين التجربة. لن تُحمّل أدوات التحليل أو التسويق قبل اختيارك. يمكنك تغيير قرارك لاحقاً من إعدادات الخصوصية أسفل الصفحة.</p><a href="privacy.html">راجع سياسة الخصوصية</a></div><div class="consent-actions"><button type="button" class="btn btn-primary" data-consent="accepted">أوافق على القياس</button><button type="button" class="btn btn-outline consent-reject" data-consent="rejected">رفض القياس</button></div>';
+    banner.innerHTML = '<div class="consent-copy"><strong>اختيارات الخصوصية</strong><p>اختر بشكل مستقل السماح بالتحليلات أو أدوات التسويق والإعلانات. الرفض هو الوضع الافتراضي، ويمكنك تغيير كل اختيار أو سحبه لاحقاً.</p><a href="privacy.html">راجع سياسة الخصوصية</a></div><div class="consent-options"><label><input type="checkbox" name="analytics"> السماح بالتحليلات وقياس أداء الموقع</label><label><input type="checkbox" name="marketing"> السماح بأدوات التسويق والإعلانات</label></div><div class="consent-actions"><button type="button" class="btn btn-primary" data-consent-save>حفظ اختياراتي</button><button type="button" class="btn btn-outline consent-reject" data-consent-reject-all>رفض الكل</button></div>';
     document.body.appendChild(banner);
-    banner.querySelectorAll('[data-consent]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const choice = button.dataset.consent;
-        try { localStorage.setItem(CONSENT_KEY, choice); } catch (_) {}
-        banner.remove();
-        updateConsentMode(choice);
-      });
-    });
+    const analytics = banner.querySelector('input[name="analytics"]');
+    const marketing = banner.querySelector('input[name="marketing"]');
+    analytics.checked = current.analytics === 'granted';
+    marketing.checked = current.marketing === 'granted';
+    banner.querySelector('[data-consent-save]').addEventListener('click', () => saveConsent(analytics.checked, marketing.checked));
+    banner.querySelector('[data-consent-reject-all]').addEventListener('click', () => saveConsent(false, false));
   };
-
-
   const EMIRATE_NAMES = {
     'dubai':'دبي','abu-dhabi':'أبوظبي','sharjah':'الشارقة','ajman':'عجمان',
     'ras-al-khaimah':'رأس الخيمة','fujairah':'الفجيرة','umm-al-quwain':'أم القيوين'
@@ -324,7 +415,12 @@
     configureContactLinks();
     wrapFloatingContactActions();
     applyPageContent();
-    showConsentBanner();
+    const savedConsent = readConsent();
+    if (savedConsent.configured) applyConsent();
+    else {
+      try { if (localStorage.getItem(LEGACY_CONSENT_KEY)) localStorage.removeItem(LEGACY_CONSENT_KEY); } catch (_) {}
+      showConsentBanner();
+    }
     installConsentSettingsTrigger();
 
     // Consistent fine-line SVG service and contact icons.
@@ -470,7 +566,7 @@
       handoffInProgress = true;
       const submitButtons = Array.from(form.querySelectorAll('button[type="submit"], input[type="submit"]'));
       submitButtons.forEach((button) => { button.disabled = true; });
-      track('form_submit', { ...details, submission_status: 'whatsapp_handoff' });
+      track('quote_whatsapp_handoff_attempt', { ...details, submission_status: 'whatsapp_handoff' });
 
       const opened = window.open(url, '_blank');
       if (opened) {

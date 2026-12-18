@@ -126,6 +126,7 @@ p { text-wrap: pretty; }
 img{max-width:100%}
 a,button,input,select,textarea{touch-action:manipulation}
 .btn,.header-cta,.nav-toggle,.consent-banner button{min-height:44px}
+.consent-options{display:grid;gap:8px;min-width:230px}.consent-options label{display:flex;align-items:flex-start;gap:9px;font-size:13px;color:var(--ink);line-height:1.6}.consent-options input{width:18px;height:18px;flex:0 0 18px;margin:2px 0 0;accent-color:var(--teal)}.consent-copy{flex:1}.consent-actions{align-self:center}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f4b942;outline-offset:3px}
 .hero-image-wrap .image-note{position:absolute;bottom:12px;right:12px;background:#062b43d9;color:#fff;padding:5px 10px;border-radius:20px;font-size:10px;z-index:3}
 .city-intro-grid,.city-faq-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:28px;align-items:start}
@@ -1206,3 +1207,16 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 #emirates .lux-emirates-grid > a > b { color: #f3f6f9 !important; }
 #emirates .lux-emirates-grid > a > span { color: #c2d0da !important; }
 #emirates .lux-emirates-grid > a > i { color: #e7d7b7 !important; }
+
+/* Accessibility: maintain readable foreground contrast on the unified dark theme. */
+.lux-overline,
+.lux-services-foot span,
+.lux-services-foot a,
+.lux-text-link {
+  opacity: 1 !important;
+  filter: none !important;
+}
+.lux-overline { color: #e7d7b7 !important; }
+.lux-services-foot span { color: #c2d0da !important; }
+.lux-services-foot a,
+.lux-text-link { color: #e7d7b7 !important; }
