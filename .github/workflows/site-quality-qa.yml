@@ -17,6 +17,7 @@ on:
       - 'scripts/capture_visual_review.cjs'
       - '.github/workflows/site-quality-qa.yml'
       - '.gitleaks.toml'
+      - '.gitleaksignore'
   workflow_dispatch:
 
 permissions:
