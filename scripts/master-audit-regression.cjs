@@ -241,8 +241,8 @@ async function dataLayerSnapshot(page) {
       'GA4/GTM remained active after analytics withdrawal while marketing remained accepted');
     assert.equal(await page.evaluate(() => window['ga-disable-G-TEST12345']), true,
       'GA4 disable flag was not set after analytics withdrawal with marketing still accepted');
-    assert.equal(await page.locator('script[src*="connect.facebook.net"]').count(), 1,
-      'marketing integration should remain enabled while its independent consent is still granted');
+    assert.ok((await fbqCalls()).some((args) => args[0] === 'consent' && args[1] === 'grant'),
+      'marketing consent was not active after analytics withdrawal');
     await context.close();
 
     const legacyContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
