@@ -122,7 +122,9 @@
     updateGoogleConsent();
     const ga = document.getElementById('alrayan-ga4');
     if (ga) ga.remove();
-    // A script already executed cannot be unloaded; collection is disabled and future events are gated.
+    const gtm = document.getElementById('alrayan-gtm');
+    if (gtm) gtm.remove();
+    // A script already executed cannot be unloaded; Consent Mode, GA disable flags and event gates stop subsequent collection.
   };
   const revokeMarketing = () => {
     if (typeof window.fbq === 'function') {
