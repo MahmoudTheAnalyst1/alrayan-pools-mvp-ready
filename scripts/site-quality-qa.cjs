@@ -174,6 +174,21 @@ const emirates = [
         if (!robots.includes('index') || robots.includes('noindex')) throw new Error(path + ': robots meta does not permit indexing');
         const xRobots = (response.headers()['x-robots-tag'] || '').toLowerCase();
         if (xRobots.includes('noindex')) throw new Error(path + ': X-Robots-Tag blocks indexing');
+        const schemaTypes = await page.locator('script[type="application/ld+json"]').evaluateAll((scripts) => {
+          const types = [];
+          const visit = (value) => {
+            if (!value || typeof value !== 'object') return;
+            if (Array.isArray(value)) { value.forEach(visit); return; }
+            const declared = Array.isArray(value['@type']) ? value['@type'] : [value['@type']];
+            declared.filter(Boolean).forEach((type) => types.push(type));
+            Object.values(value).forEach(visit);
+          };
+          scripts.forEach((script) => visit(JSON.parse(script.textContent || 'null')));
+          return types;
+        });
+        for (const requiredType of ['WebPage', 'Service', 'FAQPage']) {
+          if (!schemaTypes.includes(requiredType)) throw new Error(path + ': missing or invalid JSON-LD type ' + requiredType);
+        }
         const linkPaths = await page.locator('a[href]').evaluateAll((links) => links.map((link) => new URL(link.href).pathname));
         const relativeCityHrefs = await page.locator('a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href') || '').filter((href) => /^cities\/(dubai|ras-al-khaimah)\//.test(href)));
         if (relativeCityHrefs.length) throw new Error(path + ': base-dependent internal city links remain: ' + relativeCityHrefs.join(', '));
