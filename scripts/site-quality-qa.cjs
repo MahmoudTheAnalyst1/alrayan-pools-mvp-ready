@@ -349,7 +349,7 @@ const emirates = [
       if (!info.title || info.title.length > 60 || !info.description || info.description.length > 160) throw new Error(path + ': title or description invalid');
       if (info.h1 !== 1 || info.canonical !== 'https://alrayanpools.ae' + path) throw new Error(path + ': H1/canonical mismatch');
       if (!info.call || !info.whatsapp) throw new Error(path + ': phone or WhatsApp contact link missing');
-      const links = await page.locator('a[href]').evaluateAll(nodes => nodes.filter(a => { try { return new URL(a.href).hostname === 'alrayanpools.ae'; } catch (_) { return false; } }).length);
+      const links = await page.locator('a[href]').evaluateAll(nodes => nodes.filter(a => { try { return new URL(a.getAttribute('href'), window.location.href).origin === window.location.origin; } catch (_) { return false; } }).length);
       if (links < 8) throw new Error(path + ': fewer than 8 crawlable internal links');
     }
     console.log('PASS seven English UAE landing pages and Arabic green/cloudy-water guide');
