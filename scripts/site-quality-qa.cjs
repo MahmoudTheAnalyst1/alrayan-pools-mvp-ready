@@ -32,6 +32,8 @@ const emirates = [
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    // Avoid transient scroll-reveal opacity during color-contrast auditing.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
 
     // Verify service/emirate context on all 91 existing service pages.
     for (const [citySlug, cityName] of emirates) {
