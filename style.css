@@ -1164,3 +1164,25 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .consent-settings-trigger:focus-visible{outline:3px solid #32d1ce;outline-offset:2px}
 
 .privacy-settings-wrap{display:inline-flex;align-items:center;gap:4px;color:#d5e3ea;direction:rtl;unicode-bidi:isolate}
+
+
+/* WCAG contrast repair: homepage emirates and services footer. */
+.lux-emirates-grid a b {
+  color: #f3f6f9 !important;
+}
+.lux-emirates-grid a span {
+  color: #c2d0da !important;
+}
+.lux-emirates-grid a i {
+  color: #e7d7b7 !important;
+}
+.lux-services-foot {
+  background: #062b43 !important;
+  border-color: rgba(231,215,183,.35) !important;
+}
+.lux-services-foot > span {
+  color: #f3f6f9 !important;
+}
+.lux-services-foot > a {
+  color: #e7d7b7 !important;
+}
