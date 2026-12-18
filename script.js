@@ -89,21 +89,51 @@
     if (typeof window.fbq === 'function' && name === 'generate_lead') window.fbq('track', 'Lead');
   };
 
-  const showConsentBanner = () => {
-    if (getConsent()) {
-      if (getConsent() === 'accepted') loadMeasurement();
+  const updateConsentMode = (choice) => {
+    const granted = choice === 'accepted';
+    if (granted) loadMeasurement();
+    if (typeof window.gtag === 'function') {
+      window.gtag('consent', 'update', {
+        analytics_storage: granted ? 'granted' : 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied'
+      });
+    }
+    if (typeof window.fbq === 'function') window.fbq('consent', granted ? 'grant' : 'revoke');
+  };
+
+  const installConsentSettingsTrigger = () => {
+    const footer = document.querySelector('.footer .copyright');
+    if (!footer || footer.querySelector('[data-open-consent-settings]')) return;
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'consent-settings-trigger';
+    trigger.dataset.openConsentSettings = 'true';
+    trigger.textContent = 'إعدادات الخصوصية';
+    trigger.setAttribute('aria-label', 'تغيير إعدادات الموافقة على القياس');
+    trigger.addEventListener('click', () => showConsentBanner(true));
+    footer.append(document.createTextNode(' · '), trigger);
+  };
+
+  const showConsentBanner = (force = false) => {
+    const current = getConsent();
+    if (!force && current) {
+      if (current === 'accepted') updateConsentMode('accepted');
       return;
     }
+    if (document.querySelector('.consent-banner')) return;
     const banner = document.createElement('aside');
     banner.className = 'consent-banner';
     banner.setAttribute('aria-label', 'إعدادات الخصوصية');
-    banner.innerHTML = '<div><strong>اختيارات الخصوصية</strong><p>قد يستخدم الموقع أدوات قياس اختيارية لفهم الأداء وتحسين التجربة. لن تُحمّل أدوات التحليل أو التسويق قبل اختيارك. يمكنك الموافقة أو الرفض.</p><a href="privacy.html">راجع سياسة الخصوصية</a></div><div class="consent-actions"><button type="button" class="btn btn-primary" data-consent="accepted">أوافق على القياس</button><button type="button" class="btn btn-outline consent-reject" data-consent="rejected">رفض القياس</button></div>';
+    banner.innerHTML = '<div><strong>اختيارات الخصوصية</strong><p>قد يستخدم الموقع أدوات قياس اختيارية لفهم الأداء وتحسين التجربة. لن تُحمّل أدوات التحليل أو التسويق قبل اختيارك. يمكنك تغيير قرارك لاحقاً من إعدادات الخصوصية أسفل الصفحة.</p><a href="privacy.html">راجع سياسة الخصوصية</a></div><div class="consent-actions"><button type="button" class="btn btn-primary" data-consent="accepted">أوافق على القياس</button><button type="button" class="btn btn-outline consent-reject" data-consent="rejected">رفض القياس</button></div>';
     document.body.appendChild(banner);
     banner.querySelectorAll('[data-consent]').forEach((button) => {
       button.addEventListener('click', () => {
-        try { localStorage.setItem(CONSENT_KEY, button.dataset.consent); } catch (_) {}
+        const choice = button.dataset.consent;
+        try { localStorage.setItem(CONSENT_KEY, choice); } catch (_) {}
         banner.remove();
-        if (button.dataset.consent === 'accepted') loadMeasurement();
+        updateConsentMode(choice);
       });
     });
   };
@@ -286,6 +316,7 @@
     wrapFloatingContactActions();
     applyPageContent();
     showConsentBanner();
+    installConsentSettingsTrigger();
 
     // Consistent fine-line SVG service and contact icons.
     const iconPaths = [
