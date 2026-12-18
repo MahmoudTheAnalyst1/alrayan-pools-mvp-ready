@@ -1,0 +1,215 @@
+name: Temporary Al Rayan integration runner
+
+on:
+  push:
+    branches:
+      - integration/alrayan-final-seo-2026
+    paths:
+      - '.github/workflows/temporary-alrayan-integration.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alrayan-temporary-integration
+  cancel-in-progress: false
+
+jobs:
+  integrate-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout the bootstrap branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Configure Git and fetch exact source PR heads
+        id: merge
+        shell: bash
+        env:
+          BASE_SHA: 139153198ccb2772a034053152f429613bb9da14
+          PR15_SHA: bba8ba7e8a9844189efffc31e0cc7724949afa67
+          PR16_SHA: 1b39bbba14e58f4a42c71298349b02ec666003f9
+          PR35_SHA: 37a14786521416ac73d21025c1cab35ab58e7f47
+        run: |
+          set -Eeuo pipefail
+          mkdir -p diagnostics
+          exec > >(tee -a "$RUNNER_TEMP/alrayan-integration.log") 2>&1
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge-base --is-ancestor "$BASE_SHA" HEAD
+          git fetch origin +refs/pull/16/head:refs/remotes/origin/pr-16
+          git fetch origin +refs/pull/15/head:refs/remotes/origin/pr-15
+          git fetch origin +refs/pull/35/head:refs/remotes/origin/pr-35
+          test "$(git rev-parse refs/remotes/origin/pr-16)" = "$PR16_SHA"
+          test "$(git rev-parse refs/remotes/origin/pr-15)" = "$PR15_SHA"
+          test "$(git rev-parse refs/remotes/origin/pr-35)" = "$PR35_SHA"
+          echo "Verified production base: $BASE_SHA"
+          echo "Verified PR #16 head: $PR16_SHA"
+          echo "Verified PR #15 head: $PR15_SHA"
+          echo "Verified PR #35 head: $PR35_SHA"
+          for item in "16:refs/remotes/origin/pr-16" "15:refs/remotes/origin/pr-15" "35:refs/remotes/origin/pr-35"; do
+            number="${item%%:*}"
+            ref="${item#*:}"
+            echo "Merging PR #$number ($ref)"
+            if ! git merge --no-edit --no-ff --no-gpg-sign "$ref"; then
+              mkdir -p diagnostics/conflict-files
+              git status --short > diagnostics/conflict-status.txt
+              git diff --name-only --diff-filter=U > diagnostics/conflict-paths.txt
+              git ls-files -u > diagnostics/conflict-index-stages.txt
+              git diff --cc > diagnostics/conflict-combined.patch
+              echo "Conflict occurred while merging PR #$number. No side was selected automatically." | tee diagnostics/conflict-summary.txt
+              curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
+              tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+              /tmp/gitleaks dir --redact=100 --report-format=json --report-path=diagnostics/conflict-secret-scan.json --exit-code=1 . || true
+              FINDINGS="$(python3 -c "import json; p='diagnostics/conflict-secret-scan.json'; d=json.load(open(p)) if __import__('os').path.exists(p) else []; print(len(d))")"
+              if [ "$FINDINGS" -eq 0 ]; then
+                while IFS= read -r file; do
+                  [ -n "$file" ] || continue
+                  safe="$(printf '%s' "$file" | sed 's#/#__#g')"
+                  mkdir -p "diagnostics/conflict-files/$safe"
+                  for stage in 1 2 3; do
+                    if git show ":$stage:$file" > "diagnostics/conflict-files/$safe/stage-$stage.txt" 2>/dev/null; then
+                      echo "Captured stage $stage for $file"
+                    fi
+                  done
+                  if [ -f "$file" ]; then cp "$file" "diagnostics/conflict-files/$safe/worktree.txt"; fi
+                done < diagnostics/conflict-paths.txt
+              else
+                rm -f diagnostics/conflict-combined.patch
+                rm -rf diagnostics/conflict-files
+                echo "Secret-like content detected; raw conflict content withheld. Redacted scan and stage metadata retained." >> diagnostics/conflict-summary.txt
+              fi
+              exit 23
+            fi
+          done
+          echo "All three source PRs merged without unresolved conflicts."
+
+      - name: Set up Python
+        if: success()
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node.js
+        if: success()
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Remove temporary workflow from the final tree
+        if: success()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git rm .github/workflows/temporary-alrayan-integration.yml
+          git commit -m "Remove temporary integration runner workflow"
+          echo "FINAL_INTEGRATION_SHA=$(git rev-parse HEAD)" | tee -a "$GITHUB_ENV"
+          echo "Final integration commit before tests: $(git rev-parse HEAD)"
+
+      - name: Install Gitleaks and scan repository history
+        if: success()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p diagnostics
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks git --redact=100 --report-format=json --report-path=diagnostics/gitleaks-report.json --exit-code=1 .
+
+      - name: Run repository HTML, SEO, sitemap, FAQ and content validators
+        if: success()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/alrayan-integration.log") 2>&1
+          python scripts/validate_seo.py
+          python scripts/validate_metadata_lengths.py
+          python scripts/audit_content_quality.py
+          python scripts/validate_site.py
+          python scripts/validate_pr9.py
+          python scripts/validate_faq_schema.py
+          python scripts/optimize_client_images.py
+          git diff --exit-code -- '*.html'
+          node --check script.js
+          node scripts/validate_service_jsonld.cjs
+
+      - name: Install browser QA dependencies
+        if: success()
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2 axe-core@4.10.3 lighthouse@12.8.2
+          npx playwright install --with-deps chromium
+
+      - name: Run full-site responsive, accessibility, service and regression QA
+        if: success()
+        shell: bash
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: |
+          set -Eeuo pipefail
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/alrayan-quality-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS "$BASE_URL/" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$BASE_URL/" >/dev/null
+          node scripts/site-quality-qa.cjs
+          node scripts/master-audit-regression.cjs
+          node scripts/capture_visual_review.cjs
+
+      - name: Run Lighthouse on homepage and service page
+        if: success()
+        run: |
+          npx lighthouse http://127.0.0.1:4173/ --preset=perf --form-factor=mobile --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-home-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
+          npx lighthouse http://127.0.0.1:4173/ --preset=desktop --form-factor=desktop --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-home-desktop.json --chrome-flags='--headless --no-sandbox' --quiet
+          npx lighthouse http://127.0.0.1:4173/cities/dubai/pool-maintenance.html --preset=perf --form-factor=mobile --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-service-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
+
+      - name: Verify Lighthouse reports and final commit identity
+        if: success()
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          for (const file of ['lighthouse-home-mobile.json','lighthouse-home-desktop.json','lighthouse-service-mobile.json']) {
+            const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+            const categories = ['performance','accessibility','seo','best-practices'];
+            const scores = categories.map((category) => {
+              const score = report.categories?.[category]?.score;
+              if (!Number.isFinite(score)) throw new Error('Missing ' + category + ' score in ' + file);
+              return category + '=' + Math.round(score * 100);
+            });
+            const lcp = report.audits?.['largest-contentful-paint']?.numericValue;
+            const cls = report.audits?.['cumulative-layout-shift']?.numericValue;
+            if (!Number.isFinite(lcp)) throw new Error('Missing LCP in ' + file);
+            console.log(file + ': ' + scores.join(', ') + ', LCP_ms=' + Math.round(lcp) + ', CLS=' + (Number.isFinite(cls) ? cls.toFixed(3) : 'n/a'));
+          }
+          NODE
+          echo "FINAL_INTEGRATION_SHA=$FINAL_INTEGRATION_SHA" | tee diagnostics/final-commit.txt
+          git status --short | tee diagnostics/git-status-after-tests.txt
+          test -z "$(git status --porcelain)"
+
+      - name: Push tested integration commit to dedicated branch
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          git push origin "HEAD:refs/heads/integration/alrayan-final-seo-2026"
+          echo "PUSHED_FINAL_SHA=$(git rev-parse HEAD)" | tee diagnostics/pushed-commit.txt
+
+      - name: Upload integration diagnostics and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alrayan-integration-evidence
+          path: |
+            diagnostics/**
+            visual-review/*.png
+            lighthouse-*.json
+            ${{ runner.temp }}/alrayan-integration.log
+          if-no-files-found: warn
+          retention-days: 14
