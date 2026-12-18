@@ -39,6 +39,19 @@ const emirates = [
         const path = '/cities/' + citySlug + '/' + slug + '.html';
         const response = await page.goto(baseUrl + path, { waitUntil: 'domcontentloaded' });
         if (!response || response.status() !== 200) throw new Error(path + ': page did not return HTTP 200');
+        const mismatchedPictureSources = await page.locator('picture').evaluateAll((pictures) => pictures.flatMap((picture) => {
+          const image = picture.querySelector('img');
+          const source = picture.querySelector('source');
+          if (!image || !source) return [];
+          const imageCandidates = (image.getAttribute('srcset') || image.getAttribute('src') || '').split(',');
+          const sourceCandidates = (source.getAttribute('srcset') || '').split(',');
+          const imagePath = (imageCandidates[0] || '').trim().split(' ')[0];
+          const sourcePath = (sourceCandidates[0] || '').trim().split(' ')[0];
+          return imagePath && sourcePath && new URL(imagePath, document.baseURI).pathname !== new URL(sourcePath, document.baseURI).pathname
+            ? [{ image: imagePath, source: sourcePath }]
+            : [];
+        }));
+        if (mismatchedPictureSources.length) throw new Error(path + ': picture source does not match its semantic image: ' + JSON.stringify(mismatchedPictureSources));
         await page.waitForFunction(() => {
           const link = document.querySelector('a[data-wa-link], a[href*="wa.me"]');
           if (!link) return false;

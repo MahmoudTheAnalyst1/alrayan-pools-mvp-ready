@@ -39,6 +39,25 @@ async function dataLayerSnapshot(page) {
 (async () => {
   const browser = await chromium.launch({ headless: true });
   try {
+    const homePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const homeResponse = await homePage.goto(BASE_URL + '/', { waitUntil: 'domcontentloaded' });
+    assert.ok(homeResponse && homeResponse.ok(), 'Homepage did not return HTTP 200 for picture-source validation');
+    const mismatchedPictureSources = await homePage.locator('picture').evaluateAll((pictures) => pictures.flatMap((picture) => {
+      const image = picture.querySelector('img');
+      const source = picture.querySelector('source');
+      if (!image || !source) return [];
+      const imageCandidates = (image.getAttribute('srcset') || image.getAttribute('src') || '').split(',');
+      const sourceCandidates = (source.getAttribute('srcset') || '').split(',');
+      const imagePath = (imageCandidates[0] || '').trim().split(' ')[0];
+      const sourcePath = (sourceCandidates[0] || '').trim().split(' ')[0];
+      return imagePath && sourcePath && new URL(imagePath, document.baseURI).pathname !== new URL(sourcePath, document.baseURI).pathname
+        ? [{ image: imagePath, source: sourcePath, alt: image.alt }]
+        : [];
+    }));
+    assert.deepEqual(mismatchedPictureSources, [], 'Homepage picture sources must match their corresponding semantic image');
+    await homePage.close();
+    console.log('PASS homepage picture sources match their corresponding images');
+
     for (const emirate of EMIRATES) {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
       page.setDefaultTimeout(10000);
