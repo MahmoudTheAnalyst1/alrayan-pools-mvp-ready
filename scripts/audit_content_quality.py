@@ -158,8 +158,7 @@ for page in pages:
 
 print(f"Pages marked draft_noindex_until_local_review but currently indexable: {len(draft_indexable)}")
 if draft_indexable:
-    print("REVIEW REQUIRED: confirm local coverage and editorial approval before treating these pages as fully approved for indexing.")
-    print("Marked pages: " + " | ".join(draft_indexable))
+    errors.append("Pages marked draft_noindex_until_local_review are currently indexable: " + " | ".join(draft_indexable))
 if errors:
     print(f"Content quality checks failed: {len(errors)} issue(s)")
     print("\n".join(errors))
