@@ -6,7 +6,7 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 DETAIL = re.compile(r"<details\b[^>]*>\s*<summary\b[^>]*>(.*?)</summary>(.*?)</details>", re.I | re.S)
 ANSWER = re.compile(r"<p\b[^>]*>(.*?)</p>", re.I | re.S)
-JSON_LD = re.compile(r"<script\b[^>]*type=["']application/ld\+json["'][^>]*>(.*?)</script>", re.I | re.S)
+JSON_LD = re.compile(r"""<script\b[^>]*type=["']application/ld\+json["'][^>]*>(.*?)</script>""", re.I | re.S)
 
 def clean(value):
     value = re.sub(r"<[^>]+>", " ", value)
@@ -37,9 +37,9 @@ def schema_faqs(source):
     return result
 
 def is_indexable(source):
-    match = re.search(r"<meta\b[^>]*name=["']robots["'][^>]*content=["']([^"']*)", source, re.I)
+    match = re.search(r"""<meta\b[^>]*name=["']robots["'][^>]*content=["']([^"']*)""", source, re.I)
     if not match:
-        match = re.search(r"<meta\b[^>]*content=["']([^"']*)["'][^>]*name=["']robots["']", source, re.I)
+        match = re.search(r"""<meta\b[^>]*content=["']([^"']*)["'][^>]*name=["']robots["']""", source, re.I)
     return not (match and "noindex" in match.group(1).lower())
 
 errors = []
