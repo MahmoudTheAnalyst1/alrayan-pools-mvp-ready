@@ -232,6 +232,17 @@ async function dataLayerSnapshot(page) {
     assert.equal(handoffEvents[0].params.submission_status, 'whatsapp_handoff', 'handoff was not identified as a WhatsApp handoff');
     assert.equal((await dataLayerSnapshot(page)).filter((item) => item.kind === 'event' && item.name === 'generate_lead').length, 0,
       'WhatsApp handoff was incorrectly counted as a completed lead');
+
+    await page.locator('[data-open-consent-settings]').click();
+    await page.locator('.consent-banner').waitFor();
+    await page.locator('input[name="analytics"]').uncheck();
+    await page.locator('[data-consent-save]').click();
+    assert.equal(await page.locator('#alrayan-ga4, #alrayan-gtm').count(), 0,
+      'GA4/GTM remained active after analytics withdrawal while marketing remained accepted');
+    assert.equal(await page.evaluate(() => window['ga-disable-G-TEST12345']), true,
+      'GA4 disable flag was not set after analytics withdrawal with marketing still accepted');
+    assert.ok(await page.locator('script[src*="connect.facebook.net"]').count() === 0,
+      'marketing script element was not removed on the expected state transition');
     await context.close();
 
     const legacyContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
