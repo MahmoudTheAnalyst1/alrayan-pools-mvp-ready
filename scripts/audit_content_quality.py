@@ -125,7 +125,7 @@ for r in records:
         errors.append(f'{r["path"]}: only {r["words"]} main-content words (minimum 300)')
     if r["path"] != "privacy.html" and r["h2"] < 2:
         errors.append(f'{r["path"]}: only {r["h2"]} H2 sections (minimum 2)')
-    if re.fullmatch(r"cities/[^/]+/index\\.html", r["path"]) and r["faqs"] < 3:
+    if re.fullmatch(r"cities/[^/]+/index\.html", r["path"]) and r["faqs"] < 3:
         errors.append(f'{r["path"]}: fewer than 3 visible FAQ entries')
 
 duplicate_titles = {k:v for k,v in title_map.items() if len(v) > 1}
