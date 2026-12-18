@@ -52,10 +52,55 @@
 ## بيانات Google المتاحة
 آخر مراجعة Search Console المتاحة للمشروع سجلت 100 URL في Sitemap:
 - 63 Submitted and indexed.
-- 29 Discovered – currently not indexed.
-- 8 URL is unknown to Google.
-- الصفحات غير المفهرسة الـ37 هي صفحات خدمات/خدمات-إمارة، وليست صفحات المدن السبعة.
-- فحص URL لا يثبت أن كل صفحة غير مفهرسة تعاني من السبب نفسه؛ الحالات Discovered وUnknown لا تعطي وحدها سببًا تقنيًا نهائيًا.
+- 27 Discovered – currently not indexed.
+- 10 URL is unknown to Google.
+- الصفحات غير المفهرسة الـ37 كلها صفحات خدمة أو خدمة-إمارة؛ صفحات المدن السبعة مفهرسة.
+- جميع نتائج الـ37 غير المفهرسة أعادت Verdict=NEUTRAL، وحقلا Robots وFetch بحالة UNSPECIFIED، دون Last Crawl. لذلك لا يوجد دليل يثبت حظر robots أو فشل جلب أو مشكلة Canonical؛ سبب عدم الفهرسة النهائي غير متاح من بيانات الفحص الحالية.
+
+### روابط الصفحات الـ37 غير المفهرسة كما ظهرت في فحص Search Console
+
+**Discovered – currently not indexed (27):**
+- `/cities/abu-dhabi/pool-design.html`
+- `/cities/sharjah/pool-design.html`
+- `/cities/ras-al-khaimah/pool-design.html`
+- `/cities/umm-al-quwain/pool-design.html`
+- `/cities/sharjah/pool-building.html`
+- `/cities/fujairah/pool-cleaning.html`
+- `/cities/umm-al-quwain/pool-cleaning.html`
+- `/cities/ajman/pool-repair.html`
+- `/cities/abu-dhabi/leak-detection.html`
+- `/cities/fujairah/leak-detection.html`
+- `/cities/umm-al-quwain/leak-detection.html`
+- `/cities/abu-dhabi/filter-maintenance.html`
+- `/cities/sharjah/filter-maintenance.html`
+- `/cities/ajman/filter-maintenance.html`
+- `/cities/ras-al-khaimah/filter-maintenance.html`
+- `/cities/fujairah/filter-maintenance.html`
+- `/cities/ajman/pump-maintenance.html`
+- `/cities/ras-al-khaimah/pump-maintenance.html`
+- `/cities/fujairah/pump-maintenance.html`
+- `/cities/umm-al-quwain/pump-maintenance.html`
+- `/cities/dubai/water-disinfection.html`
+- `/cities/fujairah/equipment-supply.html`
+- `/cities/umm-al-quwain/equipment-supply.html`
+- `/cities/ras-al-khaimah/equipment-installation.html`
+- `/cities/ras-al-khaimah/pool-renovation.html`
+- `/cities/fujairah/pool-renovation.html`
+- `/cities/umm-al-quwain/pool-renovation.html`
+
+**URL is unknown to Google (10):**
+- `/cities/fujairah/pool-design.html`
+- `/cities/abu-dhabi/pool-building.html`
+- `/cities/ras-al-khaimah/pool-building.html`
+- `/cities/fujairah/pool-building.html`
+- `/cities/umm-al-quwain/pool-building.html`
+- `/cities/ras-al-khaimah/pool-cleaning.html`
+- `/cities/ras-al-khaimah/leak-detection.html`
+- `/cities/umm-al-quwain/filter-maintenance.html`
+- `/cities/sharjah/pump-maintenance.html`
+- `/cities/abu-dhabi/pool-renovation.html`
+
+لم يُطلب فهرسة جماعية؛ تُعالج الصفحات بحسب قيمتها التجارية وتميّز محتواها أولًا.
 - تقرير أداء Search Console خلال الفترة المتاحة لم يعرض صفوفًا قابلة للاستخدام، لذلك لا توجد أرقام موثوقة للنقرات أو مرات الظهور أو متوسط الترتيب للكلمات الخدمية.
 
 لا تُستخدم بيانات GA4 الناتجة عن الاختبارات الداخلية كدليل على عملاء أو نجاح تسويقي. لا يُسجل الضغط على الهاتف أو واتساب كعميل مؤكد.
