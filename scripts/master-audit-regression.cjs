@@ -250,15 +250,18 @@ async function dataLayerSnapshot(page) {
     await page.locator('input[name="name"]').fill('اختبار آلي');
     await page.locator('input[name="phone"]').fill('+971500000000');
     await page.locator('select[name="city"]').selectOption({ label: 'دبي' });
+    await page.locator('input[name="area"]').fill('منطقة اختبار آلي');
     await page.locator('select[name="service"]').selectOption({ label: 'صيانة المسابح' });
     await page.locator('.quote-form').evaluate((form) => {
-      window.open = () => ({ opener: null });
+      window.open = (url) => { window.__lastOpenedWhatsAppUrl = url; return { opener: null }; };
       form.requestSubmit();
       form.requestSubmit();
     });
     const handoffEvents = (await dataLayerSnapshot(page)).filter((item) => item.kind === 'event' && item.name === 'quote_whatsapp_handoff_attempt');
     assert.equal(handoffEvents.length, 1, 'duplicate quote_whatsapp_handoff_attempt event detected');
     assert.equal(handoffEvents[0].params.submission_status, 'whatsapp_handoff', 'handoff was not identified as a WhatsApp handoff');
+    const handoffMessage = await page.evaluate(() => new URL(window.__lastOpenedWhatsAppUrl).searchParams.get('text'));
+    assert.ok(handoffMessage.includes('المنطقة: منطقة اختبار آلي'), 'optional area field was not included in the WhatsApp request');
     assert.equal((await dataLayerSnapshot(page)).filter((item) => item.kind === 'event' && item.name === 'generate_lead').length, 0,
       'WhatsApp handoff was incorrectly counted as a completed lead');
 

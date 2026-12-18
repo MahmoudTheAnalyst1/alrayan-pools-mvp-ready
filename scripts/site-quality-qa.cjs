@@ -127,12 +127,13 @@ const emirates = [
         });
         await page.locator('input[name="name"]').fill('اختبار آلي');
         await page.locator('input[name="phone"]').fill('+971500000000');
+        await page.locator('input[name="area"]').fill('منطقة اختبار آلي');
         await page.locator('textarea[name="details"]').fill('Automated QA only. No message will be sent.');
         await page.locator('form.quote-form').evaluate((form) => { form.requestSubmit(); form.requestSubmit(); });
         await page.waitForFunction(() => window.__handoffCalls && window.__handoffCalls.length === 1);
         const message = await page.evaluate(() => new URL(window.__handoffCalls[0]).searchParams.get('text'));
-        if (!message.includes('الإمارة: ' + cityName) || !message.includes('الخدمة: ' + label) || !message.includes('الهاتف: +971500000000')) {
-          throw new Error(path + ': generated WhatsApp message is missing form details');
+        if (!message.includes('الإمارة: ' + cityName) || !message.includes('الخدمة: ' + label) || !message.includes('الهاتف: +971500000000') || !message.includes('المنطقة: منطقة اختبار آلي')) {
+          throw new Error(path + ': generated WhatsApp message is missing form details or neighborhood');
         }
         const handoffCount = await page.evaluate(() => window.__handoffCalls.length);
         if (handoffCount !== 1) throw new Error(path + ': duplicate WhatsApp handoff detected');
