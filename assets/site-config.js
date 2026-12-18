@@ -7,5 +7,5 @@ window.AL_RAYAN_CONFIG = {
   ga4MeasurementId: 'G-W6K9DE9Q6P',
   clarityProjectId: '',
   metaPixelId: '',
-  requireAnalyticsConsent: true
+  consentVersion: 2
 };
