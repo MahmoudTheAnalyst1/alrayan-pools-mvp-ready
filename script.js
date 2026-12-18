@@ -78,11 +78,14 @@
       window['ga-disable-' + CONFIG.ga4MeasurementId] = false;
       window.dataLayer = window.dataLayer || [];
       window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
-      // Set denied defaults, then explicit category choices before config/page_view.
-      window.gtag('consent', 'default', {
-        analytics_storage: 'denied', ad_storage: 'denied',
-        ad_user_data: 'denied', ad_personalization: 'denied'
-      });
+      // Set Consent Mode defaults once, then update each category independently.
+      if (!window.__alRayanConsentDefaultsSet) {
+        window.gtag('consent', 'default', {
+          analytics_storage: 'denied', ad_storage: 'denied',
+          ad_user_data: 'denied', ad_personalization: 'denied'
+        });
+        window.__alRayanConsentDefaultsSet = true;
+      }
       window.gtag('consent', 'update', {
         analytics_storage: 'granted',
         ad_storage: hasConsent('marketing') ? 'granted' : 'denied',
