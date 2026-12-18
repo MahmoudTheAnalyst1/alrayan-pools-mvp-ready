@@ -203,29 +203,60 @@ const emirates = [
       console.log('PASS canonical sitemap and internal crawl graph: ' + citySlug + ' hub + ' + expectedServicePaths.length + ' service pages');
     }
 
-    // Resolve and request every same-origin anchor from the affected hubs and service pages.
+    // Prove browser URL resolution honors <base href="/"> for relative and absolute hrefs.
+    await page.setContent('<base href="https://alrayanpools.ae/"><a id="relative" href="cities/dubai/pool-maintenance.html">relative</a><a id="absolute" href="/cities/ras-al-khaimah/pool-cleaning.html">absolute</a>');
+    const baseResolution = await page.evaluate(() => ({
+      baseURI: document.baseURI,
+      relative: document.querySelector('#relative').href,
+      absolute: document.querySelector('#absolute').href
+    }));
+    if (baseResolution.baseURI !== 'https://alrayanpools.ae/' ||
+        baseResolution.relative !== 'https://alrayanpools.ae/cities/dubai/pool-maintenance.html' ||
+        baseResolution.absolute !== 'https://alrayanpools.ae/cities/ras-al-khaimah/pool-cleaning.html') {
+      throw new Error('Browser <base> URL resolution regression: ' + JSON.stringify(baseResolution));
+    }
+    console.log('PASS browser <base href="/"> resolution: relative and root-relative links resolve to expected canonical URLs');
+
+    // Crawl all 28 Dubai/Ras Al Khaimah pages and resolve anchors exactly as Chromium does.
     const affectedPaths = ['/', ...['dubai', 'ras-al-khaimah'].flatMap((citySlug) => [
       '/cities/' + citySlug + '/',
       ...targetServiceSlugs.map((slug) => '/cities/' + citySlug + '/' + slug + '.html')
     ])];
     const discoveredInternalTargets = new Set();
+    let internalAnchorCount = 0;
+    const duplicateTargetAliases = [];
     for (const sourcePath of affectedPaths) {
-      await page.goto(baseUrl + sourcePath, { waitUntil: 'domcontentloaded' });
-      const hrefs = await page.locator('a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href')).filter(Boolean));
-      for (const href of hrefs) {
-        const target = new URL(href, baseUrl + sourcePath);
-        if (target.origin !== new URL(baseUrl).origin || target.hash && !target.pathname) continue;
+      const response = await page.goto(baseUrl + sourcePath, { waitUntil: 'domcontentloaded' });
+      if (!response || response.status() !== 200) throw new Error(sourcePath + ': source page did not return HTTP 200 during link crawl');
+      const browserLinks = await page.locator('a[href]').evaluateAll((links) => links.map((link) => ({
+        raw: link.getAttribute('href'),
+        resolved: link.href,
+        baseURI: document.baseURI
+      })));
+      const sourceTargets = new Map();
+      for (const link of browserLinks) {
+        if (!link.raw) continue;
+        const target = new URL(link.resolved);
+        if (target.origin !== new URL(baseUrl).origin) continue;
+        internalAnchorCount += 1;
         if (target.pathname === '/cities/dubai/index.html') throw new Error(sourcePath + ': non-canonical Dubai index.html link remains');
-        discoveredInternalTargets.add(target.pathname);
+        const normalizedPath = target.pathname.replace(/\\/g, '/');
+        if (sourceTargets.has(normalizedPath) && sourceTargets.get(normalizedPath) !== link.raw) {
+          duplicateTargetAliases.push({ sourcePath, target: normalizedPath, hrefs: [sourceTargets.get(normalizedPath), link.raw] });
+        } else {
+          sourceTargets.set(normalizedPath, link.raw);
+        }
+        discoveredInternalTargets.add(normalizedPath);
       }
     }
     const internalTargetResults = await Promise.all([...discoveredInternalTargets].map(async (path) => {
-      const response = await page.request.get(baseUrl + path);
+      const response = await page.request.get(new URL(path, baseUrl).href);
       return { path, status: response.status() };
     }));
     const brokenInternalTargets = internalTargetResults.filter((result) => result.status !== 200);
-    if (brokenInternalTargets.length) throw new Error('Broken internal targets discovered from Dubai/Ras Al Khaimah crawl graph: ' + JSON.stringify(brokenInternalTargets));
-    console.log('PASS internal link HTTP crawl: ' + affectedPaths.length + ' source pages, ' + internalTargetResults.length + ' unique internal targets, 0 non-200 responses');
+    if (brokenInternalTargets.length) throw new Error('Broken internal targets discovered from browser-resolved Dubai/Ras Al Khaimah links: ' + JSON.stringify(brokenInternalTargets));
+    if (duplicateTargetAliases.length) throw new Error('Duplicate internal path aliases detected: ' + JSON.stringify(duplicateTargetAliases));
+    console.log('PASS browser-resolved internal link HTTP crawl: ' + affectedPaths.length + ' source pages, ' + internalAnchorCount + ' internal anchors, ' + internalTargetResults.length + ' unique targets, 0 broken responses, 0 duplicate aliases');
     let totalViolations = 0;
     let severeViolations = 0;
     for (const path of sitemapPaths) {
