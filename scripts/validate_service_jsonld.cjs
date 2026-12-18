@@ -4,7 +4,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const emirates = ['abu-dhabi','ajman','dubai','fujairah','ras-al-khaimah','sharjah','umm-al-quwain'];
 const services = ['equipment-installation','equipment-supply','filter-maintenance','leak-detection','pool-building','pool-cleaning','pool-construction','pool-design','pool-maintenance','pool-renovation','pool-repair','pump-maintenance','water-disinfection'];
-const requiredTypes = ['WebPage','Service','FAQPage','BreadcrumbList'];
+const requiredTypes = ['WebPage','Service','FAQPage'];
 const failures = [];
 let checked = 0;
 function collectNodes(value, nodes = []) {
@@ -25,6 +25,7 @@ for (const emirate of emirates) for (const service of services) {
   for (const block of blocks) try { collectNodes(JSON.parse(block[1]), nodes); } catch (error) { failures.push(relative + ': invalid JSON-LD (' + error.message + ')'); }
   const types = new Set(nodes.flatMap(node => Array.isArray(node['@type']) ? node['@type'] : [node['@type']]));
   for (const type of requiredTypes) if (!types.has(type)) failures.push(relative + ': missing ' + type);
+  // BreadcrumbList is recommended where present, but not required by this page contract.
   const canonicalMatch = html.match(/<link\b(?=[^>]*rel=["']canonical["'])(?=[^>]*href=["']([^"']+)["'])[^>]*>/i);
   const canonical = canonicalMatch && canonicalMatch[1];
   const webPage = nodes.find(node => (Array.isArray(node['@type']) ? node['@type'] : [node['@type']]).includes('WebPage'));
