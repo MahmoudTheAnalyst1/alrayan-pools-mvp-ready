@@ -1,5 +1,6 @@
 const { chromium } = require('playwright');
 const axe = require('axe-core');
+const { normalizeInternalUrlForAliasCheck } = require('./url-alias-utils.cjs');
 
 const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:4173';
 const services = [
@@ -241,10 +242,11 @@ const emirates = [
         internalAnchorCount += 1;
         if (target.pathname === '/cities/dubai/index.html') throw new Error(sourcePath + ': non-canonical Dubai index.html link remains');
         const normalizedPath = target.pathname.replace(/\\/g, '/');
-        if (sourceTargets.has(normalizedPath) && sourceTargets.get(normalizedPath) !== link.raw) {
-          duplicateTargetAliases.push({ sourcePath, target: normalizedPath, hrefs: [sourceTargets.get(normalizedPath), link.raw] });
+        const aliasKey = normalizeInternalUrlForAliasCheck(target);
+        if (sourceTargets.has(aliasKey) && sourceTargets.get(aliasKey) !== link.raw) {
+          duplicateTargetAliases.push({ sourcePath, target: aliasKey, hrefs: [sourceTargets.get(aliasKey), link.raw] });
         } else {
-          sourceTargets.set(normalizedPath, link.raw);
+          sourceTargets.set(aliasKey, link.raw);
         }
         discoveredInternalTargets.add(normalizedPath);
       }
