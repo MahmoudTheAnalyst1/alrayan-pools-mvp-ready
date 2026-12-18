@@ -151,6 +151,8 @@ const emirates = [
     const targetServiceSlugs = services.map(([slug]) => slug);
     await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
     const homepagePaths = await page.locator('a[href]').evaluateAll((links) => links.map((link) => new URL(link.href).pathname));
+    const homepageRelativeCityHrefs = await page.locator('a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href') || '').filter((href) => /^cities\/(dubai|ras-al-khaimah)\//.test(href)));
+    if (homepageRelativeCityHrefs.length) throw new Error('Homepage contains base-dependent city links: ' + homepageRelativeCityHrefs.join(', '));
     if (homepagePaths.includes('/cities/dubai/index.html')) throw new Error('Homepage still links to the non-canonical Dubai index.html alias');
     for (const hubPath of ['/cities/dubai/', '/cities/ras-al-khaimah/']) {
       if (!homepagePaths.includes(hubPath)) throw new Error('Homepage is missing a direct canonical link to ' + hubPath);
@@ -173,6 +175,8 @@ const emirates = [
         const xRobots = (response.headers()['x-robots-tag'] || '').toLowerCase();
         if (xRobots.includes('noindex')) throw new Error(path + ': X-Robots-Tag blocks indexing');
         const linkPaths = await page.locator('a[href]').evaluateAll((links) => links.map((link) => new URL(link.href).pathname));
+        const relativeCityHrefs = await page.locator('a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href') || '').filter((href) => /^cities\/(dubai|ras-al-khaimah)\//.test(href)));
+        if (relativeCityHrefs.length) throw new Error(path + ': base-dependent internal city links remain: ' + relativeCityHrefs.join(', '));
         if (path === hubPath) {
           for (const servicePath of expectedServicePaths) {
             if (!linkPaths.includes(servicePath)) throw new Error(path + ': missing crawlable service link ' + servicePath);
