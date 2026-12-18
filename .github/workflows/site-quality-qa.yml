@@ -41,7 +41,7 @@ jobs:
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
           sudo install /tmp/gitleaks /usr/local/bin/gitleaks
           set +e
-          gitleaks git --redact=100 --report-format=json --report-path=/tmp/gitleaks-report.json --exit-code=1 .
+          gitleaks git --config .gitleaks.toml --redact=100 --report-format=json --report-path=/tmp/gitleaks-report.json --exit-code=1 .
           scan_status=$?
           python3 - <<'PY'
           import json, os
