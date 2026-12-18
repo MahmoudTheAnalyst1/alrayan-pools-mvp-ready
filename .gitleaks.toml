@@ -1,0 +1,7 @@
+title = "Al Rayan Pools secret scanning policy"
+
+[allowlist]
+description = "The legacy localStorage consent preference key is a public client-side identifier, not a credential."
+regexes = [
+  '''alrayan_tracking_consent_v1'''
+]
