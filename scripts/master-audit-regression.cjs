@@ -95,6 +95,15 @@ async function dataLayerSnapshot(page) {
       console.log('PASS emirate hub: ' + emirate.slug + ' — FAQ/schema, phone, WhatsApp and quote context');
     }
 
+    for (const templatePath of ['/', '/cities/dubai/', '/cities/dubai/pool-maintenance.html', '/privacy.html']) {
+      const templatePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const templateResponse = await templatePage.goto(BASE_URL + templatePath, { waitUntil: 'domcontentloaded' });
+      assert.ok(templateResponse && templateResponse.ok(), 'Footer template did not load: ' + templatePath);
+      await templatePage.locator('[data-open-consent-settings]').waitFor();
+      await templatePage.close();
+      console.log('PASS privacy settings control visible: ' + templatePath);
+    }
+
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await context.route('https://www.googletagmanager.com/gtag/js**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
