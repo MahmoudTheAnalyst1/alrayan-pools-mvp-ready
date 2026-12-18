@@ -4,13 +4,13 @@ import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-DETAIL = re.compile(r"<details\\b[^>]*>\\s*<summary\\b[^>]*>(.*?)</summary>(.*?)</details>", re.I | re.S)
-ANSWER = re.compile(r"<p\\b[^>]*>(.*?)</p>", re.I | re.S)
-JSON_LD = re.compile(r"<script\\b[^>]*type=[\"']application/ld\\+json[\"'][^>]*>(.*?)</script>", re.I | re.S)
+DETAIL = re.compile(r"<details\b[^>]*>\s*<summary\b[^>]*>(.*?)</summary>(.*?)</details>", re.I | re.S)
+ANSWER = re.compile(r"<p\b[^>]*>(.*?)</p>", re.I | re.S)
+JSON_LD = re.compile(r"<script\b[^>]*type=["']application/ld\+json["'][^>]*>(.*?)</script>", re.I | re.S)
 
 def clean(value):
     value = re.sub(r"<[^>]+>", " ", value)
-    return re.sub(r"\\s+", " ", unescape(value)).strip()
+    return re.sub(r"\s+", " ", unescape(value)).strip()
 
 def visible_faqs(source):
     result = []
@@ -37,9 +37,9 @@ def schema_faqs(source):
     return result
 
 def is_indexable(source):
-    match = re.search(r"<meta\\b[^>]*name=[\"']robots[\"'][^>]*content=[\"']([^\"']*)", source, re.I)
+    match = re.search(r"<meta\b[^>]*name=["']robots["'][^>]*content=["']([^"']*)", source, re.I)
     if not match:
-        match = re.search(r"<meta\\b[^>]*content=[\"']([^\"']*)[\"'][^>]*name=[\"']robots[\"']", source, re.I)
+        match = re.search(r"<meta\b[^>]*content=["']([^"']*)["'][^>]*name=["']robots["']", source, re.I)
     return not (match and "noindex" in match.group(1).lower())
 
 errors = []
@@ -62,6 +62,6 @@ for page in sorted(ROOT.rglob("*.html")):
 print(f"Indexable pages with FAQPage schema checked: {checked}")
 if errors:
     print(f"FAQ schema consistency failed: {len(errors)} page(s)")
-    print("\\n".join(errors))
+    print("\n".join(errors))
     raise SystemExit(1)
 print("PASS: FAQPage questions and answers match visible page content.")
