@@ -246,7 +246,6 @@ async function dataLayerSnapshot(page) {
     await context.close();
 
     const legacyContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await legacyContext.addInitScript(() => localStorage.setItem('alrayan_tracking_consent_v1', 'accepted'));
     await legacyContext.route('**/assets/site-config.js', (route) => route.fulfill({
       status: 200, contentType: 'application/javascript',
       body: "window.AL_RAYAN_CONFIG={ga4MeasurementId:'G-TEST12345',gtmId:'GTM-TEST123',clarityProjectId:'abcde',metaPixelId:'12345678901'};"
@@ -255,6 +254,8 @@ async function dataLayerSnapshot(page) {
       route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
     const legacyPage = await legacyContext.newPage();
     await legacyPage.goto(BASE_URL + '/', { waitUntil: 'domcontentloaded' });
+    await legacyPage.evaluate(() => localStorage.setItem('alrayan_tracking_consent_v1', 'accepted'));
+    await legacyPage.reload({ waitUntil: 'domcontentloaded' });
     await legacyPage.locator('.consent-banner').waitFor();
     assert.equal(await legacyPage.locator('input[name="analytics"]').isChecked(), false, 'legacy accept was incorrectly migrated to analytics consent');
     assert.equal(await legacyPage.locator('input[name="marketing"]').isChecked(), false, 'legacy accept was incorrectly migrated to marketing consent');
