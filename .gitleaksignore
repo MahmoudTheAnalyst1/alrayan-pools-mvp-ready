@@ -1,2 +1,3 @@
 # Verified false positive: public localStorage consent key, not a credential.
 eb0706c252ffa9f67b66f9beb498e0d1af0e56f1:script.js:generic-api-key:16
+a3f1b5415baa9b5c3eb612f0be96b498f3cf45ab:script.js:generic-api-key:17
