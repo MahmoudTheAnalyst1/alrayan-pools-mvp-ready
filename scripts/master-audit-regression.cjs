@@ -124,6 +124,23 @@ async function dataLayerSnapshot(page) {
       console.log('PASS privacy settings control visible: ' + templatePath);
     }
 
+    // Production measurement ownership: GA4 is loaded directly by script.js.
+    // Do not configure GTM alongside direct GA4 until a deliberate migration
+    // removes the direct GA4 loader and adds container-level duplicate-tag tests.
+    const productionConfigPage = await browser.newPage();
+    const productionConfigResponse = await productionConfigPage.goto(BASE_URL + '/', { waitUntil: 'domcontentloaded' });
+    assert.ok(productionConfigResponse && productionConfigResponse.ok(), 'Production config page did not load');
+    const productionMeasurementConfig = await productionConfigPage.evaluate(() => ({
+      ga4MeasurementId: window.AL_RAYAN_CONFIG?.ga4MeasurementId || '',
+      gtmId: window.AL_RAYAN_CONFIG?.gtmId || ''
+    }));
+    assert.match(productionMeasurementConfig.ga4MeasurementId, /^G-[A-Z0-9]+$/,
+      'Direct GA4 must remain configured as the single analytics implementation');
+    assert.equal(productionMeasurementConfig.gtmId, '',
+      'GTM must remain unconfigured while direct GA4 owns analytics; otherwise a GTM GA4 tag could duplicate collection');
+    await productionConfigPage.close();
+    console.log('PASS production measurement ownership: direct GA4 only; GTM remains disabled to prevent duplicate GA4 tags');
+
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const thirdPartyRequests = [];
     await context.route('**/assets/site-config.js', (route) => route.fulfill({
