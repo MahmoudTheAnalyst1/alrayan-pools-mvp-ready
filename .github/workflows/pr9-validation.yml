@@ -72,6 +72,9 @@ jobs:
       - name: Audit content depth, headings, internal links and metadata uniqueness
         run: python scripts/audit_content_quality.py
 
+      - name: Validate FAQPage schema matches visible questions and answers
+        run: python scripts/validate_faq_schema.py
+
       - name: Validate legacy local links and image manifest
         run: python scripts/validate_site.py
 
