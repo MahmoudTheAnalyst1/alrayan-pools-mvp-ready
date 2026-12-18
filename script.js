@@ -135,7 +135,9 @@
       const script = document.getElementById(id);
       if (script) script.remove();
     });
-    document.querySelectorAll('script[data-al-rayan-optional="true"]').forEach((script) => script.remove());
+    document.querySelectorAll('script[data-al-rayan-optional="true"]').forEach((script) => {
+      if (!/googletagmanager\.com\/gtag\/js/.test(script.src)) script.remove();
+    });
     // Previously executed third-party code cannot be unloaded from a browser tab.
   };
   const applyConsent = () => {
