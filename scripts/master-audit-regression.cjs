@@ -214,13 +214,13 @@ async function dataLayerSnapshot(page) {
     await page.locator('[data-consent-save]').click();
     await page.waitForFunction(() => !!document.getElementById('alrayan-ga4') && !!document.getElementById('alrayan-gtm'));
     assert.ok(thirdPartyRequests.some((url) => url.includes('gtm.js?id=GTM-TEST123')), 'GTM did not load after both required permissions');
-    const gaConfigCountBeforeRepeat = (await dataLayerSnapshot(page)).filter((item) => item.kind === 'command' && item.name === 'config' && item.params === 'G-TEST12345').length;
+    const gaConfigCountBeforeRepeat = (await dataLayerSnapshot(page)).filter((item) => item.kind === 'command' && item.name === 'config' && item.action === 'G-TEST12345').length;
     const metaInitCountBeforeRepeat = (await fbqCalls()).filter((args) => args[0] === 'init').length;
     const metaPageViewCountBeforeRepeat = (await fbqCalls()).filter((args) => args[0] === 'track' && args[1] === 'PageView').length;
     await page.locator('[data-open-consent-settings]').click();
     await page.locator('.consent-banner').waitFor();
     await page.locator('[data-consent-save]').click();
-    const gaConfigCountAfterRepeat = (await dataLayerSnapshot(page)).filter((item) => item.kind === 'command' && item.name === 'config' && item.params === 'G-TEST12345').length;
+    const gaConfigCountAfterRepeat = (await dataLayerSnapshot(page)).filter((item) => item.kind === 'command' && item.name === 'config' && item.action === 'G-TEST12345').length;
     assert.equal(gaConfigCountAfterRepeat, gaConfigCountBeforeRepeat, 're-saving consent duplicated GA4 config/page_view initialization');
     assert.equal((await fbqCalls()).filter((args) => args[0] === 'init').length, metaInitCountBeforeRepeat, 're-saving consent duplicated Meta Pixel init');
     assert.equal((await fbqCalls()).filter((args) => args[0] === 'track' && args[1] === 'PageView').length, metaPageViewCountBeforeRepeat, 're-saving consent duplicated Meta PageView');
