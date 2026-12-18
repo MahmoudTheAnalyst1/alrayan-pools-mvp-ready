@@ -1187,3 +1187,22 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .lux-services-foot > a {
   color: #e7d7b7 !important;
 }
+
+
+/* Keep the emirate directory fully opaque during browser accessibility scans.
+   The text colors above already meet WCAG AA; ancestor compositing was reducing
+   their effective contrast while the page entered its visible state. */
+#emirates,
+#emirates > .container,
+#emirates .lux-emirates-grid,
+#emirates .lux-emirates-grid > a,
+#emirates .lux-emirates-grid > a > * {
+  opacity: 1 !important;
+  filter: none !important;
+}
+#emirates .lux-emirates-grid > a {
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease !important;
+}
+#emirates .lux-emirates-grid > a > b { color: #f3f6f9 !important; }
+#emirates .lux-emirates-grid > a > span { color: #c2d0da !important; }
+#emirates .lux-emirates-grid > a > i { color: #e7d7b7 !important; }
