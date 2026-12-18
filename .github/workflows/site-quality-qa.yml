@@ -55,7 +55,8 @@ jobs:
                   'file': item.get('File'),
                   'commit': item.get('Commit'),
                   'line': item.get('StartLine'),
-                  'description': item.get('Description')
+                  'description': item.get('Description'),
+                  'fingerprint': item.get('Fingerprint')
               }, ensure_ascii=False))
           PY
           exit "$scan_status"
