@@ -202,6 +202,30 @@ const emirates = [
       }
       console.log('PASS canonical sitemap and internal crawl graph: ' + citySlug + ' hub + ' + expectedServicePaths.length + ' service pages');
     }
+
+    // Resolve and request every same-origin anchor from the affected hubs and service pages.
+    const affectedPaths = ['/', ...['dubai', 'ras-al-khaimah'].flatMap((citySlug) => [
+      '/cities/' + citySlug + '/',
+      ...targetServiceSlugs.map((slug) => '/cities/' + citySlug + '/' + slug + '.html')
+    ])];
+    const discoveredInternalTargets = new Set();
+    for (const sourcePath of affectedPaths) {
+      await page.goto(baseUrl + sourcePath, { waitUntil: 'domcontentloaded' });
+      const hrefs = await page.locator('a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href')).filter(Boolean));
+      for (const href of hrefs) {
+        const target = new URL(href, baseUrl + sourcePath);
+        if (target.origin !== new URL(baseUrl).origin || target.hash && !target.pathname) continue;
+        if (target.pathname === '/cities/dubai/index.html') throw new Error(sourcePath + ': non-canonical Dubai index.html link remains');
+        discoveredInternalTargets.add(target.pathname);
+      }
+    }
+    const internalTargetResults = await Promise.all([...discoveredInternalTargets].map(async (path) => {
+      const response = await page.request.get(baseUrl + path);
+      return { path, status: response.status() };
+    }));
+    const brokenInternalTargets = internalTargetResults.filter((result) => result.status !== 200);
+    if (brokenInternalTargets.length) throw new Error('Broken internal targets discovered from Dubai/Ras Al Khaimah crawl graph: ' + JSON.stringify(brokenInternalTargets));
+    console.log('PASS internal link HTTP crawl: ' + affectedPaths.length + ' source pages, ' + internalTargetResults.length + ' unique internal targets, 0 non-200 responses');
     let totalViolations = 0;
     let severeViolations = 0;
     for (const path of sitemapPaths) {
