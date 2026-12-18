@@ -11,6 +11,9 @@ on:
       - 'style.css'
       - 'assets/**'
       - 'scripts/site-quality-qa.cjs'
+      - 'scripts/url-alias-utils.cjs'
+      - 'scripts/validate_service_jsonld.cjs'
+      - 'scripts/master-audit-regression.cjs'
       - 'scripts/capture_visual_review.cjs'
       - '.github/workflows/site-quality-qa.yml'
   workflow_dispatch:
@@ -45,10 +48,17 @@ jobs:
           done
           cat /tmp/alrayan-quality-http.log
           exit 1
+      - name: Validate JSON-LD on all 91 service pages
+        run: node scripts/validate_service_jsonld.cjs
       - name: Test all 91 service pages, Dubai quote journeys, full sitemap Axe and accessibility
         env:
           BASE_URL: http://127.0.0.1:4173
         run: node scripts/site-quality-qa.cjs
+
+      - name: Verify seven emirate hubs, quote context, WhatsApp context and consent controls
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: node scripts/master-audit-regression.cjs
 
       - name: Verify image rendering at mobile, tablet and desktop widths
         env:

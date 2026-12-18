@@ -1,5 +1,6 @@
 const { chromium } = require('playwright');
 const axe = require('axe-core');
+const { normalizeInternalUrlForAliasCheck } = require('./url-alias-utils.cjs');
 
 const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:4173';
 const services = [
@@ -146,6 +147,118 @@ const emirates = [
     const sitemap = await sitemapResponse.text();
     const sitemapPaths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
     if (sitemapPaths.length < 90) throw new Error('Expected at least 90 sitemap URLs, found ' + sitemapPaths.length);
+
+    // Regression: keep Dubai/Ras Al Khaimah discovery paths canonical and crawlable.
+    const targetServiceSlugs = services.map(([slug]) => slug);
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    const homepagePaths = await page.locator('a[href]').evaluateAll((links) => links.map((link) => new URL(link.href).pathname));
+    const homepageRelativeCityHrefs = await page.locator('a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href') || '').filter((href) => /^cities\/(dubai|ras-al-khaimah)\//.test(href)));
+    if (homepageRelativeCityHrefs.length) throw new Error('Homepage contains base-dependent city links: ' + homepageRelativeCityHrefs.join(', '));
+    if (homepagePaths.includes('/cities/dubai/index.html')) throw new Error('Homepage still links to the non-canonical Dubai index.html alias');
+    for (const hubPath of ['/cities/dubai/', '/cities/ras-al-khaimah/']) {
+      if (!homepagePaths.includes(hubPath)) throw new Error('Homepage is missing a direct canonical link to ' + hubPath);
+    }
+    if (!homepagePaths.includes('/cities/ras-al-khaimah/')) throw new Error('Homepage footer/city grid does not expose the Ras Al Khaimah hub');
+
+    for (const citySlug of ['dubai', 'ras-al-khaimah']) {
+      const hubPath = '/cities/' + citySlug + '/';
+      const expectedServicePaths = targetServiceSlugs.map((slug) => '/cities/' + citySlug + '/' + slug + '.html');
+      for (const path of [hubPath, ...expectedServicePaths]) {
+        if (!sitemapPaths.includes(path)) throw new Error(path + ': missing from XML sitemap');
+        const response = await page.goto(baseUrl + path, { waitUntil: 'domcontentloaded' });
+        if (!response || response.status() !== 200) throw new Error(path + ': target URL did not return HTTP 200');
+        if (response.url() !== baseUrl + path) throw new Error(path + ': unexpected redirect or URL normalization to ' + response.url());
+        const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+        const expectedCanonical = 'https://alrayanpools.ae' + path;
+        if (canonical !== expectedCanonical) throw new Error(path + ': canonical mismatch (' + canonical + ')');
+        const robots = (await page.locator('meta[name="robots"]').getAttribute('content') || '').toLowerCase();
+        if (!robots.includes('index') || robots.includes('noindex')) throw new Error(path + ': robots meta does not permit indexing');
+        const xRobots = (response.headers()['x-robots-tag'] || '').toLowerCase();
+        if (xRobots.includes('noindex')) throw new Error(path + ': X-Robots-Tag blocks indexing');
+        const schemaTypes = await page.locator('script[type="application/ld+json"]').evaluateAll((scripts) => {
+          const types = [];
+          const visit = (value) => {
+            if (!value || typeof value !== 'object') return;
+            if (Array.isArray(value)) { value.forEach(visit); return; }
+            const declared = Array.isArray(value['@type']) ? value['@type'] : [value['@type']];
+            declared.filter(Boolean).forEach((type) => types.push(type));
+            Object.values(value).forEach(visit);
+          };
+          scripts.forEach((script) => visit(JSON.parse(script.textContent || 'null')));
+          return types;
+        });
+        for (const requiredType of ['WebPage', 'Service', 'FAQPage']) {
+          if (!schemaTypes.includes(requiredType)) throw new Error(path + ': missing or invalid JSON-LD type ' + requiredType);
+        }
+        const linkPaths = await page.locator('a[href]').evaluateAll((links) => links.map((link) => new URL(link.href).pathname));
+        const relativeCityHrefs = await page.locator('a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href') || '').filter((href) => /^cities\/(dubai|ras-al-khaimah)\//.test(href)));
+        if (relativeCityHrefs.length) throw new Error(path + ': base-dependent internal city links remain: ' + relativeCityHrefs.join(', '));
+        if (path === hubPath) {
+          for (const servicePath of expectedServicePaths) {
+            if (!linkPaths.includes(servicePath)) throw new Error(path + ': missing crawlable service link ' + servicePath);
+          }
+        } else if (!linkPaths.includes(hubPath)) {
+          throw new Error(path + ': missing crawlable return link to its emirate hub');
+        }
+      }
+      console.log('PASS canonical sitemap and internal crawl graph: ' + citySlug + ' hub + ' + expectedServicePaths.length + ' service pages');
+    }
+
+    // Prove browser URL resolution honors <base href="/"> for relative and absolute hrefs.
+    await page.setContent('<base href="https://alrayanpools.ae/"><a id="relative" href="cities/dubai/pool-maintenance.html">relative</a><a id="absolute" href="/cities/ras-al-khaimah/pool-cleaning.html">absolute</a>');
+    const baseResolution = await page.evaluate(() => ({
+      baseURI: document.baseURI,
+      relative: document.querySelector('#relative').href,
+      absolute: document.querySelector('#absolute').href
+    }));
+    if (baseResolution.baseURI !== 'https://alrayanpools.ae/' ||
+        baseResolution.relative !== 'https://alrayanpools.ae/cities/dubai/pool-maintenance.html' ||
+        baseResolution.absolute !== 'https://alrayanpools.ae/cities/ras-al-khaimah/pool-cleaning.html') {
+      throw new Error('Browser <base> URL resolution regression: ' + JSON.stringify(baseResolution));
+    }
+    console.log('PASS browser <base href="/"> resolution: relative and root-relative links resolve to expected canonical URLs');
+
+    // Crawl all 28 Dubai/Ras Al Khaimah pages and resolve anchors exactly as Chromium does.
+    const affectedPaths = ['/', ...['dubai', 'ras-al-khaimah'].flatMap((citySlug) => [
+      '/cities/' + citySlug + '/',
+      ...targetServiceSlugs.map((slug) => '/cities/' + citySlug + '/' + slug + '.html')
+    ])];
+    const discoveredInternalTargets = new Set();
+    let internalAnchorCount = 0;
+    const duplicateTargetAliases = [];
+    for (const sourcePath of affectedPaths) {
+      const response = await page.goto(baseUrl + sourcePath, { waitUntil: 'domcontentloaded' });
+      if (!response || response.status() !== 200) throw new Error(sourcePath + ': source page did not return HTTP 200 during link crawl');
+      const browserLinks = await page.locator('a[href]').evaluateAll((links) => links.map((link) => ({
+        raw: link.getAttribute('href'),
+        resolved: link.href,
+        baseURI: document.baseURI
+      })));
+      const sourceTargets = new Map();
+      for (const link of browserLinks) {
+        if (!link.raw) continue;
+        const target = new URL(link.resolved);
+        if (target.origin !== new URL(baseUrl).origin) continue;
+        internalAnchorCount += 1;
+        if (target.pathname === '/cities/dubai/index.html') throw new Error(sourcePath + ': non-canonical Dubai index.html link remains');
+        const normalizedPath = target.pathname.replace(/\\/g, '/');
+        const aliasKey = normalizeInternalUrlForAliasCheck(target);
+        if (sourceTargets.has(aliasKey) && sourceTargets.get(aliasKey) !== normalizedPath) {
+          duplicateTargetAliases.push({ sourcePath, target: aliasKey, hrefs: [sourceTargets.get(aliasKey), normalizedPath] });
+        } else {
+          sourceTargets.set(aliasKey, normalizedPath);
+        }
+        discoveredInternalTargets.add(normalizedPath);
+      }
+    }
+    const internalTargetResults = await Promise.all([...discoveredInternalTargets].map(async (path) => {
+      const response = await page.request.get(new URL(path, baseUrl).href);
+      return { path, status: response.status() };
+    }));
+    const brokenInternalTargets = internalTargetResults.filter((result) => result.status !== 200);
+    if (brokenInternalTargets.length) throw new Error('Broken internal targets discovered from browser-resolved Dubai/Ras Al Khaimah links: ' + JSON.stringify(brokenInternalTargets));
+    if (duplicateTargetAliases.length) throw new Error('Duplicate internal path aliases detected: ' + JSON.stringify(duplicateTargetAliases));
+    console.log('PASS browser-resolved internal link HTTP crawl: ' + affectedPaths.length + ' source pages, ' + internalAnchorCount + ' internal anchors, ' + internalTargetResults.length + ' unique targets, 0 broken responses, 0 duplicate aliases');
     let totalViolations = 0;
     let severeViolations = 0;
     for (const path of sitemapPaths) {
@@ -158,7 +271,17 @@ const emirates = [
       severeViolations += severe.length;
       const ids = result.violations.map((item) => item.id + ':' + item.impact).join(', ');
       console.log('AXE ' + path + ': ' + (ids || '0 violations'));
-      if (result.violations.length) throw new Error(path + ': Axe violations: ' + result.violations.map((item) => item.id + ' (' + item.impact + ')').join(', '));
+      if (result.violations.length) {
+        for (const violation of result.violations) {
+          const nodes = violation.nodes.map((node) => ({
+            target: node.target,
+            html: (node.html || '').slice(0, 240),
+            failureSummary: (node.failureSummary || '').slice(0, 500)
+          }));
+          console.log('AXE DETAIL ' + path + ' ' + violation.id + ': ' + JSON.stringify(nodes));
+        }
+        throw new Error(path + ': Axe violations: ' + result.violations.map((item) => item.id + ' (' + item.impact + ')').join(', '));
+      }
     }
     console.log('PASS Axe sitemap audit: ' + sitemapPaths.length + ' pages, ' + totalViolations + ' total violation instances, ' + severeViolations + ' serious/critical');
     if (totalViolations !== 0) throw new Error('Expected zero Axe violations across the sitemap, found ' + totalViolations);

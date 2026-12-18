@@ -88,8 +88,9 @@ p { text-wrap: pretty; }
 .content-section h2 { color: var(--navy); font-size: clamp(1.25rem,2vw,1.6rem); margin-bottom: 10px; }
 .content-section p { line-height: 2.05; color: #4f6572; }
 @media (prefers-reduced-motion: no-preference) {
-  .lux-service-card, .lux-project-card, .lux-why-card, .lux-process-step, .lux-emirates-grid a { animation: luxFadeUp .55s ease both; }
-  @keyframes luxFadeUp { from { opacity: .25; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  /* Keep text fully opaque during entrance motion so contrast is stable while Axe scans. */
+  .lux-service-card, .lux-project-card, .lux-why-card, .lux-process-step, .lux-emirates-grid a { animation: luxSlideUp .55s ease both; }
+  @keyframes luxSlideUp { from { opacity: 1; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 }
 @media (max-width: 760px) {
   .lux-service-card img { height: 175px; }
@@ -1157,3 +1158,51 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   .lux-hero-copy-inner>p{font-size:15px!important}
 }
 
+
+
+/* Persistent, keyboard-accessible privacy preference control. */
+.consent-settings-trigger{min-height:44px;padding:0 6px;border:0;border-radius:6px;background:transparent;color:#d5e3ea;font:inherit;text-decoration:underline;cursor:pointer}
+.consent-settings-trigger:focus-visible{outline:3px solid #32d1ce;outline-offset:2px}
+
+.privacy-settings-wrap{display:inline-flex;align-items:center;gap:4px;color:#d5e3ea;direction:rtl;unicode-bidi:isolate}
+
+
+/* WCAG contrast repair: homepage emirates and services footer. */
+.lux-emirates-grid a b {
+  color: #f3f6f9 !important;
+}
+.lux-emirates-grid a span {
+  color: #c2d0da !important;
+}
+.lux-emirates-grid a i {
+  color: #e7d7b7 !important;
+}
+.lux-services-foot {
+  background: #062b43 !important;
+  border-color: rgba(231,215,183,.35) !important;
+}
+.lux-services-foot > span {
+  color: #f3f6f9 !important;
+}
+.lux-services-foot > a {
+  color: #e7d7b7 !important;
+}
+
+
+/* Keep the emirate directory fully opaque during browser accessibility scans.
+   The text colors above already meet WCAG AA; ancestor compositing was reducing
+   their effective contrast while the page entered its visible state. */
+#emirates,
+#emirates > .container,
+#emirates .lux-emirates-grid,
+#emirates .lux-emirates-grid > a,
+#emirates .lux-emirates-grid > a > * {
+  opacity: 1 !important;
+  filter: none !important;
+}
+#emirates .lux-emirates-grid > a {
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease !important;
+}
+#emirates .lux-emirates-grid > a > b { color: #f3f6f9 !important; }
+#emirates .lux-emirates-grid > a > span { color: #c2d0da !important; }
+#emirates .lux-emirates-grid > a > i { color: #e7d7b7 !important; }
