@@ -158,7 +158,17 @@ const emirates = [
       severeViolations += severe.length;
       const ids = result.violations.map((item) => item.id + ':' + item.impact).join(', ');
       console.log('AXE ' + path + ': ' + (ids || '0 violations'));
-      if (result.violations.length) throw new Error(path + ': Axe violations: ' + result.violations.map((item) => item.id + ' (' + item.impact + ')').join(', '));
+      if (result.violations.length) {
+        for (const violation of result.violations) {
+          const nodes = violation.nodes.map((node) => ({
+            target: node.target,
+            html: (node.html || '').slice(0, 240),
+            failureSummary: (node.failureSummary || '').slice(0, 500)
+          }));
+          console.log('AXE DETAIL ' + path + ' ' + violation.id + ': ' + JSON.stringify(nodes));
+        }
+        throw new Error(path + ': Axe violations: ' + result.violations.map((item) => item.id + ' (' + item.impact + ')').join(', '));
+      }
     }
     console.log('PASS Axe sitemap audit: ' + sitemapPaths.length + ' pages, ' + totalViolations + ' total violation instances, ' + severeViolations + ' serious/critical');
     if (totalViolations !== 0) throw new Error('Expected zero Axe violations across the sitemap, found ' + totalViolations);
