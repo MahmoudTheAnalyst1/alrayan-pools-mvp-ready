@@ -180,6 +180,7 @@
       document.querySelectorAll('[data-wa-link], a[href*="wa.me"]').forEach((link) => {
         const url = new URL('https://wa.me/' + wa);
         if (service && emirate) url.searchParams.set('text', 'مرحبًا، أود الاستفسار عن خدمة ' + service + ' في ' + emirate + '.');
+        else if (emirate) url.searchParams.set('text', 'مرحبًا، أود الاستفسار عن خدمات المسابح في ' + emirate + '.');
         link.href = url.toString();
         if (link.textContent.includes('YOUR_') || link.textContent.includes('PLACEHOLDER')) link.textContent = '056 802 0563';
         const visibleLabel = link.querySelector('span')?.textContent.trim() || link.textContent.trim();
