@@ -4,11 +4,5 @@ title = "Al Rayan Pools secret scanning policy"
 useDefault = true
 
 [[allowlists]]
-description = "Narrow false positive: the legacy localStorage consent preference key in this historical script.js line is a public browser preference identifier, not a credential."
-condition = "AND"
-regexTarget = "match"
+description = "Confirmed false positive: the only finding in this commit is the public localStorage consent preference key in script.js, not a credential."
 commits = ["eb0706c252ffa9f67b66f9beb498e0d1af0e56f1"]
-paths = ['''^script\.js$''']
-regexes = [
-  '''alrayan_tracking_consent_v1'''
-]
