@@ -48,8 +48,8 @@ async function dataLayerSnapshot(page) {
       if (!image || !source) return [];
       const imageCandidates = (image.getAttribute('srcset') || image.getAttribute('src') || '').split(',');
       const sourceCandidates = (source.getAttribute('srcset') || '').split(',');
-      const imagePath = (imageCandidates[0] || '').trim().split(/\\s+/)[0];
-      const sourcePath = (sourceCandidates[0] || '').trim().split(/\\s+/)[0];
+      const imagePath = (imageCandidates[0] || '').trim().split(' ')[0];
+      const sourcePath = (sourceCandidates[0] || '').trim().split(' ')[0];
       return imagePath && sourcePath && new URL(imagePath, document.baseURI).pathname !== new URL(sourcePath, document.baseURI).pathname
         ? [{ image: imagePath, source: sourcePath, alt: image.alt }]
         : [];
