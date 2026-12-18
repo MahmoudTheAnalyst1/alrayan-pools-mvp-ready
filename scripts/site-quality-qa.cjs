@@ -146,6 +146,43 @@ const emirates = [
     const sitemap = await sitemapResponse.text();
     const sitemapPaths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
     if (sitemapPaths.length < 90) throw new Error('Expected at least 90 sitemap URLs, found ' + sitemapPaths.length);
+
+    // Regression: keep Dubai/Ras Al Khaimah discovery paths canonical and crawlable.
+    const targetServiceSlugs = services.map(([slug]) => slug);
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    const homepagePaths = await page.locator('a[href]').evaluateAll((links) => links.map((link) => new URL(link.href).pathname));
+    if (homepagePaths.includes('/cities/dubai/index.html')) throw new Error('Homepage still links to the non-canonical Dubai index.html alias');
+    for (const hubPath of ['/cities/dubai/', '/cities/ras-al-khaimah/']) {
+      if (!homepagePaths.includes(hubPath)) throw new Error('Homepage is missing a direct canonical link to ' + hubPath);
+    }
+    if (!homepagePaths.includes('/cities/ras-al-khaimah/')) throw new Error('Homepage footer/city grid does not expose the Ras Al Khaimah hub');
+
+    for (const citySlug of ['dubai', 'ras-al-khaimah']) {
+      const hubPath = '/cities/' + citySlug + '/';
+      const expectedServicePaths = targetServiceSlugs.map((slug) => '/cities/' + citySlug + '/' + slug + '.html');
+      for (const path of [hubPath, ...expectedServicePaths]) {
+        if (!sitemapPaths.includes(path)) throw new Error(path + ': missing from XML sitemap');
+        const response = await page.goto(baseUrl + path, { waitUntil: 'domcontentloaded' });
+        if (!response || response.status() !== 200) throw new Error(path + ': target URL did not return HTTP 200');
+        if (response.url() !== baseUrl + path) throw new Error(path + ': unexpected redirect or URL normalization to ' + response.url());
+        const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+        const expectedCanonical = 'https://alrayanpools.ae' + path;
+        if (canonical !== expectedCanonical) throw new Error(path + ': canonical mismatch (' + canonical + ')');
+        const robots = (await page.locator('meta[name="robots"]').getAttribute('content') || '').toLowerCase();
+        if (!robots.includes('index') || robots.includes('noindex')) throw new Error(path + ': robots meta does not permit indexing');
+        const xRobots = (response.headers()['x-robots-tag'] || '').toLowerCase();
+        if (xRobots.includes('noindex')) throw new Error(path + ': X-Robots-Tag blocks indexing');
+        const linkPaths = await page.locator('a[href]').evaluateAll((links) => links.map((link) => new URL(link.href).pathname));
+        if (path === hubPath) {
+          for (const servicePath of expectedServicePaths) {
+            if (!linkPaths.includes(servicePath)) throw new Error(path + ': missing crawlable service link ' + servicePath);
+          }
+        } else if (!linkPaths.includes(hubPath)) {
+          throw new Error(path + ': missing crawlable return link to its emirate hub');
+        }
+      }
+      console.log('PASS canonical sitemap and internal crawl graph: ' + citySlug + ' hub + ' + expectedServicePaths.length + ' service pages');
+    }
     let totalViolations = 0;
     let severeViolations = 0;
     for (const path of sitemapPaths) {
