@@ -184,6 +184,7 @@ async function dataLayerSnapshot(page) {
     assert.equal(events.filter((item) => item.kind === 'event' && item.name === 'click_call').length, callCountBeforeWithdrawal,
       'analytics event continued after analytics withdrawal');
 
+    const requestsBeforeMarketingOnly = thirdPartyRequests.length;
     await page.locator('[data-open-consent-settings]').click();
     await page.locator('.consent-banner').waitFor();
     await page.locator('input[name="marketing"]').check();
@@ -191,10 +192,11 @@ async function dataLayerSnapshot(page) {
     saved = await page.evaluate(() => JSON.parse(localStorage.getItem('alrayan_consent_v2')));
     assert.equal(saved.analytics, 'denied');
     assert.equal(saved.marketing, 'granted', 'marketing acceptance implicitly accepted analytics');
-    assert.ok(thirdPartyRequests.some((url) => url.includes('clarity.ms/tag/abcde')), 'configured Clarity did not load after marketing consent');
-    assert.ok(thirdPartyRequests.some((url) => url.includes('connect.facebook.net/en_US/fbevents.js')), 'configured Meta Pixel did not load after marketing consent');
-    assert.ok(!thirdPartyRequests.some((url) => url.includes('gtm.js')), 'GTM loaded without analytics permission although its container may include analytics');
-    assert.ok(!thirdPartyRequests.some((url) => url.includes('gtag/js')), 'GA4 loaded without analytics permission');
+    const marketingOnlyRequests = thirdPartyRequests.slice(requestsBeforeMarketingOnly);
+    assert.ok(marketingOnlyRequests.some((url) => url.includes('clarity.ms/tag/abcde')), 'configured Clarity did not load after marketing consent');
+    assert.ok(marketingOnlyRequests.some((url) => url.includes('connect.facebook.net/en_US/fbevents.js')), 'configured Meta Pixel did not load after marketing consent');
+    assert.ok(!marketingOnlyRequests.some((url) => url.includes('gtm.js')), 'GTM loaded without analytics permission although its container may include analytics');
+    assert.ok(!marketingOnlyRequests.some((url) => url.includes('gtag/js')), 'GA4 loaded without analytics permission');
 
     const fbqCalls = () => page.evaluate(() => (window.fbq && window.fbq.queue ? window.fbq.queue.map((args) => Array.from(args)) : []));
     await page.locator('[data-open-consent-settings]').click();
@@ -263,8 +265,6 @@ async function dataLayerSnapshot(page) {
     assert.equal(await legacyPage.evaluate(() => localStorage.getItem('alrayan_consent_v2')), null);
     await legacyContext.close();
     console.log('PASS independent consent: default deny, analytics-only, marketing-only, both, independent withdrawal, persistence, safe legacy migration, no fake/duplicate leads');
-    console.log('PASS independent consent: default deny, analytics-only, marketing-only, both, independent withdrawal, persistence, safe legacy migration, no fake/duplicate leads');
-    await context.close();
   } finally {
     await browser.close();
   }
