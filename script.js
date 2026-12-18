@@ -104,7 +104,9 @@
   };
 
   const installConsentSettingsTrigger = () => {
-    const footer = document.querySelector('.footer .copyright');
+    const footer = document.querySelector('.footer .copyright')
+      || document.querySelector('.lux-footer-bottom')
+      || document.querySelector('footer');
     if (!footer || footer.querySelector('[data-open-consent-settings]')) return;
     const trigger = document.createElement('button');
     trigger.type = 'button';
@@ -113,7 +115,10 @@
     trigger.textContent = 'إعدادات الخصوصية';
     trigger.setAttribute('aria-label', 'تغيير إعدادات الموافقة على القياس');
     trigger.addEventListener('click', () => showConsentBanner(true));
-    footer.append(document.createTextNode(' · '), trigger);
+    const wrapper = document.createElement('span');
+    wrapper.className = 'privacy-settings-wrap';
+    wrapper.append(document.createTextNode(' · '), trigger);
+    footer.appendChild(wrapper);
   };
 
   const showConsentBanner = (force = false) => {
