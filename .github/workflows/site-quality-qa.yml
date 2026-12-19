@@ -8,6 +8,11 @@ on:
       - 'index.html'
       - 'script.js'
       - 'cities/**'
+      - 'en/**'
+      - 'guides/**'
+      - 'sitemap.xml'
+      - 'scripts/validate_seo.py'
+      - 'scripts/validate_pr9.py'
       - 'style.css'
       - 'assets/**'
       - 'scripts/site-quality-qa.cjs'
@@ -78,9 +83,9 @@ jobs:
           done
           cat /tmp/alrayan-quality-http.log
           exit 1
-      - name: Validate JSON-LD on all 91 service pages
+      - name: Validate JSON-LD on 91 Arabic services and 7 English landing pages
         run: node scripts/validate_service_jsonld.cjs
-      - name: Test all 91 service pages, Dubai quote journeys, full sitemap Axe and accessibility
+      - name: Test Arabic service journeys, English landing pages, full sitemap Axe and accessibility
         env:
           BASE_URL: http://127.0.0.1:4173
         run: node scripts/site-quality-qa.cjs

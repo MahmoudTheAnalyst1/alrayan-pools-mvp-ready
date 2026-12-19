@@ -103,8 +103,9 @@ for page in pages:
     elif not parser.canonicals[0].startswith(SITE):
         errors.append(f"{rel}: canonical is outside custom domain: {parser.canonicals[0]}")
 
-    if not parser.lang.startswith("ar") or parser.direction.lower() != "rtl":
-        errors.append(f"{rel}: Arabic lang/RTL declaration missing")
+    language_ok = (parser.lang.lower().startswith("ar") and parser.direction.lower() == "rtl") or (parser.lang.lower().startswith("en") and parser.direction.lower() == "ltr")
+    if not language_ok:
+        errors.append(f"{rel}: expected Arabic/RTL or English/LTR language declaration")
     if not noindex and parser.h1 != 1:
         errors.append(f"{rel}: expected exactly one H1, found {parser.h1}")
 
