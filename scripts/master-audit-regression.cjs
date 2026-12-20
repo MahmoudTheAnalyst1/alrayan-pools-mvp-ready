@@ -212,7 +212,7 @@ async function dataLayerSnapshot(page) {
     const marketingOnlyRequests = thirdPartyRequests.slice(requestsBeforeMarketingOnly);
     assert.ok(marketingOnlyRequests.some((url) => url.includes('clarity.ms/tag/abcde')), 'configured Clarity did not load after marketing consent');
     assert.ok(marketingOnlyRequests.some((url) => url.includes('connect.facebook.net/en_US/fbevents.js')), 'configured Meta Pixel did not load after marketing consent');
-    assert.ok(!marketingOnlyRequests.some((url) => url.includes('gtm.js')), 'GTM loaded without analytics permission although its container may include analytics');
+    assert.ok(marketingOnlyRequests.some((url) => url.includes('gtm.js?id=GTM-TEST123')), 'GTM did not load after marketing consent');
     assert.ok(!marketingOnlyRequests.some((url) => url.includes('gtag/js')), 'GA4 loaded without analytics permission');
 
     const fbqCalls = () => page.evaluate(() => (window.fbq && window.fbq.queue ? window.fbq.queue.map((args) => Array.from(args)) : []));
@@ -221,6 +221,7 @@ async function dataLayerSnapshot(page) {
     await page.locator('input[name="marketing"]').uncheck();
     await page.locator('[data-consent-save]').click();
     assert.ok((await fbqCalls()).some((args) => args[0] === 'consent' && args[1] === 'revoke'), 'Meta Pixel consent was not revoked');
+    assert.equal(await page.locator('#alrayan-gtm').count(), 0, 'GTM loader remained after marketing consent withdrawal');
     const leadCallsAfterWithdrawal = (await fbqCalls()).filter((args) => args[0] === 'track' && args[1] === 'Lead').length;
     assert.equal(leadCallsAfterWithdrawal, 0, 'marketing Lead event was emitted without an opted-in confirmed lead');
 
@@ -230,7 +231,7 @@ async function dataLayerSnapshot(page) {
     await page.locator('input[name="marketing"]').check();
     await page.locator('[data-consent-save]').click();
     await page.waitForFunction(() => !!document.getElementById('alrayan-ga4') && !!document.getElementById('alrayan-gtm'));
-    assert.ok(thirdPartyRequests.some((url) => url.includes('gtm.js?id=GTM-TEST123')), 'GTM did not load after both required permissions');
+    assert.ok(thirdPartyRequests.some((url) => url.includes('gtm.js?id=GTM-TEST123')), 'GTM did not load after marketing consent');
     const gaConfigCountBeforeRepeat = (await dataLayerSnapshot(page)).filter((item) => item.kind === 'command' && item.name === 'config' && item.action === 'G-TEST12345').length;
     const metaInitCountBeforeRepeat = (await fbqCalls()).filter((args) => args[0] === 'init').length;
     const metaPageViewCountBeforeRepeat = (await fbqCalls()).filter((args) => args[0] === 'track' && args[1] === 'PageView').length;
