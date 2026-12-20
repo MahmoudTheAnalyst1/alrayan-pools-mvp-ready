@@ -18,7 +18,7 @@
 - PR #38 was merged into that commit.
 - The production commit's GitHub Actions package/validation workflow and visual-review screenshot workflow both completed successfully.
 - The live homepage was retrievable and rendered by the web inspection. The live sitemap and robots.txt were not independently retrievable through that browser fetch, so their content was verified from the production repository source instead.
-- Current production sitemap: 108 unique URLs; 100 had `lastmod=2026-12-18`, 8 had `lastmod=2026-12-19` before this branch. The current branch updates lastmod to 2026-12-20 for the homepage, the English general services page, and the 11 Dubai pages changed by PR #38.
+- Current production sitemap: 108 unique URLs; 100 had `lastmod=2026-12-18`, 8 had `lastmod=2026-12-19` before this branch. The current branch updates lastmod to 2026-12-20 for the homepage, the English general services page, the privacy policy, and the 11 Dubai pages changed by PR #38.
 
 ## 2. Search Console baseline
 
@@ -122,7 +122,8 @@ Static/CI checks on the production build previously verified:
 2. The English general page's metadata and service copy under-described design, equipment supply and installation. The page now explicitly describes design planning and supply/installation of pumps, filters and related equipment, with the scope confirmed after reviewing the pool system. No stock, guarantee or delivery promise was added.
 3. The homepage menu label `مشاريع مميزة` / `المشاريع` pointed to a visual-reference section, not verified completed projects. It is now labelled `نماذج بصرية`, while existing disclaimers that the photos are illustrative remain.
 4. Sitemap lastmod values were stale for the 11 Dubai pages modified by PR #38. The homepage and English services page were also changed on this branch. Their lastmod values are updated to 2026-12-20; other URLs are unchanged.
-5. Added CI checks for English service coverage, repeated assessment copy, and marketing-only GTM loading.
+5. The privacy policy previously required analytics consent before GTM, while the revised code reserves GTM for marketing tags only. The policy now accurately describes independent GA4/analytics and GTM/marketing consent.
+6. Added CI checks for English service coverage, repeated assessment copy, privacy-policy consent wording, and marketing-only GTM loading.
 
 ## 4. Search-intent map and existing landing pages
 
