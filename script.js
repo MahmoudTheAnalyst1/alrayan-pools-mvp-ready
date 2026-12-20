@@ -104,6 +104,13 @@
 
   const loadMarketing = () => {
     if (!hasConsent('marketing')) return;
+    // GTM is reserved for marketing tags only; direct GA4 remains owned by loadAnalytics().
+    // Do not place GA4 or other analytics tags in this container.
+    if (isConfigured(CONFIG.gtmId, /^GTM-[A-Z0-9]+$/) && !document.getElementById('alrayan-gtm')) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+      loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(CONFIG.gtmId), 'alrayan-gtm');
+    }
     if (isConfigured(CONFIG.clarityProjectId, /^[a-z0-9]{5,20}$/i)) {
       if (typeof window.clarity === 'function') {
         window.clarity('consent', true);
@@ -132,13 +139,6 @@
         window.__alRayanMetaInitialized = true;
       }
     }
-    // GTM may contain analytics and marketing tags; require both permissions.
-    if (hasConsent('analytics') && isConfigured(CONFIG.gtmId, /^GTM-[A-Z0-9]+$/)
-        && !document.getElementById('alrayan-gtm')) {
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-      loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(CONFIG.gtmId), 'alrayan-gtm');
-    }
   };
 
   const revokeAnalytics = () => {
@@ -148,8 +148,6 @@
     updateGoogleConsent();
     const ga = document.getElementById('alrayan-ga4');
     if (ga) ga.remove();
-    const gtm = document.getElementById('alrayan-gtm');
-    if (gtm) gtm.remove();
     // A script already executed cannot be unloaded; Consent Mode, GA disable flags and event gates stop subsequent collection.
   };
   const revokeMarketing = () => {
