@@ -46,7 +46,7 @@ Only seven query rows were returned across the 16-month window, all with zero cl
 
 The query/page report is privacy-thresholded and does not expose every query behind the country/page totals. Do not infer that the seven rows explain all 14 UAE impressions or the four homepage clicks.
 
-For the latest three months (2026-09-17 to 2026-12-17), Search Console returned 18 total impressions and 4 clicks in the available country/page data. The date report contains only 16 and 17 December rows (8 and 10 impressions respectively). Query reporting remains very sparse; it does not establish broad visibility for UAE pool-service searches.
+For the latest three months (2026-09-17 to 2026-12-17), the country and date dimensions each returned 18 impressions and 4 clicks; the date rows were 16 and 17 December (8 and 10 impressions respectively). The page dimension returned 25 impressions and 4 clicks across eight URLs: homepage (9 impressions / 4 clicks), Ajman building (1), Ajman design (1), Dubai construction (8), Dubai maintenance (1), Dubai renovation (3), Fujairah equipment installation (1), and Sharjah maintenance (1). The seven visible query/page rows remained the same as the 16-month list and all had zero clicks. Dimension-specific totals are not perfectly reconcilable, so do not add them together or infer a query for a page where GSC has not exposed one. Query reporting remains very sparse; it does not establish broad visibility for UAE pool-service searches.
 
 ### Index inspection of all 108 sitemap URLs
 
