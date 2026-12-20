@@ -35,6 +35,16 @@ const emirates = [
     // Avoid transient scroll-reveal opacity during color-contrast auditing.
     await page.emulateMedia({ reducedMotion: 'reduce' });
 
+    const privacyResponse = await page.goto(baseUrl + '/privacy.html', { waitUntil: 'domcontentloaded' });
+    if (!privacyResponse || privacyResponse.status() !== 200) throw new Error('Privacy policy did not return HTTP 200');
+    const privacyText = await page.locator('main').innerText();
+    if (!privacyText.includes('لا تُحمّل أداة GA4 إلا بعد موافقتك الصريحة على التحليلات')
+        || !privacyText.includes('ولا تُحمّل أدوات التسويق المهيأة مثل Google Tag Manager أو Meta Pixel أو Clarity إلا بعد موافقتك على التسويق')
+        || !privacyText.includes('ولا تُضاف إليها وسوم GA4 أو التحليلات')) {
+      throw new Error('Privacy policy does not match the analytics-only GA4 / marketing-only GTM consent implementation');
+    }
+    console.log('PASS privacy policy accurately describes independent analytics and marketing consent');
+
     // Verify service/emirate context on all 91 existing service pages.
     for (const [citySlug, cityName] of emirates) {
       for (const [slug, label] of services) {
