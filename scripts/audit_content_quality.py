@@ -21,6 +21,7 @@ class PageParser(HTMLParser):
         self.h1 = 0
         self.h2 = 0
         self.internal_links = 0
+        self.hrefs = set()
         self.missing_alt = 0
         self.faq_count = 0
         self.text_parts = []
@@ -48,6 +49,8 @@ class PageParser(HTMLParser):
             self.missing_alt += 1
         if tag == "a":
             href = attrs.get("href", "").strip()
+            if href:
+                self.hrefs.add(href)
             parts = urlsplit(href)
             if href and not href.startswith("#") and parts.scheme not in {"http", "https", "mailto", "tel", "sms"} and not parts.netloc:
                 self.internal_links += 1
@@ -82,9 +85,13 @@ class PageParser(HTMLParser):
 
 pages = sorted(p for p in ROOT.rglob("*.html") if not any(x in p.parts for x in (".git", "templates", "docs")) and p.name != "404.html")
 records = []
+escaped_faq_separator_pages = []
 for page in pages:
     parser = PageParser()
-    parser.feed(page.read_text(encoding="utf-8"))
+    source = page.read_text(encoding="utf-8")
+    parser.feed(source)
+    if re.search(r"</details>\s*\\n\s*<details", source, re.I):
+        escaped_faq_separator_pages.append(page.relative_to(ROOT).as_posix())
     if "noindex" in parser.robots:
         continue
     records.append({
@@ -97,6 +104,7 @@ for page in pages:
         "faqs": parser.faq_count,
         "title": parser.title,
         "description": parser.description,
+        "hrefs": parser.hrefs,
     })
 
 content_records = [r for r in records if r["path"] != "privacy.html"]
@@ -114,6 +122,31 @@ for record in records:
         description_map[record["description"]].append(record["path"])
 
 errors = []
+if escaped_faq_separator_pages:
+    errors.append("literal escaped newline between visible FAQ entries: " + " | ".join(escaped_faq_separator_pages))
+
+emirates = ["dubai", "abu-dhabi", "sharjah", "ajman", "ras-al-khaimah", "fujairah", "umm-al-quwain"]
+services = [
+    "equipment-installation", "equipment-supply", "filter-maintenance", "leak-detection",
+    "pool-building", "pool-cleaning", "pool-construction", "pool-design", "pool-maintenance",
+    "pool-renovation", "pool-repair", "pump-maintenance", "water-disinfection",
+]
+record_by_path = {record["path"]: record for record in records}
+for emirate in emirates:
+    hub_path = f"cities/{emirate}/index.html"
+    hub = record_by_path.get(hub_path)
+    if not hub:
+        errors.append(f"{hub_path}: emirate hub is missing from the indexable page set")
+        continue
+    hub_targets = {urlsplit(href).path.lstrip("/") for href in hub["hrefs"]}
+    missing_targets = [
+        f"cities/{emirate}/{service}.html"
+        for service in services
+        if f"cities/{emirate}/{service}.html" not in hub_targets
+    ]
+    if missing_targets:
+        errors.append(f"{hub_path}: missing links to service pages: " + " | ".join(missing_targets))
+
 for r in records:
     if r["h1"] != 1:
         errors.append(f'{r["path"]}: expected 1 H1, found {r["h1"]}')
@@ -143,6 +176,8 @@ print(f"Pages with fewer than 300 words: {sum(r['words'] < 300 for r in content_
 print(f"Pages with fewer than 8 internal links: {sum(r['links'] < 8 for r in records)}")
 print(f"Missing image alt attributes: {sum(r['missing_alt'] for r in records)}")
 print(f"Duplicate titles/descriptions: {len(duplicate_titles)}/{len(duplicate_descriptions)}")
+print(f"Emirate hub service links checked: {len(emirates)} hubs x {len(services)} services")
+print(f"Pages with literal escaped FAQ separators: {len(escaped_faq_separator_pages)}")
 draft_indexable = []
 for page in pages:
     source = page.read_text(encoding='utf-8')

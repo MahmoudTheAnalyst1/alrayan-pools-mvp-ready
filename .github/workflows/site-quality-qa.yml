@@ -12,6 +12,7 @@ on:
       - 'guides/**'
       - 'sitemap.xml'
       - 'scripts/validate_seo.py'
+      - 'scripts/audit_content_quality.py'
       - 'scripts/validate_pr9.py'
       - 'style.css'
       - 'assets/**'
