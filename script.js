@@ -104,6 +104,22 @@
 
   const loadMarketing = () => {
     if (!hasConsent('marketing')) return;
+    // Establish Consent Mode even when marketing consent is granted without analytics consent.
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
+    if (!window.__alRayanConsentDefaultsSet) {
+      window.gtag('consent', 'default', {
+        analytics_storage: 'denied', ad_storage: 'denied',
+        ad_user_data: 'denied', ad_personalization: 'denied'
+      });
+      window.__alRayanConsentDefaultsSet = true;
+    }
+    window.gtag('consent', 'update', {
+      analytics_storage: hasConsent('analytics') ? 'granted' : 'denied',
+      ad_storage: 'granted',
+      ad_user_data: 'granted',
+      ad_personalization: 'granted'
+    });
     // GTM is reserved for marketing tags only; direct GA4 remains owned by loadAnalytics().
     // Do not place GA4 or other analytics tags in this container.
     if (isConfigured(CONFIG.gtmId, /^GTM-[A-Z0-9]+$/) && !document.getElementById('alrayan-gtm')) {
