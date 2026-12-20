@@ -121,7 +121,7 @@ Static/CI checks on the production build previously verified:
 1. The English general services landing page had a repeated assessment-scope sentence. It is now a single coherent paragraph.
 2. The English general page's metadata and service copy under-described design, equipment supply and installation. The page now explicitly describes design planning and supply/installation of pumps, filters and related equipment, with the scope confirmed after reviewing the pool system. No stock, guarantee or delivery promise was added.
 3. The homepage menu label `مشاريع مميزة` / `المشاريع` pointed to a visual-reference section, not verified completed projects. It is now labelled `نماذج بصرية`, while existing disclaimers that the photos are illustrative remain.
-4. Sitemap lastmod values were stale for the 11 Dubai pages modified by PR #38. The homepage and English services page were also changed on this branch. Their lastmod values are updated to 2026-12-20; other URLs are unchanged.
+4. Corrected 14 sitemap lastmod values to 2026-12-20: the 11 Dubai pages changed by PR #38, the homepage, the English general services page, and the privacy policy. Other URL dates are unchanged.
 5. The privacy policy previously required analytics consent before GTM, while the revised code reserves GTM for marketing tags only. The policy now accurately describes independent GA4/analytics and GTM/marketing consent.
 6. Added CI checks for English service coverage, repeated assessment copy, privacy-policy consent wording, and marketing-only GTM loading.
 
