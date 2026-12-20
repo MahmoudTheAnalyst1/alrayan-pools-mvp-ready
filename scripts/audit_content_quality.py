@@ -90,7 +90,7 @@ for page in pages:
     parser = PageParser()
     source = page.read_text(encoding="utf-8")
     parser.feed(source)
-    if re.search(r"</details>\\s*\\\\n\\s*<details", source, re.I):
+    if re.search(r"</details>\s*\\n\s*<details", source, re.I):
         escaped_faq_separator_pages.append(page.relative_to(ROOT).as_posix())
     if "noindex" in parser.robots:
         continue
