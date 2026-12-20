@@ -35,6 +35,28 @@ const emirates = [
     // Avoid transient scroll-reveal opacity during color-contrast auditing.
     await page.emulateMedia({ reducedMotion: 'reduce' });
 
+    const privacyResponse = await page.goto(baseUrl + '/privacy.html', { waitUntil: 'domcontentloaded' });
+    if (!privacyResponse || privacyResponse.status() !== 200) throw new Error('Privacy policy did not return HTTP 200');
+    const privacyText = await page.locator('main').innerText();
+    if (!privacyText.includes('لا تُحمّل أداة GA4 إلا بعد موافقتك الصريحة على التحليلات')
+        || !privacyText.includes('ولا تُحمّل أدوات التسويق المهيأة مثل Google Tag Manager أو Meta Pixel أو Clarity إلا بعد موافقتك على التسويق')
+        || !privacyText.includes('ولا تُضاف إليها وسوم GA4 أو التحليلات')) {
+      throw new Error('Privacy policy does not match the analytics-only GA4 / marketing-only GTM consent implementation');
+    }
+    console.log('PASS privacy policy accurately describes independent analytics and marketing consent');
+
+    const homeResponse = await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    if (!homeResponse || homeResponse.status() !== 200) throw new Error('Homepage did not return HTTP 200');
+    const heroPhone = page.locator('a[data-phone-link][data-cta="lux_hero_phone"]');
+    const heroWhatsApp = page.locator('a[data-wa-link][data-cta="lux_hero_whatsapp"]');
+    if (await heroPhone.count() !== 1 || await heroPhone.getAttribute('href') !== 'tel:+971568020563') {
+      throw new Error('Homepage hero must expose the verified direct phone CTA');
+    }
+    if (await heroWhatsApp.count() !== 1 || !(await heroWhatsApp.getAttribute('href')).startsWith('https://wa.me/971568020563')) {
+      throw new Error('Homepage hero must expose the verified WhatsApp CTA');
+    }
+    console.log('PASS homepage hero exposes verified phone and WhatsApp contact actions');
+
     // Verify service/emirate context on all 91 existing service pages.
     for (const [citySlug, cityName] of emirates) {
       for (const [slug, label] of services) {
@@ -349,6 +371,14 @@ const emirates = [
       if (!info.title || info.title.length > 60 || !info.description || info.description.length > 160) throw new Error(path + ': title or description invalid');
       if (info.h1 !== 1 || info.canonical !== 'https://alrayanpools.ae' + path) throw new Error(path + ': H1/canonical mismatch');
       if (!info.call || !info.whatsapp) throw new Error(path + ': phone or WhatsApp contact link missing');
+      if (path === '/en/pool-services-uae.html') {
+        const visibleText = (await page.locator('main').innerText()).toLowerCase();
+        for (const phrase of ['design and construction', 'pool pumps', 'filters', 'supplying and installing']) {
+          if (!visibleText.includes(phrase)) throw new Error(path + ': missing visible English service coverage phrase: ' + phrase);
+        }
+        const assessmentPhrase = 'the proposal should clarify the work included, materials, tests and exclusions before approval.';
+        if (visibleText.split(assessmentPhrase).length - 1 !== 1) throw new Error(path + ': duplicate or missing assessment-scope copy');
+      }
       const links = await page.locator('a[href]').evaluateAll(nodes => nodes.filter(a => { try { return new URL(a.getAttribute('href'), window.location.href).origin === window.location.origin; } catch (_) { return false; } }).length);
       if (links < 8) throw new Error(path + ': fewer than 8 crawlable internal links');
     }

@@ -169,6 +169,37 @@ async function dataLayerSnapshot(page) {
     assert.equal(await page.locator('.consent-banner').count(), 0, 'reject-all choice was not persisted');
     assert.equal(await page.locator('#alrayan-ga4, #alrayan-gtm').count(), 0, 'tags loaded after reject-all');
 
+    const fbqCalls = () => page.evaluate(() => (window.fbq && window.fbq.queue ? window.fbq.queue.map((args) => Array.from(args)) : []));
+    const requestsBeforeMarketingOnly = thirdPartyRequests.length;
+    await page.locator('[data-open-consent-settings]').click();
+    await page.locator('.consent-banner').waitFor();
+    await page.locator('input[name="marketing"]').check();
+    await page.locator('[data-consent-save]').click();
+    saved = await page.evaluate(() => JSON.parse(localStorage.getItem('alrayan_consent_v2')));
+    assert.equal(saved.analytics, 'denied');
+    assert.equal(saved.marketing, 'granted', 'marketing acceptance implicitly accepted analytics');
+    const marketingOnlyRequests = thirdPartyRequests.slice(requestsBeforeMarketingOnly);
+    assert.ok(marketingOnlyRequests.some((url) => url.includes('clarity.ms/tag/abcde')), 'configured Clarity did not load after marketing consent');
+    assert.ok(marketingOnlyRequests.some((url) => url.includes('connect.facebook.net/en_US/fbevents.js')), 'configured Meta Pixel did not load after marketing consent');
+    assert.ok(marketingOnlyRequests.some((url) => url.includes('gtm.js?id=GTM-TEST123')), 'GTM did not load after marketing consent');
+    assert.ok(!marketingOnlyRequests.some((url) => url.includes('gtag/js')), 'GA4 loaded without analytics permission');
+    const marketingConsentCommands = await dataLayerSnapshot(page);
+    assert.ok(marketingConsentCommands.some((item) => item.kind === 'command' && item.name === 'consent' && item.action === 'default'),
+      'Consent Mode defaults were not initialized for marketing-only consent');
+    const marketingConsentUpdate = marketingConsentCommands.filter((item) => item.kind === 'command' && item.name === 'consent' && item.action === 'update').at(-1);
+    assert.equal(marketingConsentUpdate?.params?.analytics_storage, 'denied', 'analytics storage was not denied for marketing-only consent');
+    assert.equal(marketingConsentUpdate?.params?.ad_storage, 'granted', 'ad storage was not granted after marketing consent');
+
+    await page.locator('[data-open-consent-settings]').click();
+    await page.locator('.consent-banner').waitFor();
+    await page.locator('input[name="marketing"]').uncheck();
+    await page.locator('[data-consent-save]').click();
+    assert.ok((await fbqCalls()).some((args) => args[0] === 'consent' && args[1] === 'revoke'), 'Meta Pixel consent was not revoked');
+    assert.equal(await page.locator('#alrayan-gtm').count(), 0, 'GTM loader remained after marketing consent withdrawal');
+    const leadCallsAfterWithdrawal = (await fbqCalls()).filter((args) => args[0] === 'track' && args[1] === 'Lead').length;
+    assert.equal(leadCallsAfterWithdrawal, 0, 'marketing Lead event was emitted without an opted-in confirmed lead');
+    thirdPartyRequests.length = 0;
+
     await page.locator('[data-open-consent-settings]').click();
     await page.locator('.consent-banner').waitFor();
     await page.locator('input[name="analytics"]').check();
@@ -201,28 +232,7 @@ async function dataLayerSnapshot(page) {
     assert.equal(events.filter((item) => item.kind === 'event' && item.name === 'click_call').length, callCountBeforeWithdrawal,
       'analytics event continued after analytics withdrawal');
 
-    const requestsBeforeMarketingOnly = thirdPartyRequests.length;
-    await page.locator('[data-open-consent-settings]').click();
-    await page.locator('.consent-banner').waitFor();
-    await page.locator('input[name="marketing"]').check();
-    await page.locator('[data-consent-save]').click();
-    saved = await page.evaluate(() => JSON.parse(localStorage.getItem('alrayan_consent_v2')));
-    assert.equal(saved.analytics, 'denied');
-    assert.equal(saved.marketing, 'granted', 'marketing acceptance implicitly accepted analytics');
-    const marketingOnlyRequests = thirdPartyRequests.slice(requestsBeforeMarketingOnly);
-    assert.ok(marketingOnlyRequests.some((url) => url.includes('clarity.ms/tag/abcde')), 'configured Clarity did not load after marketing consent');
-    assert.ok(marketingOnlyRequests.some((url) => url.includes('connect.facebook.net/en_US/fbevents.js')), 'configured Meta Pixel did not load after marketing consent');
-    assert.ok(!marketingOnlyRequests.some((url) => url.includes('gtm.js')), 'GTM loaded without analytics permission although its container may include analytics');
-    assert.ok(!marketingOnlyRequests.some((url) => url.includes('gtag/js')), 'GA4 loaded without analytics permission');
 
-    const fbqCalls = () => page.evaluate(() => (window.fbq && window.fbq.queue ? window.fbq.queue.map((args) => Array.from(args)) : []));
-    await page.locator('[data-open-consent-settings]').click();
-    await page.locator('.consent-banner').waitFor();
-    await page.locator('input[name="marketing"]').uncheck();
-    await page.locator('[data-consent-save]').click();
-    assert.ok((await fbqCalls()).some((args) => args[0] === 'consent' && args[1] === 'revoke'), 'Meta Pixel consent was not revoked');
-    const leadCallsAfterWithdrawal = (await fbqCalls()).filter((args) => args[0] === 'track' && args[1] === 'Lead').length;
-    assert.equal(leadCallsAfterWithdrawal, 0, 'marketing Lead event was emitted without an opted-in confirmed lead');
 
     await page.locator('[data-open-consent-settings]').click();
     await page.locator('.consent-banner').waitFor();
@@ -230,7 +240,7 @@ async function dataLayerSnapshot(page) {
     await page.locator('input[name="marketing"]').check();
     await page.locator('[data-consent-save]').click();
     await page.waitForFunction(() => !!document.getElementById('alrayan-ga4') && !!document.getElementById('alrayan-gtm'));
-    assert.ok(thirdPartyRequests.some((url) => url.includes('gtm.js?id=GTM-TEST123')), 'GTM did not load after both required permissions');
+    assert.ok(thirdPartyRequests.some((url) => url.includes('gtm.js?id=GTM-TEST123')), 'GTM did not load after marketing consent');
     const gaConfigCountBeforeRepeat = (await dataLayerSnapshot(page)).filter((item) => item.kind === 'command' && item.name === 'config' && item.action === 'G-TEST12345').length;
     const metaInitCountBeforeRepeat = (await fbqCalls()).filter((args) => args[0] === 'init').length;
     const metaPageViewCountBeforeRepeat = (await fbqCalls()).filter((args) => args[0] === 'track' && args[1] === 'PageView').length;
@@ -269,8 +279,10 @@ async function dataLayerSnapshot(page) {
     await page.locator('.consent-banner').waitFor();
     await page.locator('input[name="analytics"]').uncheck();
     await page.locator('[data-consent-save]').click();
-    assert.equal(await page.locator('#alrayan-ga4, #alrayan-gtm').count(), 0,
-      'GA4/GTM remained active after analytics withdrawal while marketing remained accepted');
+    assert.equal(await page.locator('#alrayan-ga4').count(), 0,
+      'GA4 loader remained active after analytics withdrawal');
+    assert.equal(await page.locator('#alrayan-gtm').count(), 1,
+      'GTM marketing container was removed even though marketing consent remained accepted');
     assert.equal(await page.evaluate(() => window['ga-disable-G-TEST12345']), true,
       'GA4 disable flag was not set after analytics withdrawal with marketing still accepted');
     assert.ok((await fbqCalls()).some((args) => args[0] === 'consent' && args[1] === 'grant'),

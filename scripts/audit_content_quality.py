@@ -122,6 +122,14 @@ for record in records:
         description_map[record["description"]].append(record["path"])
 
 errors = []
+english_services_path = ROOT / "en" / "pool-services-uae.html"
+english_services = english_services_path.read_text(encoding="utf-8").lower()
+for required_phrase in ("design and construction", "pool pumps", "filters", "supplying and installing"):
+    if required_phrase not in english_services:
+        errors.append(f"en/pool-services-uae.html: missing English service coverage phrase: {required_phrase}")
+assessment_phrase = "the proposal should clarify the work included, materials, tests and exclusions before approval."
+if english_services.count(assessment_phrase) != 1:
+    errors.append("en/pool-services-uae.html: repeated or missing assessment-scope paragraph")
 if escaped_faq_separator_pages:
     errors.append("literal escaped newline between visible FAQ entries: " + " | ".join(escaped_faq_separator_pages))
 
