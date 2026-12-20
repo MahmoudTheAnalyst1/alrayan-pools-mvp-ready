@@ -349,6 +349,14 @@ const emirates = [
       if (!info.title || info.title.length > 60 || !info.description || info.description.length > 160) throw new Error(path + ': title or description invalid');
       if (info.h1 !== 1 || info.canonical !== 'https://alrayanpools.ae' + path) throw new Error(path + ': H1/canonical mismatch');
       if (!info.call || !info.whatsapp) throw new Error(path + ': phone or WhatsApp contact link missing');
+      if (path === '/en/pool-services-uae.html') {
+        const visibleText = (await page.locator('main').innerText()).toLowerCase();
+        for (const phrase of ['design and construction', 'pool pumps', 'filters', 'supplying and installing']) {
+          if (!visibleText.includes(phrase)) throw new Error(path + ': missing visible English service coverage phrase: ' + phrase);
+        }
+        const assessmentPhrase = 'the proposal should clarify the work included, materials, tests and exclusions before approval.';
+        if (visibleText.split(assessmentPhrase).length - 1 !== 1) throw new Error(path + ': duplicate or missing assessment-scope copy');
+      }
       const links = await page.locator('a[href]').evaluateAll(nodes => nodes.filter(a => { try { return new URL(a.getAttribute('href'), window.location.href).origin === window.location.origin; } catch (_) { return false; } }).length);
       if (links < 8) throw new Error(path + ': fewer than 8 crawlable internal links');
     }
