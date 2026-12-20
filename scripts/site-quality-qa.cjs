@@ -45,6 +45,18 @@ const emirates = [
     }
     console.log('PASS privacy policy accurately describes independent analytics and marketing consent');
 
+    const homeResponse = await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    if (!homeResponse || homeResponse.status() !== 200) throw new Error('Homepage did not return HTTP 200');
+    const heroPhone = page.locator('a[data-phone-link][data-cta="lux_hero_phone"]');
+    const heroWhatsApp = page.locator('a[data-wa-link][data-cta="lux_hero_whatsapp"]');
+    if (await heroPhone.count() !== 1 || await heroPhone.getAttribute('href') !== 'tel:+971568020563') {
+      throw new Error('Homepage hero must expose the verified direct phone CTA');
+    }
+    if (await heroWhatsApp.count() !== 1 || !(await heroWhatsApp.getAttribute('href')).startsWith('https://wa.me/971568020563')) {
+      throw new Error('Homepage hero must expose the verified WhatsApp CTA');
+    }
+    console.log('PASS homepage hero exposes verified phone and WhatsApp contact actions');
+
     // Verify service/emirate context on all 91 existing service pages.
     for (const [citySlug, cityName] of emirates) {
       for (const [slug, label] of services) {
