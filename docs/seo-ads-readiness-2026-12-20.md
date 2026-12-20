@@ -173,8 +173,9 @@ For 2026-09-17 through 2026-12-17:
 Event rules:
 - `click_call`, `click_whatsapp`, `cta_click`, and `quote_whatsapp_handoff_attempt` are secondary interactions only.
 - Never map a WhatsApp handoff or phone/WhatsApp click to `generate_lead`, Meta Lead or a Primary Ads conversion.
-- A future primary `qualified_lead` event should be sent only after a backend/CRM/WhatsApp Business workflow confirms receipt and a staff member marks the inquiry qualified.
-- Retain lead source/campaign identifiers (GCLID/GBRAID/WBRAID where available) and import qualified/offline conversions from the CRM when feasible.
+- Do not create a CRM, customer database or website backend just to support SEO or direct phone/WhatsApp inquiries; none is required for the current business workflow.
+- A future primary `qualified_lead` signal is optional and must only represent an inquiry that the owner has independently confirmed as received and qualified. If lead-optimized Ads are later desired, confirmation can be handled manually and an offline conversion may be imported where practical; it does not require a CRM.
+- Keep `click_call`, `click_whatsapp`, `cta_click` and WhatsApp handoff attempts as secondary interactions. The website cannot verify that a call connected, a WhatsApp message was sent, or a customer became qualified.
 
 Consent implementation on this branch:
 - GA4 direct tag loads only after analytics consent.
@@ -184,7 +185,7 @@ Consent implementation on this branch:
 
 ## 7. Proposed Google Ads launch structure (not configured)
 
-Do not start spend until the CRM/backend confirmation event is live, tested, and approved.
+SEO and direct phone/WhatsApp acquisition do not depend on a CRM or backend. If the owner later approves a click/traffic-focused Search campaign, its reported outcome must remain visits and interaction clicks—not qualified leads. A lead-optimized campaign should wait until there is a practical, verified way to confirm genuine inquiries; this can be a lightweight manual process and is not a requirement to build a CRM.
 
 ### Campaigns and geography
 - Separate Arabic and English Search campaigns. Keep Display, Performance Max and broad-match expansion off in the initial controlled test.
@@ -202,9 +203,9 @@ Do not start spend until the CRM/backend confirmation event is live, tested, and
 
 ### Measurement and launch gates
 1. Connect the Google Ads account and confirm domain, billing and account access.
-2. Decide whether leads will be confirmed in a CRM, a website backend, or a WhatsApp Business integration.
-3. Implement a verified receipt/qualification signal and test it end-to-end.
-4. Create distinct secondary click/handoff events and one qualified-lead primary conversion.
+2. Keep phone/WhatsApp clicks and WhatsApp handoff attempts as secondary interaction events; never label them as confirmed leads.
+3. Only if lead-optimized Ads are later requested, choose a simple owner-confirmed method for verifying genuine incoming inquiries. Manual confirmation is sufficient; no CRM or customer database is required.
+4. If practical, test an optional offline qualified-inquiry import before using a primary lead conversion.
 5. Confirm Consent Mode v2 and tag behavior in Tag Assistant; do not publish GTM until approved.
 6. Verify the live Ads landing pages and AdsBot access; this audit did not run a Google Ads destination-policy review or AdsBot test.
 7. Approve budgets, bids, locations, languages, final URLs, ads and negative keywords before any campaign is enabled.
@@ -215,5 +216,5 @@ Do not start spend until the CRM/backend confirmation event is live, tested, and
 - The OpenSEO account had zero credits. No keyword volume, KD, CPC, rank tracker or paid competitor research was run.
 - The existing OpenSEO project defaulted to US (2840). A separate UAE project was created with location 2784 and Arabic default language, and the same Search Console property and GA4 property were bound to it. No Google Analytics/Search Console account settings were changed.
 - Google Ads and GTM account access remain unconnected.
-- No backend/CRM lead receipt exists in the inspected website flow.
+- The website cannot verify whether a phone call connected, a WhatsApp message was actually sent/received, or an inquiry became a customer. This is a measurement limitation only—not a blocker to organic SEO or direct contact. No CRM or customer database is required.
 - No GTM publish, Google account setting change, PR merge, production deploy or Ads spend was performed.
