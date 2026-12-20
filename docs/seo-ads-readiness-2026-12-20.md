@@ -39,7 +39,7 @@ Only seven query rows were returned across the 16-month window, all with zero cl
 - English: `pool refurbishment` — Dubai pool-renovation page, 1 impression, position 16.
 - Arabic: `إنشاء حمام السباحة في مدينتي` — Dubai construction page, 1 impression, position 15.
 - Arabic: `إنشاء حمام سباحة العاصمة الإدارية` — Dubai construction page, 1 impression, position 23.
-- Arabic: `تغيير معدات حمام السسباحة` — Dubai renovation page, 1 impression, position 8.
+- Arabic: `تغيير معدات حمام السباحة` — Dubai renovation page, 1 impression, position 8.
 - Arabic: `شركة إنشاء حمامات سباحة مدينتي` — Dubai construction page, 2 impressions, position 23.
 - Arabic: `صيانة حمامات السباحة مدينتي` — Sharjah maintenance page, 1 impression, position 2.
 - Arabic: `مستلزمات حمامات السباحة تشطيب` — Dubai renovation page, 1 impression, position 12.
