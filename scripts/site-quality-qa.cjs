@@ -238,6 +238,87 @@ const emirates = [
       if (analyticsPayload.includes(privateValue)) throw new Error('Personal form data leaked into analytics event payloads');
     }
     console.log('PASS English quote journey: LTR form, invalid phone, localized WhatsApp handoff, no duplicate, no PII analytics and no false confirmed lead');
+    
+    // Exercise the optional backend adapter with a deterministic CORS stub: first reject, then accept.
+    // No real CRM, customer record, or WhatsApp message is contacted.
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => localStorage.setItem('alrayan_consent_v2', JSON.stringify({ analytics: 'granted', marketing: 'denied' })));
+    await page.goto(baseUrl + '/en/request-assessment.html', { waitUntil: 'domcontentloaded' });
+    const qaPageOrigin = new URL(baseUrl).origin;
+    let backendAttemptCount = 0;
+    const backendCalls = [];
+    await page.route('https://qa-backend.example/lead', async (route) => {
+      const request = route.request();
+      const headers = {
+        'access-control-allow-origin': qaPageOrigin,
+        'access-control-allow-methods': 'POST, OPTIONS',
+        'access-control-allow-headers': 'content-type, idempotency-key',
+        'access-control-max-age': '0'
+      };
+      if (request.method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers });
+        return;
+      }
+      if (request.method() !== 'POST') {
+        await route.fulfill({ status: 405, headers, body: 'Method not allowed' });
+        return;
+      }
+      backendAttemptCount += 1;
+      backendCalls.push({
+        key: request.headers()['idempotency-key'] || '',
+        payload: request.postDataJSON()
+      });
+      if (backendAttemptCount === 1) {
+        await route.fulfill({ status: 400, headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ accepted: false }) });
+      } else {
+        await route.fulfill({ status: 200, headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ accepted: true, request_id: 'QA-LEAD-REF-0001' }) });
+      }
+    });
+    await page.evaluate(() => {
+      window.AL_RAYAN_CONFIG.leadSubmissionEndpoint = 'https://qa-backend.example/lead';
+      window.AL_RAYAN_CONFIG.leadSubmissionAllowedOrigin = 'https://qa-backend.example';
+      window.__backendWhatsAppCalls = [];
+      window.open = (url) => { window.__backendWhatsAppCalls.push(url); return { opener: window }; };
+    });
+    await page.locator('input[name="name"]').fill('QA Backend Person');
+    await page.locator('input[name="phone"]').fill('+971500000001');
+    await page.locator('select[name="city"]').selectOption({ label: 'Dubai' });
+    await page.locator('select[name="service"]').selectOption({ label: 'Pool maintenance' });
+    await page.locator('input[name="area"]').fill('QA Backend Community');
+    await page.locator('textarea[name="details"]').fill('Private backend test payload only.');
+    await page.locator('form.quote-form').evaluate((form) => form.requestSubmit());
+    await page.waitForFunction(() => (document.querySelector('.form-status')?.textContent || '').includes('could not confirm'));
+    const backendFailureState = await page.evaluate(() => ({
+      fieldsEnabled: [...document.querySelectorAll('.quote-form input, .quote-form select, .quote-form textarea')].every((field) => !field.disabled),
+      submitEnabled: [...document.querySelectorAll('.quote-form button[type="submit"], .quote-form input[type="submit"]')].every((button) => !button.disabled)
+    }));
+    if (!backendFailureState.fieldsEnabled || !backendFailureState.submitEnabled) throw new Error('Backend rejection did not restore the form for retry');
+    await page.locator('form.quote-form').evaluate((form) => form.requestSubmit());
+    await page.waitForFunction(() => (document.querySelector('.form-status')?.textContent || '').includes('QA-LEAD-REF-0001'));
+    const backendOutcome = await page.evaluate(() => {
+      const events = (window.dataLayer || []).filter((item) => item && typeof item === 'object' && ['quote_request_submit_attempt','quote_request_confirmed','quote_whatsapp_handoff_attempt'].includes(item.event));
+      return {
+        events,
+        fieldsEnabled: [...document.querySelectorAll('.quote-form input, .quote-form select, .quote-form textarea')].every((field) => !field.disabled),
+        submitEnabled: [...document.querySelectorAll('.quote-form button[type="submit"], .quote-form input[type="submit"]')].every((button) => !button.disabled),
+        status: document.querySelector('.form-status')?.textContent || '',
+        whatsappCalls: window.__backendWhatsAppCalls.length
+      };
+    });
+    if (backendAttemptCount !== 2 || !backendCalls[0].key || backendCalls[0].key !== backendCalls[1].key) throw new Error('Backend retry did not reuse the same idempotency key');
+    if (backendCalls[1].payload.name !== 'QA Backend Person' || backendCalls[1].payload.phone !== '+971500000001') throw new Error('Backend did not receive the expected test-only quote payload');
+    if (backendOutcome.events.filter((item) => item.event === 'quote_request_submit_attempt').length !== 2
+      || backendOutcome.events.filter((item) => item.event === 'quote_request_confirmed').length !== 1
+      || backendOutcome.events.some((item) => item.event === 'quote_whatsapp_handoff_attempt')) {
+      throw new Error('Backend event separation or accepted-lead gating failed: ' + JSON.stringify(backendOutcome.events));
+    }
+    const backendAnalytics = JSON.stringify(backendOutcome.events);
+    for (const privateValue of ['QA Backend Person', '+971500000001', 'QA Backend Community', 'Private backend test payload', 'QA-LEAD-REF-0001']) {
+      if (backendAnalytics.includes(privateValue)) throw new Error('Backend test PII or CRM reference leaked into analytics');
+    }
+    if (!backendOutcome.fieldsEnabled || !backendOutcome.submitEnabled || backendOutcome.whatsappCalls !== 0) throw new Error('Accepted backend response did not restore the form or incorrectly opened WhatsApp');
+    console.log('PASS backend adapter: HTTPS allowlisted origin, rejected-response retry/idempotency, accepted-only confirmation, no CRM reference or PII in analytics, and bilingual UI state');
+
 
     const schema = await page.evaluate(async () => {
       const response = await fetch('/cities/dubai/pool-renovation.html');
