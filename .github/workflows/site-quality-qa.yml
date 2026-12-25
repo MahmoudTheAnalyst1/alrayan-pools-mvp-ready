@@ -19,6 +19,7 @@ on:
       - 'scripts/site-quality-qa.cjs'
       - 'scripts/url-alias-utils.cjs'
       - 'scripts/validate_service_jsonld.cjs'
+      - 'scripts/validate-lead-tracking.cjs'
       - 'scripts/master-audit-regression.cjs'
       - 'scripts/capture_visual_review.cjs'
       - '.github/workflows/site-quality-qa.yml'
@@ -84,6 +85,8 @@ jobs:
           done
           cat /tmp/alrayan-quality-http.log
           exit 1
+      - name: Validate privacy-safe lead tracking contract
+        run: node scripts/validate-lead-tracking.cjs
       - name: Validate JSON-LD on 91 Arabic services and 7 English landing pages
         run: node scripts/validate_service_jsonld.cjs
       - name: Test Arabic service journeys, English landing pages, full sitemap Axe and accessibility

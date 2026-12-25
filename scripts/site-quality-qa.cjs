@@ -163,6 +163,75 @@ const emirates = [
       }
     }
 
+    // Exercise the dedicated English LTR quote journey without sending a real WhatsApp message.
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => localStorage.setItem('alrayan_consent_v2', JSON.stringify({ analytics: 'granted', marketing: 'denied' })));
+    const deniedClickIdResponse = await page.goto(baseUrl + '/en/request-assessment.html?gclid=QA-CLICK-DENIED-123', { waitUntil: 'domcontentloaded' });
+    if (!deniedClickIdResponse || deniedClickIdResponse.status() !== 200) throw new Error('English quote utility page did not return HTTP 200');
+    const deniedClickIdState = await page.evaluate(() => ({
+      urlHasClickId: new URL(window.location.href).searchParams.has('gclid'),
+      stored: sessionStorage.getItem('alrayan_ads_click_ids_v1')
+    }));
+    if (deniedClickIdState.urlHasClickId || deniedClickIdState.stored) throw new Error('Ad click identifier was retained without marketing consent');
+    await page.evaluate(() => localStorage.setItem('alrayan_consent_v2', JSON.stringify({ analytics: 'granted', marketing: 'granted' })));
+    await page.goto(baseUrl + '/en/request-assessment.html?gclid=QA-CLICK-GRANTED-456', { waitUntil: 'domcontentloaded' });
+    const grantedClickIdState = await page.evaluate(() => JSON.parse(sessionStorage.getItem('alrayan_ads_click_ids_v1') || 'null'));
+    if (!grantedClickIdState || grantedClickIdState.identifiers.gclid !== 'QA-CLICK-GRANTED-456') throw new Error('Marketing-consented ad click identifier was not preserved for backend attribution');
+    await page.evaluate(() => localStorage.setItem('alrayan_consent_v2', JSON.stringify({ analytics: 'granted', marketing: 'denied' })));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const withdrawnClickIdState = await page.evaluate(() => ({
+      urlHasClickId: new URL(window.location.href).searchParams.has('gclid'),
+      stored: sessionStorage.getItem('alrayan_ads_click_ids_v1')
+    }));
+    if (withdrawnClickIdState.urlHasClickId || withdrawnClickIdState.stored) throw new Error('Marketing consent withdrawal did not clear ad click identifiers');
+    const englishQuoteResponse = await page.goto(baseUrl + '/en/request-assessment.html', { waitUntil: 'domcontentloaded' });
+    if (!englishQuoteResponse || englishQuoteResponse.status() !== 200) throw new Error('English quote utility page did not return HTTP 200');
+    const englishFormInfo = await page.evaluate(() => ({
+      lang: document.documentElement.lang,
+      dir: document.documentElement.dir,
+      form: !!document.querySelector('form.quote-form#quote-form'),
+      robots: document.querySelector('meta[name="robots"]')?.content || ''
+    }));
+    if (!englishFormInfo.lang.toLowerCase().startsWith('en') || englishFormInfo.dir !== 'ltr' || !englishFormInfo.form || englishFormInfo.robots !== 'noindex,follow') {
+      throw new Error('English quote page language, direction, form or noindex contract is incorrect');
+    }
+    await page.addScriptTag({ content: axe.source });
+    const englishAxe = await page.evaluate(async () => axe.run(document));
+    if (englishAxe.violations.length) throw new Error('English quote form Axe violations: ' + englishAxe.violations.map((item) => item.id).join(', '));
+    const englishOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    if (englishOverflow) throw new Error('English quote form has horizontal overflow at mobile width');
+    await page.evaluate(() => {
+      window.__englishHandoffCalls = [];
+      window.open = (url) => { window.__englishHandoffCalls.push(url); return { opener: window }; };
+    });
+    await page.locator('input[name="name"]').fill('QA English');
+    await page.locator('select[name="city"]').selectOption({ label: 'Dubai' });
+    await page.locator('select[name="service"]').selectOption({ label: 'Pool maintenance' });
+    await page.locator('input[name="area"]').fill('QA Community');
+    await page.locator('textarea[name="details"]').fill('Automated test only. No message will be sent.');
+    await page.locator('input[name="phone"]').fill('123');
+    await page.locator('form.quote-form').evaluate((form) => form.requestSubmit());
+    await page.waitForFunction(() => !!document.querySelector('input[name="phone"]')?.validationMessage);
+    if (await page.evaluate(() => window.__englishHandoffCalls.length)) throw new Error('Invalid English phone number opened WhatsApp');
+    await page.locator('input[name="phone"]').fill('+971500000000');
+    await page.locator('form.quote-form').evaluate((form) => { form.requestSubmit(); form.requestSubmit(); });
+    await page.waitForFunction(() => window.__englishHandoffCalls && window.__englishHandoffCalls.length === 1);
+    const englishMessage = await page.evaluate(() => new URL(window.__englishHandoffCalls[0]).searchParams.get('text'));
+    for (const phrase of ['Name: QA English', 'Phone: +971500000000', 'Emirate: Dubai', 'Area: QA Community', 'Service: Pool maintenance']) {
+      if (!englishMessage.includes(phrase)) throw new Error('English WhatsApp message is missing: ' + phrase);
+    }
+    if (englishMessage.includes('الاسم:') || englishMessage.includes('الإمارة:')) throw new Error('English WhatsApp message contains Arabic field labels');
+    const englishQuoteEvents = await page.evaluate(() => (window.dataLayer || []).filter((item) => item && typeof item === 'object' && ['quote_form_start','quote_form_validation_error','quote_request_submit_attempt','quote_whatsapp_handoff_attempt','quote_request_confirmed'].includes(item.event)));
+    const countEvent = (name) => englishQuoteEvents.filter((item) => item.event === name).length;
+    if (countEvent('quote_form_validation_error') !== 1 || countEvent('quote_request_submit_attempt') !== 1 || countEvent('quote_whatsapp_handoff_attempt') !== 1 || countEvent('quote_request_confirmed') !== 0) {
+      throw new Error('English quote event separation or duplicate protection failed: ' + JSON.stringify(englishQuoteEvents));
+    }
+    const analyticsPayload = JSON.stringify(englishQuoteEvents);
+    for (const privateValue of ['QA English', '+971500000000', 'QA Community', 'Automated test only']) {
+      if (analyticsPayload.includes(privateValue)) throw new Error('Personal form data leaked into analytics event payloads');
+    }
+    console.log('PASS English quote journey: LTR form, invalid phone, localized WhatsApp handoff, no duplicate, no PII analytics and no false confirmed lead');
+
     const schema = await page.evaluate(async () => {
       const response = await fetch('/cities/dubai/pool-renovation.html');
       const html = await response.text();
