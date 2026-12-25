@@ -540,3 +540,27 @@ A clean GA4 event read (without the key-event breakdown that produced duplicate 
 - PMax network settings return Google Search=true, Search Partners=true and Content Network=true. These are channel/network settings; do not mistake them for a Search campaign configuration.
 - No campaign-level negative keyword criteria were returned. This is not a full account-wide brand-safety/exclusion audit.
 - All six sitelink assets and the call asset show policy review REVIEWED / APPROVED. The call asset inherits account-level call conversion action resource 179.
+
+## Live Keyword Planner sample — UAE
+
+Read directly from the connected Google Ads Keyword Planner using UAE location criterion `2784`, Google Search network, English language criterion `1000` and Arabic language criterion `1019`. Values below are reported by Keyword Planner, not estimates invented by this implementation. Search volume is average monthly searches; bid values are account-currency units derived from micros and therefore **THB** in the connected account.
+
+| Exact seed | Language | Avg. monthly searches | Competition | Competition index | Top-of-page bid low–high |
+| --- | --- | ---: | --- | ---: | ---: |
+| `pool maintenance UAE` | English | 10 | Medium | 46 | Not returned |
+| `pool cleaning UAE` | English | 10 | Not returned | Not returned | Not returned |
+| `pool construction UAE` | English | Not returned | Not returned | Not returned | Not returned |
+| `pool leak detection UAE` | English | Not returned | Not returned | Not returned | Not returned |
+| `صيانة المسابح` | Arabic | 40 | Medium | 47 | 77.85–293.43 THB |
+| `تنظيف المسابح` | Arabic | 40 | High | 73 | 153.35–411.64 THB |
+| `بناء مسابح` | Arabic | 10 | Medium | 50 | Not returned |
+| `كشف تسربات المسابح` | Arabic | 10 | Not returned | Not returned | Not returned |
+
+Keyword Planner did not return enough bid data to set a defensible CPC ceiling for most English seeds or for Arabic construction/leak terms. The two Arabic bid ranges are indicative auction estimates, not recommended bids or guarantees. **No CPC cap or campaign budget was applied.** The account still reports THB and Asia/Bangkok despite the unresolved payment/account-identity discrepancy; resolve that discrepancy and confirm the owner's approved total budget before creating a Search campaign or allocating budget.
+
+## Execution boundary and live PMax assets
+
+The existing campaign's six enabled sitelinks were re-read from the live account. They currently use Arabic labels while five destinations are English pages, and the construction sitelink points to the Abu Dhabi-only page `/cities/abu-dhabi/pool-construction.html`. The UAE-wide English destinations are documented in the campaign draft above. Do not replace or pause these live links without owner approval. The existing UAE call asset is `056 802 0563`; its presence does not establish a measured, completed phone call.
+
+The recommended Search architecture remains one UAE-wide English campaign plus seven emirate-specific Arabic campaigns, each with service-themed ad groups and matching emirate landing pages. This architecture is **prepared only**. Campaign creation requires a non-zero daily budget on each campaign; creating the eight campaigns without a confirmed allocation would either duplicate the current 1,430.22 THB/day budget or create an unapproved spend commitment. Therefore no Search campaign, ad group, keyword, RSA, or new extension has been created in the live account. Draft copy and keyword seeds remain in this document. Google Ads assets created through the available connector may serve once approved, so new assets were not created as supposedly inert drafts.
+
