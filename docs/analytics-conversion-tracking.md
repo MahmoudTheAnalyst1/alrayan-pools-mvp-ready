@@ -529,3 +529,12 @@ The six sitelinks were also read at asset level (not only from their campaign li
 The call asset is 056 802 0563 (AE), inherits the account-level call conversion action (resource ID 179), and does not set a separate call conversion action. Google's current published forwarding-number country list does not include the United Arab Emirates; account-level call-reporting being enabled does not establish that UAE call conversions can be measured. Do not rely on PHONE_CALL_LEAD / CALL_FROM_ADS as a genuine conversion until the account UI demonstrates an eligible measurement route.
 
 A clean GA4 event read (without the key-event breakdown that produced duplicate rows) returned 30-day counts: page_view 43; click_call 8; click_whatsapp 4; quote_whatsapp_handoff_attempt 1; legacy phone_click 2; legacy whatsapp_click 6; cta_click 9; click 10; first_visit 14; session_start 24; scroll 10; user_engagement 11. Key-event counts were zero. Date breakdown places legacy phone_click and whatsapp_click on 16–17 December only; standardized click_call/click_whatsapp events continue later. The read was cached for approximately 50 minutes. These are event counts, not unique people or leads.
+
+
+### PMax delivery context — latest resource read
+
+- Campaign start date is 2026-12-25 and there is no end date. The 30-day zero-impression/click/cost/conversion report therefore spans a period before the campaign's configured start; it does not establish that the campaign has failed to serve since launch.
+- Current status is ENABLED and serving status SERVING. Primary status is LIMITED with BIDDING_STRATEGY_LEARNING and UNKNOWN reasons. The new start date is consistent with a new-strategy learning period; Google says Learning can remain for up to seven days after a major structural change. The UNKNOWN reason remains unexplained and must be read in the account UI.
+- PMax network settings return Google Search=true, Search Partners=true and Content Network=true. These are channel/network settings; do not mistake them for a Search campaign configuration.
+- No campaign-level negative keyword criteria were returned. This is not a full account-wide brand-safety/exclusion audit.
+- All six sitelink assets and the call asset show policy review REVIEWED / APPROVED. The call asset inherits account-level call conversion action resource 179.
