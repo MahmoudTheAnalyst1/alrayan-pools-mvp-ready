@@ -511,3 +511,21 @@ The added Playwright backend stub rejects the first request and accepts the retr
 - GA4 30-day read returned event rows including page_view, click, click_call, click_whatsapp, legacy phone_click, legacy whatsapp_click, cta_click and quote_whatsapp_handoff_attempt. All returned key-event counts are zero. Some event names appear in separate rows due to the connector's key-event flag representation; do not sum duplicate rows blindly. quote_request_confirmed is absent from production because the backend is not configured and PR #40 is not deployed.
 - GTM is not installed by site config (gtmId is blank). The Tag Manager connector is available but has no connected account; numeric account/container IDs, workspaces, tags, triggers, variables and published version cannot be read. The public container ID GTM-KVQP9MQ7 alone does not authenticate the connector.
 - Direct GA4 remains installed after analytics consent. Do not add duplicate GA4 through GTM.
+
+
+### Asset-level read-back and GA4 event reconciliation — 25 December 2026
+
+The six sitelinks were also read at asset level (not only from their campaign links). All six show policy review status REVIEWED and approval status APPROVED; the language/destination mismatch is therefore a relevance/localization issue, not a disapproval:
+
+| Current Arabic label | Current description issue | Current final URL |
+|---|---|---|
+| تنظيف المسابح | Arabic copy | /en/pool-cleaning-uae.html |
+| بناء وتصميم المسابح | Contains the unverified superlative “بأعلى جودة”; destination is Abu Dhabi-only | /cities/abu-dhabi/pool-construction.html |
+| صيانة المسابح | Arabic copy | /en/pool-maintenance-uae.html |
+| إنشاء المسابح | Arabic copy | /en/pool-construction-uae.html |
+| كشف تسربات المسابح | Arabic copy | /en/pool-leak-detection-uae.html |
+| إصلاح المسابح | Arabic copy | /en/pool-repair-uae.html |
+
+The call asset is 056 802 0563 (AE), inherits the account-level call conversion action (resource ID 179), and does not set a separate call conversion action. Google's current published forwarding-number country list does not include the United Arab Emirates; account-level call-reporting being enabled does not establish that UAE call conversions can be measured. Do not rely on PHONE_CALL_LEAD / CALL_FROM_ADS as a genuine conversion until the account UI demonstrates an eligible measurement route.
+
+A clean GA4 event read (without the key-event breakdown that produced duplicate rows) returned 30-day counts: page_view 43; click_call 8; click_whatsapp 4; quote_whatsapp_handoff_attempt 1; legacy phone_click 2; legacy whatsapp_click 6; cta_click 9; click 10; first_visit 14; session_start 24; scroll 10; user_engagement 11. Key-event counts were zero. Date breakdown places legacy phone_click and whatsapp_click on 16–17 December only; standardized click_call/click_whatsapp events continue later. The read was cached for approximately 50 minutes. These are event counts, not unique people or leads.
