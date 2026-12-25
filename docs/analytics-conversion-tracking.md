@@ -324,7 +324,7 @@ All copy is limited to verified services and UAE coverage. No prices, discounts,
 - Removed destination URLs from telephone, WhatsApp and CTA analytics payloads. This prevents query-string or message data from being forwarded as event parameters. Only fixed link types and authored CTA labels remain.
 - The current last-30-day GA4 read (hostname `alrayanpools.ae`) returned: `page_view` 43; `click_call` 8; `click_whatsapp` 4; `quote_whatsapp_handoff_attempt` 1; legacy `phone_click` 2; legacy `whatsapp_click` 6; and zero key-event counts for every returned event. These are event counts, not unique people or confirmed leads.
 - The current GA4 connector read does not establish the exact dates of the legacy events; use a date-broken-down GA4 report before removing or renaming them in the property.
-- The latest live read independently confirms UAE positive location matching `PRESENCE`. Language criteria were not returned and require UI verification. No language change was made in this execution.
+- The latest live read independently confirms UAE positive location matching `PRESENCE`. No language criteria were returned, so the previously approved English + Arabic language targeting was re-applied; the API action returned success, but independent connector read-back still returned no rows. Verify in Google Ads UI.
 
 ## Backend contract required to enable confirmed leads
 
