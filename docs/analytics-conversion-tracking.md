@@ -387,3 +387,127 @@ These account-side steps remain pending because there is no authorized lead back
 - The dormant backend adapter now includes consent-aware click attribution: `gclid`, `gbraid` and `wbraid` are captured in session storage only after marketing consent, cleared when marketing consent is denied/withdrawn, and sent only to the owner-configured backend payload (never to GA4 event parameters). Stored identifiers expire after 90 days. The adapter remains inactive while `leadSubmissionEndpoint` is blank.
 
 - When analytics consent is granted but marketing consent is denied/withdrawn, the site removes `gclid`, `gbraid` and `wbraid` from the address bar before GA4 is configured, preventing those advertising identifiers from being included in the automatic GA4 page URL. If consent has not yet been chosen, no analytics or marketing tag loads; the URL remains available for a later explicit marketing choice on that page.
+
+
+---
+
+## Final execution re-check — 25 December 2026
+
+### Live Google Ads read-back
+
+- Account 979-109-5854 reports currency THB and time zone Asia/Bangkok.
+- Campaign 24674754913, Campaign #1: ENABLED, primary status LIMITED, serving status SERVING, bidding MAXIMIZE_CONVERSIONS.
+- Primary-status reasons are BIDDING_STRATEGY_LEARNING and UNKNOWN. The connector does not explain UNKNOWN. The 30-day read still returns zero impressions, clicks, spend and conversions. Check Billing and Policy Manager and the campaign's in-product status explanation; do not guess the cause of zero delivery.
+- Daily average budget is 1,430.22 THB; budget resource ENABLED. No budget edit was made.
+- Positive and negative geographic matching both read PRESENCE. The positive country criterion is United Arab Emirates (geo target constant 2784). UAE presence targeting is independently confirmed.
+- No language criterion rows were returned. Do not claim English + Arabic is currently set. Verify the Languages panel in Google Ads UI; absence of criteria may mean all languages.
+- The ad-schedule read returned no usable day/time values. Schedule is unverified; confirm in UI.
+- Account conversion goal remains biddable: PHONE_CALL_LEAD / CALL_FROM_ADS. No conversion-action rows were returned, so action-level status, attribution window, counting method and primary/secondary status remain unverified.
+- Six enabled campaign sitelinks are Arabic-labeled. Five point to English pages; one points to an Abu Dhabi-only Arabic construction page. The enabled call asset uses 056 802 0563 (AE).
+- Account-level asset listing returned only the call asset. Asset-group IDs and creative contents were not returned; headlines, long headlines, descriptions, images, videos, business name/logo linkage, asset strength and policy status remain unverified.
+- No live asset, language, geo, budget, bidding, status, conversion goal or conversion action was changed.
+
+### Corrective action prepared for PMax
+
+Keep UAE positive location matching at PRESENCE. Confirm language settings in UI. Replace Arabic sitelinks only with destinations matching the visitor's emirate, or first create UAE-wide Arabic service landing pages. Do not use one emirate-specific destination in a UAE-wide campaign. Keep English assets on their corresponding English UAE service pages. Inspect asset groups and Billing/Policy Manager in UI; the connector's empty asset-group/action reads are an access/evidence limitation, not proof that those resources do not exist.
+
+### Search campaign build specification — prepared, not created
+
+**Recommended direction:** a tightly controlled Search structure is preferable for high-intent service queries because it provides direct control over service keywords, language-specific ads, exact/phrase match and negatives. Keep PMax as a separate channel only after asset groups and conversion measurement are verified. Do not use Maximize Conversions until a genuine quote lead or verified UAE call conversion is recording.
+
+**English campaign:** Search | UAE | EN | High Intent. Target UAE using PRESENCE; English language; Google Search only initially; Search Partners and Display Network off; exact and phrase match only.
+
+**Arabic campaigns:** existing Arabic service landing pages are emirate-specific. Use emirate-targeted Arabic campaigns (Search | {Emirate} | AR | High Intent) so each campaign points to the matching emirate's pages. The seven slugs are dubai, abu-dhabi, sharjah, ajman, ras-al-khaimah, fujairah and umm-al-quwain. A single nationwide Arabic campaign would send some visitors to an irrelevant emirate page; a nationwide Arabic campaign requires UAE-wide Arabic service pages first.
+
+Ad groups in each applicable campaign:
+1. Pool Maintenance / صيانة المسابح
+2. Pool Cleaning / تنظيف المسابح
+3. Pool Construction & Design / إنشاء وتصميم المسابح
+4. Pool Repair & Leak Detection / إصلاح المسابح وكشف التسربات
+5. Pool Water Treatment / معالجة مياه المسابح
+6. Pumps & Filters only where the matching emirate page is verified for that service.
+
+**English exact keywords**
+- Maintenance: [pool maintenance UAE], [swimming pool maintenance UAE], [pool maintenance company UAE]
+- Cleaning: [pool cleaning UAE], [swimming pool cleaning UAE]
+- Construction/design: [pool construction UAE], [swimming pool construction UAE], [pool design UAE]
+- Repair/leaks: [pool repair UAE], [pool leak detection UAE], [swimming pool repair UAE]
+- Water treatment: [pool water treatment UAE], [pool water disinfection UAE]
+
+**English phrase keywords**
+- Maintenance: "pool maintenance UAE", "swimming pool maintenance", "pool maintenance company"
+- Cleaning: "pool cleaning UAE", "swimming pool cleaning", "pool cleaning company"
+- Construction/design: "pool construction UAE", "swimming pool contractor UAE", "pool design company"
+- Repair/leaks: "pool repair UAE", "pool leak detection", "swimming pool repair"
+- Water treatment: "pool water treatment UAE", "pool water disinfection", "pool water treatment company"
+
+**Arabic exact keywords**
+- Maintenance: [صيانة المسابح], [شركة صيانة مسابح], [صيانة مسابح الإمارات]
+- Cleaning: [تنظيف المسابح], [شركة تنظيف مسابح], [تنظيف مسابح الإمارات]
+- Construction/design: [بناء مسابح], [إنشاء مسابح], [تصميم مسابح], [شركة إنشاء مسابح]
+- Repair/leaks: [إصلاح المسابح], [كشف تسربات المسابح]
+- Water treatment: [معالجة مياه المسابح], [تعقيم مياه المسابح]
+
+**Arabic phrase keywords**
+- Maintenance: "صيانة المسابح", "شركة صيانة مسابح"
+- Cleaning: "تنظيف المسابح", "شركة تنظيف مسابح"
+- Construction/design: "بناء مسابح", "إنشاء مسابح", "تصميم مسابح"
+- Repair/leaks: "إصلاح المسابح", "كشف تسربات المسابح"
+- Water treatment: "معالجة مياه المسابح", "تعقيم مياه المسابح"
+
+These are high-intent seeds, not search-volume/CPC forecasts. Validate UAE demand and CPC in Keyword Planner before bidding. Add emirate modifiers only in the matching emirate campaign.
+
+**Negative keyword starter list** (phrase/exact; refine against real search terms):
+- Employment: jobs, job, careers, salary, vacancy, وظائف, توظيف, راتب, شواغر.
+- Learning/DIY: course, training, lessons, tutorial, how to, DIY, دورة, كورس, تدريب, تعليم السباحة, طريقة صنع.
+- Free/reference: free, download, PDF, manual, wallpaper, مجاني, تحميل.
+- Unrelated swimming activity: swimming lessons, swimming classes, pool party, public pool tickets, دروس سباحة, تذاكر مسبح.
+Do not broadly exclude equipment, pumps, filters, cheap, used or parts without search-term evidence; equipment supply/installation is a real service.
+
+**English RSA headlines** (Google limit 30 characters each): Pool Maintenance UAE; Swimming Pool Cleaning; Pool Construction UAE; Pool Design & Renovation; Pool Repair Services; Pool Leak Detection; Pool Water Treatment; Pool Disinfection; Pumps & Filter Maintenance; Pool Equipment Installation; Serving All 7 Emirates; Al Rayan Pools UAE; Request a Pool Assessment; Tell Us About Your Pool; Contact Al Rayan Pools.
+
+**English RSA descriptions** (Google limit 90 characters each):
+- Pool maintenance, cleaning and repair across the UAE. Request a service assessment.
+- Pool design and construction, leak detection and water treatment for UAE properties.
+- Share your emirate, pool details and service need. Our team will review the request.
+- Pumps, filters and pool equipment supply and installation. Contact Al Rayan Pools.
+
+**Arabic RSA headlines** (validate Arabic character counts in Google Ads UI): صيانة المسابح في الإمارات؛ تنظيف المسابح؛ بناء وإنشاء المسابح؛ تصميم المسابح؛ إصلاح وتجديد المسابح؛ كشف تسربات المسابح؛ معالجة مياه المسابح؛ تعقيم مياه المسابح؛ صيانة المضخات والفلاتر؛ توريد وتركيب المعدات؛ خدمات في الإمارات السبع؛ الريان للمسابح؛ اطلب تقييماً للمسبح؛ اشرح لنا احتياج المسبح؛ تواصل مع فريق الريان.
+
+**Arabic RSA descriptions:**
+- صيانة وتنظيف وإصلاح المسابح في الإمارات. أرسل تفاصيل المسبح لطلب تقييم فني.
+- تصميم وإنشاء المسابح وكشف التسربات ومعالجة المياه وفق احتياج العقار.
+- شاركنا الإمارة ونوع الخدمة وتفاصيل المسبح، وسيراجع فريقنا طلبك.
+- توريد وتركيب معدات المسابح وصيانة المضخات والفلاتر ومعالجة المياه.
+
+No price, warranty, response-time, offer, certification or guarantee claim is included.
+
+**English sitelinks:** Pool Maintenance → /en/pool-maintenance-uae.html; Pool Cleaning → /en/pool-cleaning-uae.html; Pool Construction → /en/pool-construction-uae.html; Pool Repair → /en/pool-repair-uae.html; Leak Detection → /en/pool-leak-detection-uae.html; Water Treatment → /en/pool-water-treatment-uae.html.
+
+**Arabic sitelinks:** use the matching service page under /cities/{emirate}/ for the selected emirate campaign. Do not use one emirate's page in another emirate campaign. Nationwide Arabic traffic requires UAE-wide Arabic service pages first.
+
+**Callouts:** Arabic: تغطية الإمارات السبع؛ صيانة وتنظيف المسابح؛ تصميم وإنشاء المسابح؛ إصلاح وكشف التسربات؛ معالجة المياه؛ فريق تنفيذ خاص. English: All 7 Emirates; Pool Maintenance; Cleaning & Repair; Design & Construction; Leak Detection; Water Treatment; In-house Team.
+
+**Structured snippets:** Services / الخدمات. Values: Pool maintenance / صيانة المسابح; Cleaning / التنظيف; Construction / الإنشاء; Repair / الإصلاح; Leak detection / كشف التسربات; Water treatment / معالجة المياه; Pumps & filters / المضخات والفلاتر; Equipment installation / تركيب المعدات.
+
+**Geo and bidding:** UAE PRESENCE; English language for English campaign, Arabic for Arabic campaigns; Search only initially; no invented schedule/hours. Use Maximize Clicks with a CPC ceiling only after Keyword Planner and currency verification. Do not use Maximize Conversions until genuine leads are measured. Review search terms twice weekly during launch.
+
+**Budget proposal only:** if 1,430.22 THB/day is confirmed as the intended total average daily budget and redistribution is approved, 80% Search = approximately 1,144.18 THB/day and 20% PMax = approximately 286.04 THB/day. Combined average daily budget remains 1,430.22 THB/day; this is not a hard daily spend cap. No new spend or budget edit is authorized or performed. Do not apply THB amounts until the account billing/currency discrepancy is resolved.
+
+### Final lead-adapter hardening
+
+- leadSubmissionEndpoint remains blank by default.
+- Backend endpoint must use HTTPS and match the website's exact origin or the exact HTTPS origin explicitly set in leadSubmissionAllowedOrigin. Arbitrary HTTPS origins and endpoint URL credentials are rejected.
+- Cross-origin requests use CORS, credentials omitted, redirects rejected, no referrer and no-store caching. The backend must allow only the website origin and enforce server-side validation, rate limiting, spam protection, access control, retention and idempotency.
+- Failed retries reuse the same idempotency key while form data remains unchanged.
+- quote_request_confirmed fires only after HTTP success, accepted=true and a valid opaque server request ID. The reference is displayed to the visitor but is not sent to GA4. The GA4 event contains only fixed form metadata and accepted status.
+- Failed responses show a retryable error state. Accepted responses reset the form, re-enable controls and release the in-flight guard.
+- Customer-entered fields are sent only to the configured backend, never to GA4. Click IDs are sent to the backend only after marketing consent.
+
+The added Playwright backend stub rejects the first request and accepts the retry. It verifies identical idempotency keys, accepted-only confirmation, no WhatsApp handoff, no PII or CRM reference in analytics, and restored form controls after failure and success. No real lead or WhatsApp message is created.
+
+### GA4 and GTM latest status
+
+- GA4 30-day read returned event rows including page_view, click, click_call, click_whatsapp, legacy phone_click, legacy whatsapp_click, cta_click and quote_whatsapp_handoff_attempt. All returned key-event counts are zero. Some event names appear in separate rows due to the connector's key-event flag representation; do not sum duplicate rows blindly. quote_request_confirmed is absent from production because the backend is not configured and PR #40 is not deployed.
+- GTM is not installed by site config (gtmId is blank). The Tag Manager connector is available but has no connected account; numeric account/container IDs, workspaces, tags, triggers, variables and published version cannot be read. The public container ID GTM-KVQP9MQ7 alone does not authenticate the connector.
+- Direct GA4 remains installed after analytics consent. Do not add duplicate GA4 through GTM.
