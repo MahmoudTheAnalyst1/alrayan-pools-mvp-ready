@@ -692,7 +692,11 @@
         let endpoint;
         try {
           endpoint = new URL(leadEndpoint, window.location.origin);
-          if (endpoint.protocol !== 'https:' && endpoint.origin !== window.location.origin) throw new Error('insecure_endpoint');
+          const allowedOriginValue = String(CONFIG.leadSubmissionAllowedOrigin || '').trim();
+          const allowedOrigin = new URL(allowedOriginValue || window.location.origin);
+          if (endpoint.protocol !== 'https:' || allowedOrigin.protocol !== 'https:' || endpoint.origin !== allowedOrigin.origin || endpoint.username || endpoint.password) {
+            throw new Error('insecure_or_unapproved_origin');
+          }
         } catch (_) {
           if (status) status.textContent = /^en(?:-|$)/i.test(document.documentElement.lang || '')
             ? 'The request service is not configured securely. Please use the WhatsApp contact option.'
@@ -737,7 +741,6 @@
           // This is the only path allowed to emit a confirmed lead: durable server acceptance + opaque reference.
           track('quote_request_confirmed', {
             form_id: formId,
-            request_ref: requestId,
             submission_status: 'accepted'
           });
           const isEnglish = /^en(?:-|$)/i.test(document.documentElement.lang || '');
@@ -746,6 +749,9 @@
             : 'تم استلام طلبك بنجاح. رقم الطلب: ' + requestId;
           activeIdempotencyKey = '';
           form.reset();
+          backendFields.forEach((field) => { field.disabled = false; });
+          submitButtons.forEach((button) => { button.disabled = false; });
+          handoffInProgress = false;
         }).catch(() => {
           const isEnglish = /^en(?:-|$)/i.test(document.documentElement.lang || '');
           if (status) status.textContent = isEnglish
