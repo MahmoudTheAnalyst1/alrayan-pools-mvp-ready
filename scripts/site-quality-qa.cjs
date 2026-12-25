@@ -198,8 +198,15 @@ const emirates = [
     await page.addScriptTag({ content: axe.source });
     const englishAxe = await page.evaluate(async () => axe.run(document));
     if (englishAxe.violations.length) throw new Error('English quote form Axe violations: ' + englishAxe.violations.map((item) => item.id).join(', '));
-    const englishOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-    if (englishOverflow) throw new Error('English quote form has horizontal overflow at mobile width');
+    const englishOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      offenders: [...document.querySelectorAll('body *')].map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { tag: element.tagName, id: element.id, className: typeof element.className === 'string' ? element.className : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), position: getComputedStyle(element).position };
+      }).filter((item) => item.width > 0 && (item.right > window.innerWidth + 1 || item.left < -1)).slice(0, 20)
+    }));
+    if (englishOverflow.scrollWidth > englishOverflow.innerWidth) throw new Error('English quote form has horizontal overflow at mobile width: ' + JSON.stringify(englishOverflow));
     await page.evaluate(() => {
       window.__englishHandoffCalls = [];
       window.open = (url) => { window.__englishHandoffCalls.push(url); return { opener: window }; };
