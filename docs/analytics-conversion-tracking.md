@@ -16,6 +16,8 @@
 | `click_whatsapp` | Visitor clicked a WhatsApp link | Secondary observation only; not a confirmed inquiry |
 | `quote_form_start` | Visitor focused the first form field | Analytics diagnostic only |
 | `quote_form_validation_error` | Browser reported a form validation error | Analytics diagnostic only |
+| `quote_request_submit_attempt` | A validated quote was submitted to the configured backend or prepared for WhatsApp | Diagnostic only; never a lead conversion |
+| `quote_request_confirmed` | The HTTPS backend returned HTTP success, accepted=true, and a valid opaque request reference | Eligible as a primary lead event only after backend verification and owner-approved activation |
 | `quote_whatsapp_handoff_attempt` | Valid form was used to prepare/open a WhatsApp handoff | Secondary observation only; never a lead conversion |
 | `cta_click` | Visitor clicked a labelled CTA | Analytics diagnostic only |
 | `service_inquiry` | Visitor selected/clicked a service inquiry control | Analytics diagnostic only |
@@ -36,7 +38,7 @@ Only a business-confirmed lifecycle transition may create an offline conversion.
 
 - The Windsor.ai connector exposes the Google Ads account `979-109-5854` (Al Rayan Pools) and GA4 property `569188149`. Google Tag Manager connector tools are exposed, but the container/workspace inventory cannot be resolved from the available tool surface because it does not expose a container/account listing operation.
 - The connected Google Ads account currently reports currency `THB` and time zone `Asia/Bangkok`. This conflicts with the Egypt-based billing/account setup previously seen in the Google Ads UI. Treat this as a critical account-identity/billing configuration discrepancy; do not change currency or time zone. Confirm in the Google Ads UI before any spend.
-- One campaign exists: `Campaign #1` (Performance Max), status `ENABLED`, primary status `LIMITED`, budget `1,430.22` account-currency units per day, and primary biddable goal `PHONE_CALL_LEAD`. Its location criterion is United Arab Emirates, with presence-based negative targeting; positive targeting is `PRESENCE_OR_INTEREST`. Only English language targeting was returned. The campaign reports zero impressions, clicks, cost, and conversions in the last 30 days.
+- One campaign exists: `Campaign #1` (Performance Max), status `ENABLED`, primary status `LIMITED`, serving status `SERVING`, bidding `MAXIMIZE_CONVERSIONS`, and daily average budget `1,430.22 THB`. The latest read confirms United Arab Emirates targeting with positive and negative matching both `PRESENCE`; no language criterion rows were returned. Campaign start date is 2026-12-25, so the 30-day zero-activity report largely predates its configured start.
 - The account-level conversion goal `PHONE_CALL_LEAD` / `CALL_FROM_ADS` is biddable. The account reports auto-tagging enabled, conversion tracking managed by self, customer data terms accepted, and Enhanced Conversions for Leads enabled. These account flags do not prove that a valid CRM lead source, website tag, Data Manager connection, or end-to-end conversion delivery is implemented.
 - The connector returned no conversion-action rows or search-term rows in the inspected 30-day window. This is not proof that no actions exist; the connector returns no rows for zero-activity resources. No conversion action, tag, campaign setting, or API upload was changed.
 - For new offline conversion and Enhanced Conversions for Leads implementations, use Google's Data Manager API rather than starting a new legacy Google Ads API `UploadClickConversions` integration. Google announced that new adopters are blocked from the legacy upload route from 15 June 2026.
@@ -72,8 +74,8 @@ Only a business-confirmed lifecycle transition may create an offline conversion.
 - Campaign: `Campaign #1`, ID `24674754913`, type `PERFORMANCE_MAX`, status `ENABLED`, primary status `LIMITED` (reasons returned: `BIDDING_STRATEGY_LEARNING`, `UNKNOWN`).
 - Daily budget: `1,430.22` in the account currency (THB according to the account data), not EGP.
 - Last 30 days: 0 impressions, 0 clicks, 0 cost, 0 conversions.
-- Location: United Arab Emirates. Positive location setting is `PRESENCE_OR_INTEREST`, while negative targeting is `PRESENCE`. For an on-site UAE pool service, recommend switching positive targeting to `PRESENCE` only after approval, to reduce interest-only traffic outside the UAE.
-- Language: only English was returned. Arabic targeting is not currently evidenced.
+- Location: United Arab Emirates. The latest read independently confirms positive and negative location matching both `PRESENCE`; no further geo change is required based on that read.
+- Language: no campaign language criterion rows were returned in the latest read. Verify the Languages panel in Google Ads UI; do not claim English + Arabic is currently configured.
 - Primary biddable campaign goal: `PHONE_CALL_LEAD`. Account goal origin: `CALL_FROM_ADS`.
 - Auto-tagging is enabled.
 - Call reporting and call conversion reporting are both enabled at account level.
@@ -322,7 +324,7 @@ All copy is limited to verified services and UAE coverage. No prices, discounts,
 - Removed destination URLs from telephone, WhatsApp and CTA analytics payloads. This prevents query-string or message data from being forwarded as event parameters. Only fixed link types and authored CTA labels remain.
 - The current last-30-day GA4 read (hostname `alrayanpools.ae`) returned: `page_view` 43; `click_call` 8; `click_whatsapp` 4; `quote_whatsapp_handoff_attempt` 1; legacy `phone_click` 2; legacy `whatsapp_click` 6; and zero key-event counts for every returned event. These are event counts, not unique people or confirmed leads.
 - The current GA4 connector read does not establish the exact dates of the legacy events; use a date-broken-down GA4 report before removing or renaming them in the property.
-- Google Ads targeting update calls for Campaign #1 previously returned success for positive geo `PRESENCE` and language criteria English + Arabic. A fresh independent read-back could not be obtained because the connector returned no campaign rows in the zero-impression period. Treat the saved platform state as pending UI/read-back verification before spend; do not claim independently verified targeting.
+- The latest live read independently confirms UAE positive location matching `PRESENCE`. Language criteria were not returned and require UI verification. No language change was made in this execution.
 
 ## Backend contract required to enable confirmed leads
 
@@ -391,7 +393,7 @@ These account-side steps remain pending because there is no authorized lead back
 
 ---
 
-## Final execution re-check — 25 December 2026
+## Final execution re-check — 25 December 2026 (supersedes earlier preliminary readbacks)
 
 ### Live Google Ads read-back
 
