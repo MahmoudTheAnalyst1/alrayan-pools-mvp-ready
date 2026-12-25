@@ -163,6 +163,163 @@ const emirates = [
       }
     }
 
+    // Exercise the dedicated English LTR quote journey without sending a real WhatsApp message.
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => localStorage.setItem('alrayan_consent_v2', JSON.stringify({ analytics: 'granted', marketing: 'denied' })));
+    const deniedClickIdResponse = await page.goto(baseUrl + '/en/request-assessment.html?gclid=QA-CLICK-DENIED-123', { waitUntil: 'domcontentloaded' });
+    if (!deniedClickIdResponse || deniedClickIdResponse.status() !== 200) throw new Error('English quote utility page did not return HTTP 200');
+    const deniedClickIdState = await page.evaluate(() => ({
+      urlHasClickId: new URL(window.location.href).searchParams.has('gclid'),
+      stored: sessionStorage.getItem('alrayan_ads_click_ids_v1')
+    }));
+    if (deniedClickIdState.urlHasClickId || deniedClickIdState.stored) throw new Error('Ad click identifier was retained without marketing consent');
+    await page.evaluate(() => localStorage.setItem('alrayan_consent_v2', JSON.stringify({ analytics: 'granted', marketing: 'granted' })));
+    await page.goto(baseUrl + '/en/request-assessment.html?gclid=QA-CLICK-GRANTED-456', { waitUntil: 'domcontentloaded' });
+    const grantedClickIdState = await page.evaluate(() => JSON.parse(sessionStorage.getItem('alrayan_ads_click_ids_v1') || 'null'));
+    if (!grantedClickIdState || grantedClickIdState.identifiers.gclid !== 'QA-CLICK-GRANTED-456') throw new Error('Marketing-consented ad click identifier was not preserved for backend attribution');
+    await page.evaluate(() => localStorage.setItem('alrayan_consent_v2', JSON.stringify({ analytics: 'granted', marketing: 'denied' })));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const withdrawnClickIdState = await page.evaluate(() => ({
+      urlHasClickId: new URL(window.location.href).searchParams.has('gclid'),
+      stored: sessionStorage.getItem('alrayan_ads_click_ids_v1')
+    }));
+    if (withdrawnClickIdState.urlHasClickId || withdrawnClickIdState.stored) throw new Error('Marketing consent withdrawal did not clear ad click identifiers');
+    const englishQuoteResponse = await page.goto(baseUrl + '/en/request-assessment.html', { waitUntil: 'domcontentloaded' });
+    if (!englishQuoteResponse || englishQuoteResponse.status() !== 200) throw new Error('English quote utility page did not return HTTP 200');
+    const englishFormInfo = await page.evaluate(() => ({
+      lang: document.documentElement.lang,
+      dir: document.documentElement.dir,
+      form: !!document.querySelector('form.quote-form#quote-form'),
+      robots: document.querySelector('meta[name="robots"]')?.content || ''
+    }));
+    if (!englishFormInfo.lang.toLowerCase().startsWith('en') || englishFormInfo.dir !== 'ltr' || !englishFormInfo.form || englishFormInfo.robots !== 'noindex,follow') {
+      throw new Error('English quote page language, direction, form or noindex contract is incorrect');
+    }
+    await page.addScriptTag({ content: axe.source });
+    const englishAxe = await page.evaluate(async () => axe.run(document));
+    if (englishAxe.violations.length) throw new Error('English quote form Axe violations: ' + englishAxe.violations.map((item) => item.id).join(', '));
+    const englishOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      offenders: [...document.querySelectorAll('body *')].map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { tag: element.tagName, id: element.id, className: typeof element.className === 'string' ? element.className : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), position: getComputedStyle(element).position };
+      }).filter((item) => item.width > 0 && (item.right > window.innerWidth + 1 || item.left < -1)).slice(0, 20)
+    }));
+    if (englishOverflow.scrollWidth > englishOverflow.innerWidth) throw new Error('English quote form has horizontal overflow at mobile width: ' + JSON.stringify(englishOverflow));
+    await page.evaluate(() => {
+      window.__englishHandoffCalls = [];
+      window.open = (url) => { window.__englishHandoffCalls.push(url); return { opener: window }; };
+    });
+    await page.locator('input[name="name"]').fill('QA English');
+    await page.locator('select[name="city"]').selectOption({ label: 'Dubai' });
+    await page.locator('select[name="service"]').selectOption({ label: 'Pool maintenance' });
+    await page.locator('input[name="area"]').fill('QA Community');
+    await page.locator('textarea[name="details"]').fill('Automated test only. No message will be sent.');
+    await page.locator('input[name="phone"]').fill('123');
+    await page.locator('form.quote-form').evaluate((form) => form.requestSubmit());
+    await page.waitForFunction(() => !!document.querySelector('input[name="phone"]')?.validationMessage);
+    if (await page.evaluate(() => window.__englishHandoffCalls.length)) throw new Error('Invalid English phone number opened WhatsApp');
+    await page.locator('input[name="phone"]').fill('+971500000000');
+    await page.locator('form.quote-form').evaluate((form) => { form.requestSubmit(); form.requestSubmit(); });
+    await page.waitForFunction(() => window.__englishHandoffCalls && window.__englishHandoffCalls.length === 1);
+    const englishMessage = await page.evaluate(() => new URL(window.__englishHandoffCalls[0]).searchParams.get('text'));
+    for (const phrase of ['Name: QA English', 'Phone: +971500000000', 'Emirate: Dubai', 'Area: QA Community', 'Service: Pool maintenance']) {
+      if (!englishMessage.includes(phrase)) throw new Error('English WhatsApp message is missing: ' + phrase);
+    }
+    if (englishMessage.includes('الاسم:') || englishMessage.includes('الإمارة:')) throw new Error('English WhatsApp message contains Arabic field labels');
+    const englishQuoteEvents = await page.evaluate(() => (window.dataLayer || []).filter((item) => item && typeof item === 'object' && ['quote_form_start','quote_form_validation_error','quote_request_submit_attempt','quote_whatsapp_handoff_attempt','quote_request_confirmed'].includes(item.event)));
+    const countEvent = (name) => englishQuoteEvents.filter((item) => item.event === name).length;
+    if (countEvent('quote_form_validation_error') !== 1 || countEvent('quote_request_submit_attempt') !== 1 || countEvent('quote_whatsapp_handoff_attempt') !== 1 || countEvent('quote_request_confirmed') !== 0) {
+      throw new Error('English quote event separation or duplicate protection failed: ' + JSON.stringify(englishQuoteEvents));
+    }
+    const analyticsPayload = JSON.stringify(englishQuoteEvents);
+    for (const privateValue of ['QA English', '+971500000000', 'QA Community', 'Automated test only']) {
+      if (analyticsPayload.includes(privateValue)) throw new Error('Personal form data leaked into analytics event payloads');
+    }
+    console.log('PASS English quote journey: LTR form, invalid phone, localized WhatsApp handoff, no duplicate, no PII analytics and no false confirmed lead');
+    
+    // Exercise the optional backend adapter with a deterministic CORS stub: first reject, then accept.
+    // No real CRM, customer record, or WhatsApp message is contacted.
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => localStorage.setItem('alrayan_consent_v2', JSON.stringify({ analytics: 'granted', marketing: 'denied' })));
+    await page.goto(baseUrl + '/en/request-assessment.html', { waitUntil: 'domcontentloaded' });
+    const qaPageOrigin = new URL(baseUrl).origin;
+    let backendAttemptCount = 0;
+    const backendCalls = [];
+    await page.route('https://qa-backend.example/lead', async (route) => {
+      const request = route.request();
+      const headers = {
+        'access-control-allow-origin': qaPageOrigin,
+        'access-control-allow-methods': 'POST, OPTIONS',
+        'access-control-allow-headers': 'content-type, idempotency-key',
+        'access-control-max-age': '0'
+      };
+      if (request.method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers });
+        return;
+      }
+      if (request.method() !== 'POST') {
+        await route.fulfill({ status: 405, headers, body: 'Method not allowed' });
+        return;
+      }
+      backendAttemptCount += 1;
+      backendCalls.push({
+        key: request.headers()['idempotency-key'] || '',
+        payload: request.postDataJSON()
+      });
+      if (backendAttemptCount === 1) {
+        await route.fulfill({ status: 400, headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ accepted: false }) });
+      } else {
+        await route.fulfill({ status: 200, headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ accepted: true, request_id: 'QA-LEAD-REF-0001' }) });
+      }
+    });
+    await page.evaluate(() => {
+      window.AL_RAYAN_CONFIG.leadSubmissionEndpoint = 'https://qa-backend.example/lead';
+      window.AL_RAYAN_CONFIG.leadSubmissionAllowedOrigin = 'https://qa-backend.example';
+      window.__backendWhatsAppCalls = [];
+      window.open = (url) => { window.__backendWhatsAppCalls.push(url); return { opener: window }; };
+    });
+    await page.locator('input[name="name"]').fill('QA Backend Person');
+    await page.locator('input[name="phone"]').fill('+971500000001');
+    await page.locator('select[name="city"]').selectOption({ label: 'Dubai' });
+    await page.locator('select[name="service"]').selectOption({ label: 'Pool maintenance' });
+    await page.locator('input[name="area"]').fill('QA Backend Community');
+    await page.locator('textarea[name="details"]').fill('Private backend test payload only.');
+    await page.locator('form.quote-form').evaluate((form) => form.requestSubmit());
+    await page.waitForFunction(() => (document.querySelector('.form-status')?.textContent || '').includes('could not confirm'));
+    const backendFailureState = await page.evaluate(() => ({
+      fieldsEnabled: [...document.querySelectorAll('.quote-form input, .quote-form select, .quote-form textarea')].every((field) => !field.disabled),
+      submitEnabled: [...document.querySelectorAll('.quote-form button[type="submit"], .quote-form input[type="submit"]')].every((button) => !button.disabled)
+    }));
+    if (!backendFailureState.fieldsEnabled || !backendFailureState.submitEnabled) throw new Error('Backend rejection did not restore the form for retry');
+    await page.locator('form.quote-form').evaluate((form) => form.requestSubmit());
+    await page.waitForFunction(() => (document.querySelector('.form-status')?.textContent || '').includes('QA-LEAD-REF-0001'));
+    const backendOutcome = await page.evaluate(() => {
+      const events = (window.dataLayer || []).filter((item) => item && typeof item === 'object' && ['quote_request_submit_attempt','quote_request_confirmed','quote_whatsapp_handoff_attempt'].includes(item.event));
+      return {
+        events,
+        fieldsEnabled: [...document.querySelectorAll('.quote-form input, .quote-form select, .quote-form textarea')].every((field) => !field.disabled),
+        submitEnabled: [...document.querySelectorAll('.quote-form button[type="submit"], .quote-form input[type="submit"]')].every((button) => !button.disabled),
+        status: document.querySelector('.form-status')?.textContent || '',
+        whatsappCalls: window.__backendWhatsAppCalls.length
+      };
+    });
+    if (backendAttemptCount !== 2 || !backendCalls[0].key || backendCalls[0].key !== backendCalls[1].key) throw new Error('Backend retry did not reuse the same idempotency key');
+    if (backendCalls[1].payload.name !== 'QA Backend Person' || backendCalls[1].payload.phone !== '+971500000001') throw new Error('Backend did not receive the expected test-only quote payload');
+    if (backendOutcome.events.filter((item) => item.event === 'quote_request_submit_attempt').length !== 2
+      || backendOutcome.events.filter((item) => item.event === 'quote_request_confirmed').length !== 1
+      || backendOutcome.events.some((item) => item.event === 'quote_whatsapp_handoff_attempt')) {
+      throw new Error('Backend event separation or accepted-lead gating failed: ' + JSON.stringify(backendOutcome.events));
+    }
+    const backendAnalytics = JSON.stringify(backendOutcome.events);
+    for (const privateValue of ['QA Backend Person', '+971500000001', 'QA Backend Community', 'Private backend test payload', 'QA-LEAD-REF-0001']) {
+      if (backendAnalytics.includes(privateValue)) throw new Error('Backend test PII or CRM reference leaked into analytics');
+    }
+    if (!backendOutcome.fieldsEnabled || !backendOutcome.submitEnabled || backendOutcome.whatsappCalls !== 0) throw new Error('Accepted backend response did not restore the form or incorrectly opened WhatsApp');
+    console.log('PASS backend adapter: HTTPS allowlisted origin, rejected-response retry/idempotency, accepted-only confirmation, no CRM reference or PII in analytics, and bilingual UI state');
+
+
     const schema = await page.evaluate(async () => {
       const response = await fetch('/cities/dubai/pool-renovation.html');
       const html = await response.text();

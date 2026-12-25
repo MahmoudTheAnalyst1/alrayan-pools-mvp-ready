@@ -48,6 +48,50 @@
     }
   };
   const hasConsent = (category) => readConsent()[category] === 'granted';
+  const ATTRIBUTION_SESSION_SLOT = 'alrayan_ads_click_ids_v1';
+  const readAdClickIds = () => {
+    if (!hasConsent('marketing')) return {};
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(ATTRIBUTION_SESSION_SLOT) || 'null');
+      if (!saved || !Number.isFinite(saved.capturedAt) || Date.now() - saved.capturedAt > 90 * 24 * 60 * 60 * 1000) return {};
+      const result = {};
+      for (const key of ['gclid', 'gbraid', 'wbraid']) {
+        const value = saved.identifiers && saved.identifiers[key];
+        if (typeof value === 'string' && /^[A-Za-z0-9._~-]{5,500}$/.test(value)) result[key] = value;
+      }
+      return result;
+    } catch (_) { return {}; }
+  };
+  const stripAdClickIdsFromUrl = () => {
+    try {
+      const url = new URL(window.location.href);
+      let changed = false;
+      for (const key of ['gclid', 'gbraid', 'wbraid']) {
+        if (url.searchParams.has(key)) {
+          url.searchParams.delete(key);
+          changed = true;
+        }
+      }
+      if (changed) window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    } catch (_) {}
+  };
+  const captureAdClickIds = () => {
+    try {
+      if (!hasConsent('marketing')) {
+        sessionStorage.removeItem(ATTRIBUTION_SESSION_SLOT);
+        return;
+      }
+      const params = new URLSearchParams(window.location.search);
+      const identifiers = {};
+      for (const key of ['gclid', 'gbraid', 'wbraid']) {
+        const value = params.get(key);
+        if (value && /^[A-Za-z0-9._~-]{5,500}$/.test(value)) identifiers[key] = value;
+      }
+      if (Object.keys(identifiers).length) {
+        sessionStorage.setItem(ATTRIBUTION_SESSION_SLOT, JSON.stringify({ capturedAt: Date.now(), identifiers }));
+      }
+    } catch (_) {}
+  };
   const pushEvent = (name, parameters = {}) => {
     if (!hasConsent('analytics')) return;
     window.dataLayer = window.dataLayer || [];
@@ -183,11 +227,14 @@
     // Previously executed third-party code cannot be unloaded from a browser tab.
   };
   const applyConsent = () => {
+    const consent = readConsent();
+    if (consent.configured && consent.marketing !== 'granted') stripAdClickIdsFromUrl();
     if (hasConsent('analytics')) loadAnalytics();
     else revokeAnalytics();
     if (hasConsent('marketing')) loadMarketing();
     else revokeMarketing();
     updateGoogleConsent();
+    captureAdClickIds();
   };
   const saveConsent = (analytics, marketing) => {
     const next = {
@@ -533,9 +580,9 @@
     document.addEventListener('click', (event) => {
       const target = event.target.closest && event.target.closest('a, button');
       if (!target) return;
-      if (target.matches('a[data-phone-link], a[href^="tel:"]')) track('click_call', { link_url: target.href });
-      if (target.matches('a[data-wa-link], a[href*="wa.me"]')) track('click_whatsapp', { link_url: target.href });
-      if (target.matches('[data-cta]')) track('cta_click', { cta_name: target.dataset.cta || 'unspecified', link_url: target.tagName === 'A' ? target.href : undefined });
+      if (target.matches('a[data-phone-link], a[href^="tel:"]')) track('click_call', { link_type: 'telephone' });
+      if (target.matches('a[data-wa-link], a[href*="wa.me"]')) track('click_whatsapp', { link_type: 'whatsapp' });
+      if (target.matches('[data-cta]')) track('cta_click', { cta_name: target.dataset.cta || 'unspecified' });
       if (target.matches('[data-service-inquiry]')) track('service_inquiry', { service: target.dataset.service || 'unspecified' });
     });
 
@@ -550,23 +597,75 @@
     if (serviceName && serviceSelect) serviceSelect.value = serviceName;
 
     let handoffInProgress = false;
+    let activeIdempotencyKey = '';
+    let formStarted = false;
+    let validationErrorTracked = false;
+    const formId = form.id || 'quote-form';
+    const phoneInput = form.querySelector('[name="phone"]');
+    const validatePhone = () => {
+      if (!phoneInput) return true;
+      const rawPhone = phoneInput.value.trim();
+      if (!rawPhone) { phoneInput.setCustomValidity(''); return false; }
+      const digits = rawPhone.replace(/\D/g, '');
+      const valid = /^\+?[0-9\s().-]+$/.test(rawPhone) && digits.length >= 7 && digits.length <= 15;
+      const isEnglish = /^en(?:-|$)/i.test(document.documentElement.lang || '');
+      phoneInput.setCustomValidity(valid ? '' : (isEnglish ? 'Enter a valid phone number, including country code if needed.' : 'يرجى إدخال رقم هاتف صحيح مع مفتاح الدولة عند الحاجة.'));
+      return valid;
+    };
+    if (phoneInput) phoneInput.addEventListener('input', validatePhone);
+    form.addEventListener('input', () => {
+      if (!handoffInProgress) activeIdempotencyKey = '';
+    });
+
+    // Measure form engagement without collecting field values or customer identifiers.
+    form.addEventListener('focusin', (event) => {
+      if (!formStarted && event.target.matches('input, select, textarea')) {
+        formStarted = true;
+        track('quote_form_start', { form_id: formId });
+      }
+      validationErrorTracked = false;
+    });
+    form.addEventListener('invalid', () => {
+      if (validationErrorTracked) return;
+      validationErrorTracked = true;
+      track('quote_form_validation_error', { form_id: formId });
+    }, true);
+
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      if (handoffInProgress || !form.reportValidity()) return;
+      if (handoffInProgress) return;
+      validatePhone();
+      if (!form.reportValidity()) {
+        if (!validationErrorTracked) {
+          validationErrorTracked = true;
+          track('quote_form_validation_error', { form_id: formId });
+        }
+        return;
+      }
       const data = new FormData(form);
       const status = form.querySelector('.form-status');
+      const isEnglish = /^en(?:-|$)/i.test(document.documentElement.lang || '');
       const rawWa = (CONFIG.whatsappNumber || '').replace(/[^0-9]/g, '');
       if (!rawWa || rawWa.includes('PLACEHOLDER')) {
-        if (status) status.textContent = 'لم يُعتمد رقم واتساب الشركة بعد. يلزم إدخال الرقم الدولي الصحيح في ملف إعدادات الموقع قبل استقبال الطلبات.';
+        if (status) status.textContent = isEnglish
+          ? 'The company WhatsApp number is not configured. Please use the phone contact option.'
+          : 'لم يُعتمد رقم واتساب الشركة بعد. يرجى استخدام خيار الاتصال الهاتفي.';
         return;
       }
       const details = {
         city: String(data.get('city') || getPageEmirate()),
         area: String(data.get('area') || ''),
-        service: String(data.get('service') || ''),
-        form_id: form.id || 'quote-form'
+        service: String(data.get('service') || '')
       };
-      const message = [
+      const message = (isEnglish ? [
+        'Pool service assessment request from Al Rayan Pools website',
+        'Name: ' + (data.get('name') || ''),
+        'Phone: ' + (data.get('phone') || ''),
+        'Emirate: ' + details.city,
+        'Area: ' + (details.area || 'Not specified'),
+        'Service: ' + details.service,
+        'Details: ' + (data.get('details') || 'Not specified')
+      ] : [
         'طلب تقييم لخدمة مسبح من موقع الريان',
         'الاسم: ' + (data.get('name') || ''),
         'الهاتف: ' + (data.get('phone') || ''),
@@ -574,26 +673,125 @@
         'المنطقة: ' + (details.area || 'غير محددة'),
         'الخدمة: ' + details.service,
         'التفاصيل: ' + (data.get('details') || 'غير محدد')
-      ].join('\n');
-      const url = 'https://wa.me/' + rawWa + '?text=' + encodeURIComponent(message);
+      ]).join('\n');
+      // Preserve Google Ads click attribution for a later, manually confirmed WhatsApp lead.
+      // The click ID is included only when marketing consent allowed its capture.
+      const adClickIdentifiers = readAdClickIds();
+      const attributionReference = adClickIdentifiers.gclid || adClickIdentifiers.gbraid || adClickIdentifiers.wbraid || '';
+      const whatsappMessage = attributionReference
+        ? message + '\n' + (isEnglish ? 'Ad reference: ' : 'مرجع الإعلان: ') + attributionReference
+        : message;
+      const url = 'https://wa.me/' + rawWa + '?text=' + encodeURIComponent(whatsappMessage);
 
       handoffInProgress = true;
       const submitButtons = Array.from(form.querySelectorAll('button[type="submit"], input[type="submit"]'));
       submitButtons.forEach((button) => { button.disabled = true; });
-      track('quote_whatsapp_handoff_attempt', { ...details, submission_status: 'whatsapp_handoff' });
+      // This records an attempted quote journey, not delivery or a confirmed lead.
+      // Do not send name, phone, area, free-text details, or the WhatsApp message to analytics.
+      const leadEndpoint = String(CONFIG.leadSubmissionEndpoint || '').trim();
+      track('quote_request_submit_attempt', {
+        form_id: formId,
+        submission_status: leadEndpoint ? 'backend_submit' : 'whatsapp_handoff'
+      });
+
+      // Optional, owner-configured HTTPS backend. Blank by default: WhatsApp remains the only active path.
+      if (leadEndpoint) {
+        let endpoint;
+        try {
+          endpoint = new URL(leadEndpoint, window.location.origin);
+          const allowedOriginValue = String(CONFIG.leadSubmissionAllowedOrigin || '').trim();
+          const allowedOrigin = new URL(allowedOriginValue || window.location.origin);
+          if (endpoint.protocol !== 'https:' || allowedOrigin.protocol !== 'https:' || endpoint.origin !== allowedOrigin.origin || endpoint.username || endpoint.password) {
+            throw new Error('insecure_or_unapproved_origin');
+          }
+        } catch (_) {
+          if (status) status.textContent = /^en(?:-|$)/i.test(document.documentElement.lang || '')
+            ? 'The request service is not configured securely. Please use the WhatsApp contact option.'
+            : 'خدمة استقبال الطلبات غير مهيأة بشكل آمن. يرجى استخدام خيار التواصل عبر واتساب.';
+          handoffInProgress = false;
+          submitButtons.forEach((button) => { button.disabled = false; });
+          return;
+        }
+
+        const requestPayload = {
+          name: String(data.get('name') || ''),
+          phone: String(data.get('phone') || ''),
+          emirate: details.city,
+          area: details.area,
+          service: details.service,
+          details: String(data.get('details') || ''),
+          locale: document.documentElement.lang || 'und'
+        };
+        const adClickIdentifiers = readAdClickIds();
+        if (Object.keys(adClickIdentifiers).length) requestPayload.ad_click_identifiers = adClickIdentifiers;
+        if (!activeIdempotencyKey) {
+          activeIdempotencyKey = window.crypto && typeof window.crypto.randomUUID === 'function'
+            ? window.crypto.randomUUID()
+            : 'quote-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+        }
+        const backendFields = Array.from(form.querySelectorAll('input, select, textarea'));
+        backendFields.forEach((field) => { field.disabled = true; });
+        fetch(endpoint.toString(), {
+          method: 'POST',
+          mode: endpoint.origin === window.location.origin ? 'same-origin' : 'cors',
+          credentials: 'omit',
+          cache: 'no-store',
+          redirect: 'error',
+          referrerPolicy: 'no-referrer',
+          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': activeIdempotencyKey },
+          body: JSON.stringify(requestPayload)
+        }).then(async (response) => {
+          const result = await response.json();
+          const requestId = result && typeof result.request_id === 'string' ? result.request_id : '';
+          const accepted = response.ok && result.accepted === true && /^[A-Za-z0-9_-]{8,80}$/.test(requestId);
+          if (!accepted) throw new Error('request_not_accepted');
+          // This is the only path allowed to emit a confirmed lead: durable server acceptance + opaque reference.
+          track('quote_request_confirmed', {
+            form_id: formId,
+            submission_status: 'accepted'
+          });
+          const isEnglish = /^en(?:-|$)/i.test(document.documentElement.lang || '');
+          if (status) status.textContent = isEnglish
+            ? 'Your request was received successfully. Reference: ' + requestId
+            : 'تم استلام طلبك بنجاح. رقم الطلب: ' + requestId;
+          activeIdempotencyKey = '';
+          form.reset();
+          backendFields.forEach((field) => { field.disabled = false; });
+          submitButtons.forEach((button) => { button.disabled = false; });
+          handoffInProgress = false;
+        }).catch(() => {
+          const isEnglish = /^en(?:-|$)/i.test(document.documentElement.lang || '');
+          if (status) status.textContent = isEnglish
+            ? 'We could not confirm receipt of your request. Please retry or contact us through WhatsApp.'
+            : 'لم نتمكن من تأكيد استلام طلبك. يرجى إعادة المحاولة أو التواصل معنا عبر واتساب.';
+          handoffInProgress = false;
+          backendFields.forEach((field) => { field.disabled = false; });
+          submitButtons.forEach((button) => { button.disabled = false; });
+        });
+        return;
+      }
+
+      track('quote_whatsapp_handoff_attempt', {
+        form_id: formId,
+        handoff_method: 'whatsapp',
+        handoff_status: 'attempted',
+        submission_status: 'whatsapp_handoff'
+      });
 
       const opened = window.open(url, '_blank');
       if (opened) {
         try { opened.opener = null; } catch (_) {}
-        if (status) status.textContent = 'جهزنا رسالة طلبك في نافذة واتساب جديدة. راجع البيانات ثم أرسلها إلى فريق الريان.';
+        if (status) status.textContent = isEnglish
+          ? 'Your request details are ready in a new WhatsApp tab. Review them and send the message to Al Rayan Pools.'
+          : 'جهزنا رسالة طلبك في نافذة واتساب جديدة. راجع البيانات ثم أرسلها إلى فريق الريان.';
       } else {
-        if (status) status.textContent = 'سيتم فتح واتساب في هذه الصفحة لإكمال إرسال طلبك.';
+        if (status) status.textContent = isEnglish
+          ? 'WhatsApp will open in this tab so you can complete sending your request.'
+          : 'سيتم فتح واتساب في هذه الصفحة لإكمال إرسال طلبك.';
         window.location.assign(url);
       }
-      window.setTimeout(() => {
-        handoffInProgress = false;
-        submitButtons.forEach((button) => { button.disabled = false; });
-      }, 2000);
+      // Keep the submit control disabled after handoff to prevent accidental repeat attempts.
+      // A visitor can reload the page to start a new quote journey.
     });
   });
 })();
