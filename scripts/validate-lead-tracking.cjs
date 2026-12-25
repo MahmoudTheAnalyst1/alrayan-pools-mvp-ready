@@ -13,7 +13,11 @@ for (const event of ['quote_form_start','quote_form_validation_error','quote_req
   has(script.includes("'" + event + "'"), 'Missing event: ' + event);
 }
 assert.match(script, /response\.ok && result\.accepted === true && \/\^\[A-Za-z0-9_\-\]\{8,80\}\$\//, 'Confirmed lead must require a successful response, explicit acceptance, and opaque request ID');
-assert.match(script, /track\('quote_request_confirmed', \{[\s\S]*?request_ref: requestId,[\s\S]*?submission_status: 'accepted'/, 'Confirmed lead payload must use only a non-identifying request reference');
+assert.match(script, /track\('quote_request_confirmed', \{[\s\S]*?form_id: formId,[\s\S]*?submission_status: 'accepted'/, 'Confirmed lead event must contain only fixed non-identifying metadata');
+assert.doesNotMatch(script, /track\('quote_request_confirmed',[\s\S]*?request_ref:/, 'Opaque CRM references must not be sent to analytics');
+assert.match(script, /endpoint\.protocol !== 'https:'[\s\S]*?endpoint\.origin !== allowedOrigin\.origin/, 'Backend endpoint must be HTTPS and match the exact approved origin');
+assert.match(script, /backendFields\.forEach\(\(field\) => \{ field\.disabled = false; \}\)/, 'Backend form fields must be re-enabled after a response');
+assert.match(script, /handoffInProgress = false;/, 'Successful backend acceptance must release the form for a new request');
 assert.match(script, /if \(!activeIdempotencyKey\)/, 'Backend retries must reuse the same idempotency key until form data changes');
 assert.match(script, /'Idempotency-Key': activeIdempotencyKey/, 'Backend request must send idempotency key');
 assert.match(script, /if \(!hasConsent\('marketing'\)\)/, 'Ad click identifiers must be gated by marketing consent');
@@ -27,6 +31,7 @@ assert.match(script, /يرجى إدخال رقم هاتف صحيح/, 'Arabic pho
 assert.match(script, /Enter a valid phone number/, 'English phone validation missing');
 assert.match(script, /track\('quote_request_submit_attempt', \{[\s\S]*?submission_status: leadEndpoint \? 'backend_submit' : 'whatsapp_handoff'/, 'Submit attempt must use fixed channel metadata only');
 assert.match(config, /leadSubmissionEndpoint: ''/, 'Backend integration must remain disabled until an endpoint is approved');
+assert.match(config, /leadSubmissionAllowedOrigin: ''/, 'Cross-origin backend must require an explicit origin allowlist');
 assert.match(script, /track\('quote_whatsapp_handoff_attempt', \{[\s\S]*?form_id: formId,[\s\S]*?submission_status: 'whatsapp_handoff'/, 'Handoff event fixed metadata missing');
 assert.doesNotMatch(script, /link_url: target\.href/, 'Click tracking must not forward destination URLs');
 assert.doesNotMatch(script, /track\([^\n]*data\.get\(/, 'Customer form values must not be sent to analytics');
