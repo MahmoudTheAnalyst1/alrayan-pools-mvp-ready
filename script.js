@@ -674,7 +674,14 @@
         'الخدمة: ' + details.service,
         'التفاصيل: ' + (data.get('details') || 'غير محدد')
       ]).join('\n');
-      const url = 'https://wa.me/' + rawWa + '?text=' + encodeURIComponent(message);
+      // Preserve Google Ads click attribution for a later, manually confirmed WhatsApp lead.
+      // The click ID is included only when marketing consent allowed its capture.
+      const adClickIdentifiers = readAdClickIds();
+      const attributionReference = adClickIdentifiers.gclid || adClickIdentifiers.gbraid || adClickIdentifiers.wbraid || '';
+      const whatsappMessage = attributionReference
+        ? message + '\n' + (isEnglish ? 'Ad reference: ' : 'مرجع الإعلان: ') + attributionReference
+        : message;
+      const url = 'https://wa.me/' + rawWa + '?text=' + encodeURIComponent(whatsappMessage);
 
       handoffInProgress = true;
       const submitButtons = Array.from(form.querySelectorAll('button[type="submit"], input[type="submit"]'));
