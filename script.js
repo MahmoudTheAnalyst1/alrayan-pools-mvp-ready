@@ -261,11 +261,16 @@
     const banner = document.querySelector('.consent-banner');
     if (banner) banner.remove();
   };
-  const reportGoogleAdsContactConversion = () => {
+  // One native interaction can emit at most one Google Ads contact conversion.
+  // The WeakSet deduplicates the same trusted event without suppressing a later real interaction.
+  const reportedContactEvents = new WeakSet();
+  const reportGoogleAdsContactConversion = (event) => {
+    if (!event || !event.isTrusted || reportedContactEvents.has(event)) return;
     if (!hasConsent('marketing')) return;
     if (!isConfigured(CONFIG.googleAdsConversionId, /^AW-[0-9]+$/) ||
         !isConfigured(CONFIG.googleAdsConversionLabel, /^[A-Za-z0-9_-]+$/)) return;
     if (typeof window.gtag !== 'function') return;
+    reportedContactEvents.add(event);
     window.gtag('event', 'conversion', {
       send_to: CONFIG.googleAdsConversionId + '/' + CONFIG.googleAdsConversionLabel,
       transport_type: 'beacon'
@@ -606,11 +611,11 @@
         if (!target) return;
         if (target.matches('a[data-phone-link], a[href^="tel:"]')) {
           track('click_call', { link_type: 'telephone' });
-          if (event.isTrusted) reportGoogleAdsContactConversion();
+          reportGoogleAdsContactConversion(event);
         }
         if (target.matches('a[data-wa-link], a[href*="wa.me"]')) {
           track('click_whatsapp', { link_type: 'whatsapp' });
-          if (event.isTrusted) reportGoogleAdsContactConversion();
+          reportGoogleAdsContactConversion(event);
         }
         if (target.matches('[data-cta]')) track('cta_click', { cta_name: target.dataset.cta || 'unspecified' });
         if (target.matches('[data-service-inquiry]')) track('service_inquiry', { service: target.dataset.service || 'unspecified' });
@@ -781,6 +786,8 @@
             form_id: formId,
             submission_status: 'accepted'
           });
+          // Only a durable backend acceptance may count as a form conversion.
+          reportGoogleAdsContactConversion(event);
           const isEnglish = /^en(?:-|$)/i.test(document.documentElement.lang || '');
           if (status) status.textContent = isEnglish
             ? 'Your request was received successfully. Reference: ' + requestId
@@ -802,7 +809,7 @@
         return;
       }
 
-      if (event.isTrusted) reportGoogleAdsContactConversion();
+      // A WhatsApp handoff is only an attempt; do not count it as a confirmed Ads conversion.
       track('quote_whatsapp_handoff_attempt', {
         form_id: formId,
         handoff_method: 'whatsapp',
