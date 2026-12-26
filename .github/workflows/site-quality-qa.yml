@@ -22,6 +22,7 @@ on:
       - 'scripts/validate-lead-tracking.cjs'
       - 'scripts/master-audit-regression.cjs'
       - 'scripts/capture_visual_review.cjs'
+      - 'scripts/capture_uae_service_hubs.cjs'
       - '.github/workflows/site-quality-qa.yml'
       - '.gitleaks.toml'
       - '.gitleaksignore'
@@ -103,6 +104,10 @@ jobs:
         env:
           BASE_URL: http://127.0.0.1:4173
         run: node scripts/capture_visual_review.cjs
+      - name: Capture all five new UAE pages on mobile and desktop and verify contact conversions
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: node scripts/capture_uae_service_hubs.cjs
       - name: Lighthouse mobile homepage
         run: npx lighthouse http://127.0.0.1:4173/ --preset=perf --form-factor=mobile --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-home-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
       - name: Lighthouse desktop homepage
