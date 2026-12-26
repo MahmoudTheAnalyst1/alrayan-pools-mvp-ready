@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const base = process.env.BASE_URL || 'http://127.0.0.1:4173';
+const liveBase = process.env.LIVE_BASE_URL || 'https://alrayanpools.ae';
 const targets = [
   ['ar-services', '/ar/pool-services-uae.html'],
   ['ar-maintenance', '/ar/pool-maintenance-uae.html'],
@@ -10,8 +11,73 @@ const targets = [
   ['ar-construction-renovation', '/ar/pool-construction-renovation-uae.html'],
   ['en-construction-renovation', '/en/pool-construction-renovation-uae.html']
 ];
+const publishedTargets = [
+  ['published-ar-maintenance', '/cities/dubai/pool-maintenance.html'],
+  ['published-en-maintenance', '/en/pool-maintenance-uae.html']
+];
 const out = path.join(process.cwd(), 'visual-review');
 fs.mkdirSync(out, { recursive: true });
+const conversionLabel = 'AW-18651048834/MXikCImJ7NQdEILXwb1F';
+
+async function preparePage(browser, url, marketing) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  // Keep production consent and click code, while stubbing only the remote Google loader for deterministic observation.
+  await page.route('**/gtag/js*', route => route.fulfill({
+    status: 200, contentType: 'application/javascript', body: '/* deterministic Google tag test stub */'
+  }));
+  await page.addInitScript(({ marketingConsent }) => {
+    localStorage.setItem('alrayan_consent_v2', JSON.stringify({
+      analytics: 'granted', marketing: marketingConsent ? 'granted' : 'denied'
+    }));
+    window.__gtagCalls = [];
+    window.gtag = (...args) => window.__gtagCalls.push(args);
+  }, { marketingConsent: marketing });
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
+  await page.waitForFunction(() => window.__alRayanGlobalClickHandlerInstalled === true, null, { timeout: 10000 });
+  return page;
+}
+
+async function verifyOneClick(page, selector, ga4Event, label) {
+  const link = page.locator(selector).first();
+  if (!(await link.count())) throw new Error(label + ': missing ' + selector);
+  await link.evaluate((el, suffix) => el.setAttribute('href', '#' + suffix), label.replace(/[^a-z0-9]/gi, '-'));
+  const before = await page.evaluate(eventName => ({
+    conversions: window.__gtagCalls.filter(a => a[0] === 'event' && a[1] === 'conversion').length,
+    ga4: window.__gtagCalls.filter(a => a[0] === 'event' && a[1] === eventName).length
+  }), ga4Event);
+  await link.click({ noWaitAfter: true });
+  await page.waitForFunction(({ eventName, prior }) => {
+    const calls = window.__gtagCalls || [];
+    return calls.filter(a => a[0] === 'event' && a[1] === 'conversion').length > prior.conversions &&
+      calls.filter(a => a[0] === 'event' && a[1] === eventName).length > prior.ga4;
+  }, { eventName: ga4Event, prior: before }, { timeout: 5000 });
+  const after = await page.evaluate(eventName => ({
+    conversions: window.__gtagCalls.filter(a => a[0] === 'event' && a[1] === 'conversion'),
+    ga4: window.__gtagCalls.filter(a => a[0] === 'event' && a[1] === eventName)
+  }), ga4Event);
+  if (after.conversions.length - before.conversions !== 1) {
+    throw new Error(label + ': expected exactly one Ads conversion per click; delta=' + (after.conversions.length - before.conversions));
+  }
+  if (after.ga4.length - before.ga4 !== 1) {
+    throw new Error(label + ': expected exactly one GA4 ' + ga4Event + ' event; delta=' + (after.ga4.length - before.ga4));
+  }
+  if (after.conversions[after.conversions.length - 1][2]?.send_to !== conversionLabel) {
+    throw new Error(label + ': wrong Ads conversion destination');
+  }
+}
+
+async function verifyConsentDenied(browser, url, label) {
+  const page = await preparePage(browser, url, false);
+  for (const [selector, suffix] of [['a[data-phone-link]', 'denied-phone'], ['a[data-wa-link]', 'denied-whatsapp']]) {
+    const link = page.locator(selector).first();
+    if (!(await link.count())) throw new Error(label + ': missing ' + selector + ' in denied-consent test');
+    await link.evaluate((el, value) => el.setAttribute('href', '#' + value), suffix);
+    await link.click({ noWaitAfter: true });
+  }
+  const conversions = await page.evaluate(() => window.__gtagCalls.filter(a => a[0] === 'event' && a[1] === 'conversion').length);
+  await page.close();
+  if (conversions !== 0) throw new Error(label + ': Ads conversion fired with marketing consent denied (' + conversions + ')');
+}
 
 (async () => {
   const browser = await chromium.launch({ headless: true });
@@ -25,12 +91,16 @@ fs.mkdirSync(out, { recursive: true });
       const pageErrors = [];
       page.on('pageerror', e => pageErrors.push(e.message));
       page.on('console', m => { if (m.type() === 'error') pageErrors.push(m.text()); });
+      await page.route('**/gtag/js*', route => route.fulfill({
+        status: 200, contentType: 'application/javascript', body: '/* deterministic Google tag test stub */'
+      }));
       await page.addInitScript(() => {
-        localStorage.setItem('alrayan_consent_v2', JSON.stringify({analytics:'granted', marketing:'granted'}));
+        localStorage.setItem('alrayan_consent_v2', JSON.stringify({ analytics: 'granted', marketing: 'granted' }));
         window.__gtagCalls = [];
         window.gtag = (...args) => window.__gtagCalls.push(args);
       });
       await page.goto(base + route, { waitUntil: 'networkidle', timeout: 60000 });
+      await page.waitForFunction(() => window.__alRayanGlobalClickHandlerInstalled === true, null, { timeout: 10000 });
       await page.evaluate(async () => {
         document.documentElement.style.scrollBehavior = 'auto';
         document.body.style.scrollBehavior = 'auto';
@@ -47,62 +117,48 @@ fs.mkdirSync(out, { recursive: true });
         if (hidden.length) throw new Error('Hidden reveal blocks: ' + hidden.length);
         window.scrollTo(0, 0);
       });
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(250);
       const layout = await page.evaluate(() => ({
-        width: innerWidth,
-        scrollWidth: document.documentElement.scrollWidth,
+        width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
         images: [...document.images].filter(i => i.getAttribute('src') && (!i.complete || !i.naturalWidth)).map(i => i.currentSrc || i.src),
-        language: document.documentElement.lang,
-        direction: document.documentElement.dir
+        language: document.documentElement.lang, direction: document.documentElement.dir
       }));
       if (layout.scrollWidth > layout.width + 1) failures.push(name + ' ' + device + ': horizontal overflow ' + layout.scrollWidth + '/' + layout.width);
       if (layout.images.length) failures.push(name + ' ' + device + ': failed images ' + layout.images.join(', '));
       if (name.startsWith('ar-') && (layout.language !== 'ar-AE' || layout.direction !== 'rtl')) failures.push(name + ': wrong Arabic language/direction');
       if (name.startsWith('en-') && (layout.language !== 'en-AE' || layout.direction !== 'ltr')) failures.push(name + ': wrong English language/direction');
-
-      // Verify each new page's actual delegated click handlers and consent gate.
-      const phone = page.locator('a[data-phone-link]').first();
-      const whatsapp = page.locator('a[data-wa-link]').first();
-      if (!(await phone.count()) || !(await whatsapp.count())) failures.push(name + ': missing contact action');
-      else {
-        await phone.evaluate(el => el.setAttribute('href', '#phone-test'));
-        await phone.click();
-        await whatsapp.evaluate(el => el.setAttribute('href', '#whatsapp-test'));
-        await whatsapp.click();
-        const sent = await page.evaluate(() => window.__gtagCalls.filter(args => args[0] === 'event' && args[1] === 'conversion'));
-        if (sent.length !== 2) failures.push(name + ': expected one Ads conversion per trusted phone/WhatsApp click, got ' + sent.length);
-        if (sent.some(args => args[2]?.send_to !== 'AW-18651048834/MXikCImJ7NQdEILXwb1F')) failures.push(name + ': wrong conversion destination');
-        const ga4 = await page.evaluate(() => window.__gtagCalls.filter(args => args[0] === 'event').map(args => args[1]));
-        if (!ga4.includes('click_call') || !ga4.includes('click_whatsapp')) failures.push(name + ': missing GA4 contact event names');
-      }
+      try {
+        if (device === 'mobile') {
+          await verifyOneClick(page, 'a[data-phone-link]', 'click_call', name + ' phone');
+          await verifyOneClick(page, 'a[data-wa-link]', 'click_whatsapp', name + ' WhatsApp');
+        }
+      } catch (e) { failures.push(e.message); }
       if (pageErrors.length) failures.push(name + ' ' + device + ': JS/console errors: ' + pageErrors.join(' | '));
-      const filename = path.join(out, name + '-' + device + '.png');
-      await page.screenshot({ path: filename, fullPage: true, animations: 'disabled' });
+      await page.screenshot({ path: path.join(out, name + '-' + device + '.png'), fullPage: true, animations: 'disabled' });
       console.log(name + ' ' + device + ': ' + layout.width + 'px, images=' + (layout.images.length ? 'FAIL' : 'OK'));
       await page.close();
-
-      // Explicitly verify marketing denial suppresses Ads conversion on each new page.
-      const denied = await browser.newPage({ viewport: { width: 390, height: 844 } });
-      await denied.addInitScript(() => {
-        localStorage.setItem('alrayan_consent_v2', JSON.stringify({analytics:'granted', marketing:'denied'}));
-        window.__gtagCalls = [];
-        window.gtag = (...args) => window.__gtagCalls.push(args);
-      });
-      await denied.goto(base + route, { waitUntil: 'networkidle', timeout: 60000 });
-      await denied.locator('a[data-phone-link]').first().evaluate(el => el.setAttribute('href', '#phone-test'));
-      await denied.locator('a[data-phone-link]').first().click();
-      await denied.locator('a[data-wa-link]').first().evaluate(el => el.setAttribute('href', '#whatsapp-test'));
-      await denied.locator('a[data-wa-link]').first().click();
-      const deniedConversions = await denied.evaluate(() => window.__gtagCalls.filter(args => args[0] === 'event' && args[1] === 'conversion').length);
-      if (deniedConversions) failures.push(name + ': Ads conversion fired despite marketing consent denied');
-      await denied.close();
     }
+    try { await verifyConsentDenied(browser, base + route, name); }
+    catch (e) { failures.push(e.message); }
   }
+
+  // Verify the same tracking contract on representative pages already published to production.
+  for (const [name, route] of publishedTargets) {
+    try {
+      const page = await preparePage(browser, liveBase + route, true);
+      await verifyOneClick(page, 'a[data-phone-link]', 'click_call', name + ' phone');
+      await verifyOneClick(page, 'a[data-wa-link]', 'click_whatsapp', name + ' WhatsApp');
+      await page.close();
+      await verifyConsentDenied(browser, liveBase + route, name);
+      console.log(name + ': live call/WhatsApp GA4 + Ads and denied-consent checks PASS');
+    } catch (e) { failures.push(name + ': ' + e.message); }
+  }
+
   await browser.close();
   console.log('New UAE hub screenshots captured: ' + (targets.length * 2));
   if (failures.length) {
     failures.forEach(f => console.error('FAIL ' + f));
     process.exit(1);
   }
-  console.log('PASS all five UAE pages: mobile/desktop layout, images, language direction, trusted contact conversion and marketing consent gate.');
+  console.log('PASS: five new pages + two published pages; exactly one matching GA4 event and one Ads conversion per trusted click; zero Ads conversions when marketing consent is denied.');
 })().catch(e => { console.error(e); process.exit(1); });
