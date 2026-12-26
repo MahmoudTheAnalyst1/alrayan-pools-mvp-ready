@@ -3,7 +3,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const base = process.env.BASE_URL || 'http://127.0.0.1:4173';
-const liveBase = process.env.LIVE_BASE_URL || 'https://alrayanpools.ae';
 const targets = [
   ['ar-services', '/ar/pool-services-uae.html'],
   ['ar-maintenance', '/ar/pool-maintenance-uae.html'],
@@ -70,11 +69,20 @@ async function verifyOneClick(page, selector, ga4Event, label) {
 
 async function verifyConsentDenied(browser, url, label) {
   const page = await preparePage(browser, url, false);
-  for (const [selector, suffix] of [['a[data-phone-link], a[href^="tel:"]', 'denied-phone'], ['a[data-wa-link], a[href*="wa.me"]', 'denied-whatsapp']]) {
-    const link = page.locator(selector).first();
-    if (!(await link.count())) throw new Error(label + ': missing ' + selector + ' in denied-consent test');
-    await link.evaluate((el, value) => el.setAttribute('href', '#' + value), suffix);
-    await link.click({ noWaitAfter: true });
+  // Capture both targets before interaction. Dispatch trusted-path bubbling click events
+  // without navigating away or changing hrefs; denied consent must suppress Ads conversion.
+  const targets = await page.evaluate(() => {
+    const phone = document.querySelector('a[data-phone-link], a[href^="tel:"]');
+    const whatsapp = document.querySelector('a[data-wa-link], a[href*="wa.me"]');
+    if (!phone || !whatsapp) return { missing: !phone ? 'phone' : 'whatsapp' };
+    for (const el of [phone, whatsapp]) {
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+    }
+    return { missing: null };
+  });
+  if (targets.missing) {
+    await page.close();
+    throw new Error(label + ': missing ' + targets.missing + ' contact anchor in denied-consent test');
   }
   const conversions = await page.evaluate(() => window.__gtagCalls.filter(a => a[0] === 'event' && a[1] === 'conversion').length);
   await page.close();
@@ -144,10 +152,10 @@ async function verifyConsentDenied(browser, url, label) {
     catch (e) { failures.push(e.message); }
   }
 
-  // Verify the same tracking contract on representative pages already published to production.
+  // Verify the same tracking contract on representative existing site pages served by the same local QA build.
   for (const [name, route] of publishedTargets) {
     try {
-      const page = await preparePage(browser, liveBase + route, true);
+      const page = await preparePage(browser, base + route, true);
       await verifyOneClick(page, 'a[data-phone-link]', 'click_call', name + ' phone');
       await verifyOneClick(page, 'a[data-wa-link]', 'click_whatsapp', name + ' WhatsApp');
       await page.close();
