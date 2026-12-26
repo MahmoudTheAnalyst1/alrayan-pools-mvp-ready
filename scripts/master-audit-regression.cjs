@@ -145,7 +145,7 @@ async function dataLayerSnapshot(page) {
     const thirdPartyRequests = [];
     await context.route('**/assets/site-config.js', (route) => route.fulfill({
       status: 200, contentType: 'application/javascript',
-      body: "window.AL_RAYAN_CONFIG={domain:'https://alrayanpools.ae/',phoneNumber:'+971568020563',whatsappNumber:'971568020563',gtmId:'GTM-TEST123',ga4MeasurementId:'G-TEST12345',clarityProjectId:'abcde',metaPixelId:'12345678901',consentVersion:2};"
+      body: "window.AL_RAYAN_CONFIG={domain:'https://alrayanpools.ae/',phoneNumber:'+971568020563',whatsappNumber:'971568020563',gtmId:'GTM-TEST123',ga4MeasurementId:'G-TEST12345',googleAdsConversionId:'AW-18651048834',googleAdsConversionLabel:'MXikCImJ7NQdEILXwb1F',clarityProjectId:'abcde',metaPixelId:'12345678901',consentVersion:2};"
     }));
     await context.route(/https:\/\/(www\.googletagmanager\.com|www\.clarity\.ms|connect\.facebook\.net)\//, async (route) => {
       thirdPartyRequests.push(route.request().url());
@@ -156,7 +156,7 @@ async function dataLayerSnapshot(page) {
     await page.goto(BASE_URL + '/', { waitUntil: 'domcontentloaded' });
     await page.locator('.consent-banner').waitFor();
     assert.equal(await page.evaluate(() => localStorage.getItem('alrayan_consent_v2')), null);
-    assert.equal(await page.locator('#alrayan-ga4, #alrayan-gtm').count(), 0, 'optional tags loaded before consent');
+    assert.equal(await page.locator('#alrayan-google-tag, #alrayan-gtm').count(), 0, 'optional tags loaded before consent');
     assert.deepEqual(thirdPartyRequests, [], 'third-party requests occurred before consent');
     assert.equal(await page.locator('input[name="analytics"]').isChecked(), false);
     assert.equal(await page.locator('input[name="marketing"]').isChecked(), false);
@@ -167,7 +167,7 @@ async function dataLayerSnapshot(page) {
     assert.equal(saved.marketing, 'denied');
     await page.reload({ waitUntil: 'domcontentloaded' });
     assert.equal(await page.locator('.consent-banner').count(), 0, 'reject-all choice was not persisted');
-    assert.equal(await page.locator('#alrayan-ga4, #alrayan-gtm').count(), 0, 'tags loaded after reject-all');
+    assert.equal(await page.locator('#alrayan-google-tag, #alrayan-gtm').count(), 0, 'tags loaded after reject-all');
 
     const fbqCalls = () => page.evaluate(() => (window.fbq && window.fbq.queue ? window.fbq.queue.map((args) => Array.from(args)) : []));
     const requestsBeforeMarketingOnly = thirdPartyRequests.length;
@@ -216,7 +216,7 @@ async function dataLayerSnapshot(page) {
         if (event.target.closest && event.target.closest('a[href^="tel:"], a[href*="wa.me"]')) event.preventDefault();
       }, true);
     });
-    await page.locator('a[href^="tel:"]').first().dispatchEvent('click');
+    await page.locator('a[href^="tel:"]').first().click();
     let events = await dataLayerSnapshot(page);
     const callCountBeforeWithdrawal = events.filter((item) => item.kind === 'event' && item.name === 'click_call').length;
     assert.equal(callCountBeforeWithdrawal, 1, 'analytics click event was not recorded exactly once');
@@ -226,7 +226,7 @@ async function dataLayerSnapshot(page) {
     await page.locator('input[name="analytics"]').uncheck();
     await page.locator('[data-consent-save]').click();
     assert.equal(await page.evaluate(() => window['ga-disable-G-TEST12345']), true, 'GA4 collection was not disabled on analytics withdrawal');
-    assert.equal(await page.locator('#alrayan-ga4').count(), 0, 'GA4 loader remained after analytics withdrawal');
+    assert.equal(await page.locator('#alrayan-google-tag').count(), 1, 'shared Google tag loader should remain installed after analytics withdrawal');
     await page.locator('a[href^="tel:"]').first().dispatchEvent('click');
     events = await dataLayerSnapshot(page);
     assert.equal(events.filter((item) => item.kind === 'event' && item.name === 'click_call').length, callCountBeforeWithdrawal,
@@ -251,6 +251,26 @@ async function dataLayerSnapshot(page) {
     assert.equal(gaConfigCountAfterRepeat, gaConfigCountBeforeRepeat, 're-saving consent duplicated GA4 config/page_view initialization');
     assert.equal((await fbqCalls()).filter((args) => args[0] === 'init').length, metaInitCountBeforeRepeat, 're-saving consent duplicated Meta Pixel init');
     assert.equal((await fbqCalls()).filter((args) => args[0] === 'track' && args[1] === 'PageView').length, metaPageViewCountBeforeRepeat, 're-saving consent duplicated Meta PageView');
+    // A single real user click must emit exactly one Ads conversion per eligible contact action.
+    await page.evaluate(() => {
+      document.addEventListener('click', (event) => {
+        if (event.target.closest && event.target.closest('a[href^="tel:"], a[href*="wa.me"]')) event.preventDefault();
+      }, true);
+    });
+    const conversionCount = async () => (await dataLayerSnapshot(page)).filter((item) =>
+      item.kind === 'command' && item.name === 'event' && item.action === 'conversion' &&
+      item.params?.send_to === 'AW-18651048834/MXikCImJ7NQdEILXwb1F').length;
+    const conversionsBeforeContactClicks = await conversionCount();
+    await page.locator('a[href^="tel:"]').first().click();
+    assert.equal(await conversionCount(), conversionsBeforeContactClicks + 1,
+      'one phone click did not emit exactly one Google Ads conversion');
+    await page.locator('a[href*="wa.me"]').first().click();
+    assert.equal(await conversionCount(), conversionsBeforeContactClicks + 2,
+      'one WhatsApp click did not emit exactly one Google Ads conversion');
+    await page.locator('a[href*="wa.me"]').first().dispatchEvent('click');
+    assert.equal(await conversionCount(), conversionsBeforeContactClicks + 2,
+      'synthetic WhatsApp click incorrectly emitted an Ads conversion');
+
     await page.reload({ waitUntil: 'domcontentloaded' });
     saved = await page.evaluate(() => JSON.parse(localStorage.getItem('alrayan_consent_v2')));
     assert.equal(saved.analytics, 'granted');
@@ -279,8 +299,8 @@ async function dataLayerSnapshot(page) {
     await page.locator('.consent-banner').waitFor();
     await page.locator('input[name="analytics"]').uncheck();
     await page.locator('[data-consent-save]').click();
-    assert.equal(await page.locator('#alrayan-ga4').count(), 0,
-      'GA4 loader remained active after analytics withdrawal');
+    assert.equal(await page.locator('#alrayan-google-tag').count(), 1,
+      'shared Google tag loader should remain installed; analytics collection is disabled via ga-disable flag');
     assert.equal(await page.locator('#alrayan-gtm').count(), 1,
       'GTM marketing container was removed even though marketing consent remained accepted');
     assert.equal(await page.evaluate(() => window['ga-disable-G-TEST12345']), true,
@@ -303,7 +323,7 @@ async function dataLayerSnapshot(page) {
     await legacyPage.locator('.consent-banner').waitFor();
     assert.equal(await legacyPage.locator('input[name="analytics"]').isChecked(), false, 'legacy accept was incorrectly migrated to analytics consent');
     assert.equal(await legacyPage.locator('input[name="marketing"]').isChecked(), false, 'legacy accept was incorrectly migrated to marketing consent');
-    assert.equal(await legacyPage.locator('#alrayan-ga4, #alrayan-gtm').count(), 0, 'legacy acceptance loaded optional tags');
+    assert.equal(await legacyPage.locator('#alrayan-google-tag, #alrayan-gtm').count(), 0, 'legacy acceptance loaded optional tags');
     assert.equal(await legacyPage.evaluate(() => localStorage.getItem('alrayan_consent_v2')), null);
     await legacyContext.close();
     console.log('PASS independent consent: default deny, analytics-only, marketing-only, both, independent withdrawal, persistence, safe legacy migration, no fake/duplicate leads');
