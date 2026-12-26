@@ -106,6 +106,11 @@
     script.dataset.alRayanOptional = 'true';
     document.head.appendChild(script);
   };
+  const loadGoogleTag = (measurementId) => {
+    if (!isConfigured(measurementId, /^(?:G-[A-Z0-9]+|AW-[0-9]+)$/)) return;
+    if (document.querySelector('script[src*="googletagmanager.com/gtag/js"]')) return;
+    loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId), 'alrayan-google-tag');
+  };
   const updateGoogleConsent = () => {
     if (typeof window.gtag !== 'function') return;
     window.gtag('consent', 'update', {
@@ -141,7 +146,7 @@
         window.gtag('config', CONFIG.ga4MeasurementId, { anonymize_ip: true });
         window.__alRayanGa4Configured = true;
       }
-      loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(CONFIG.ga4MeasurementId), 'alrayan-ga4');
+      loadGoogleTag(CONFIG.ga4MeasurementId);
       updateGoogleConsent();
     }
   };
@@ -164,6 +169,14 @@
       ad_user_data: 'granted',
       ad_personalization: 'granted'
     });
+    if (isConfigured(CONFIG.googleAdsConversionId, /^AW-[0-9]+$/) &&
+        isConfigured(CONFIG.googleAdsConversionLabel, /^[A-Za-z0-9_-]+$/)) {
+      if (!window.__alRayanAdsConversionConfigured) {
+        window.gtag('config', CONFIG.googleAdsConversionId);
+        window.__alRayanAdsConversionConfigured = true;
+      }
+      loadGoogleTag(CONFIG.googleAdsConversionId);
+    }
     // GTM is reserved for marketing tags only; direct GA4 remains owned by loadAnalytics().
     // Do not place GA4 or other analytics tags in this container.
     if (isConfigured(CONFIG.gtmId, /^GTM-[A-Z0-9]+$/) && !document.getElementById('alrayan-gtm')) {
@@ -206,9 +219,7 @@
       window['ga-disable-' + CONFIG.ga4MeasurementId] = true;
     }
     updateGoogleConsent();
-    const ga = document.getElementById('alrayan-ga4');
-    if (ga) ga.remove();
-    // A script already executed cannot be unloaded; Consent Mode, GA disable flags and event gates stop subsequent collection.
+    // Keep the shared Google tag loader in place; consent updates and GA disable flags stop collection.
   };
   const revokeMarketing = () => {
     if (typeof window.fbq === 'function') {
@@ -250,6 +261,17 @@
     const banner = document.querySelector('.consent-banner');
     if (banner) banner.remove();
   };
+  const reportGoogleAdsContactConversion = () => {
+    if (!hasConsent('marketing')) return;
+    if (!isConfigured(CONFIG.googleAdsConversionId, /^AW-[0-9]+$/) ||
+        !isConfigured(CONFIG.googleAdsConversionLabel, /^[A-Za-z0-9_-]+$/)) return;
+    if (typeof window.gtag !== 'function') return;
+    window.gtag('event', 'conversion', {
+      send_to: CONFIG.googleAdsConversionId + '/' + CONFIG.googleAdsConversionLabel,
+      transport_type: 'beacon'
+    });
+  };
+
   const track = (name, parameters = {}) => {
     if (hasConsent('analytics')) {
       pushEvent(name, parameters);
@@ -577,14 +599,23 @@
       });
     });
 
-    document.addEventListener('click', (event) => {
-      const target = event.target.closest && event.target.closest('a, button');
-      if (!target) return;
-      if (target.matches('a[data-phone-link], a[href^="tel:"]')) track('click_call', { link_type: 'telephone' });
-      if (target.matches('a[data-wa-link], a[href*="wa.me"]')) track('click_whatsapp', { link_type: 'whatsapp' });
-      if (target.matches('[data-cta]')) track('cta_click', { cta_name: target.dataset.cta || 'unspecified' });
-      if (target.matches('[data-service-inquiry]')) track('service_inquiry', { service: target.dataset.service || 'unspecified' });
-    });
+    if (!window.__alRayanGlobalClickHandlerInstalled) {
+      window.__alRayanGlobalClickHandlerInstalled = true;
+      document.addEventListener('click', (event) => {
+        const target = event.target.closest && event.target.closest('a, button');
+        if (!target) return;
+        if (target.matches('a[data-phone-link], a[href^="tel:"]')) {
+          track('click_call', { link_type: 'telephone' });
+          if (event.isTrusted) reportGoogleAdsContactConversion();
+        }
+        if (target.matches('a[data-wa-link], a[href*="wa.me"]')) {
+          track('click_whatsapp', { link_type: 'whatsapp' });
+          if (event.isTrusted) reportGoogleAdsContactConversion();
+        }
+        if (target.matches('[data-cta]')) track('cta_click', { cta_name: target.dataset.cta || 'unspecified' });
+        if (target.matches('[data-service-inquiry]')) track('service_inquiry', { service: target.dataset.service || 'unspecified' });
+      });
+    }
 
     const form = document.querySelector('.quote-form');
     if (!form) return;
@@ -771,6 +802,7 @@
         return;
       }
 
+      if (event.isTrusted) reportGoogleAdsContactConversion();
       track('quote_whatsapp_handoff_attempt', {
         form_id: formId,
         handoff_method: 'whatsapp',
