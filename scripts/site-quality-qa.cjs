@@ -56,6 +56,41 @@ const emirates = [
       throw new Error('Homepage hero must expose the verified WhatsApp CTA');
     }
     console.log('PASS homepage hero exposes verified phone and WhatsApp contact actions');
+    
+    // Exercise real, trusted Playwright clicks on telephone and WhatsApp CTAs.
+    // External navigation is prevented so QA never starts a call or sends a message.
+    const contactPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await contactPage.addInitScript(() => {
+      localStorage.setItem('alrayan_consent_v2', JSON.stringify({ analytics: 'granted', marketing: 'granted' }));
+      window.__qaGtagEvents = [];
+      window.gtag = (...args) => { window.__qaGtagEvents.push(args); };
+      document.addEventListener('click', (event) => {
+        const link = event.target.closest && event.target.closest('a[data-phone-link], a[data-wa-link]');
+        if (link) event.preventDefault();
+      }, true);
+    });
+    const contactResponse = await contactPage.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    if (!contactResponse || contactResponse.status() !== 200) throw new Error('Contact-click test homepage did not return HTTP 200');
+    await contactPage.locator('a[data-phone-link]').first().click();
+    const phoneClickEvents = await contactPage.evaluate(() => window.__qaGtagEvents.slice());
+    const phoneConversions = phoneClickEvents.filter((args) => args[0] === 'event' && args[1] === 'conversion');
+    const phoneAnalytics = phoneClickEvents.filter((args) => args[0] === 'event' && args[1] === 'click_call');
+    if (phoneConversions.length !== 1 || phoneAnalytics.length !== 1) {
+      throw new Error('Telephone click must emit exactly one Ads conversion and one click_call event; got conversions=' + phoneConversions.length + ', click_call=' + phoneAnalytics.length);
+    }
+    if (phoneConversions[0][2]?.send_to !== 'AW-18651048834/MXikCImJ7NQdEILXwb1F') {
+      throw new Error('Telephone click emitted an unexpected Google Ads conversion destination');
+    }
+    await contactPage.locator('a[data-wa-link]').first().click();
+    const contactClickEvents = await contactPage.evaluate(() => window.__qaGtagEvents.slice());
+    const allContactConversions = contactClickEvents.filter((args) => args[0] === 'event' && args[1] === 'conversion');
+    const whatsappAnalytics = contactClickEvents.filter((args) => args[0] === 'event' && args[1] === 'click_whatsapp');
+    if (allContactConversions.length !== 2 || whatsappAnalytics.length !== 1) {
+      throw new Error('WhatsApp click must add exactly one Ads conversion and one click_whatsapp event; total conversions=' + allContactConversions.length + ', click_whatsapp=' + whatsappAnalytics.length);
+    }
+    console.log('PASS Playwright trusted telephone and WhatsApp clicks: one Google Ads conversion per distinct click, correct GA4 event names and destination; external actions blocked');
+    await contactPage.close();
+
 
     // Verify service/emirate context on all 91 existing service pages.
     for (const [citySlug, cityName] of emirates) {
