@@ -25,6 +25,8 @@ async function preparePage(browser, url, marketing) {
     status: 200, contentType: 'application/javascript', body: '/* deterministic Google tag test stub */'
   }));
   await page.addInitScript(({ marketingConsent }) => {
+    // Keep Playwright clicks trusted while preventing anchor navigation in this test harness.
+    window.addEventListener('click', e => e.preventDefault(), true);
     localStorage.setItem('alrayan_consent_v2', JSON.stringify({
       analytics: 'granted', marketing: marketingConsent ? 'granted' : 'denied'
     }));
@@ -41,7 +43,6 @@ async function preparePage(browser, url, marketing) {
 async function verifyOneClick(page, selector, ga4Event, label) {
   const link = page.locator(selector).first();
   if (!(await link.count())) throw new Error(label + ': missing ' + selector);
-  await link.evaluate((el, suffix) => el.setAttribute('href', '#' + suffix), label.replace(/[^a-z0-9]/gi, '-'));
   const before = await page.evaluate(eventName => ({
     conversions: window.__gtagCalls.filter(a => a[0] === 'event' && a[1] === 'conversion').length,
     ga4: window.__gtagCalls.filter(a => a[0] === 'event' && a[1] === eventName).length
@@ -69,21 +70,20 @@ async function verifyOneClick(page, selector, ga4Event, label) {
 
 async function verifyConsentDenied(browser, url, label) {
   const page = await preparePage(browser, url, false);
-  // Capture both targets before interaction. Dispatch trusted-path bubbling click events
-  // without navigating away or changing hrefs; denied consent must suppress Ads conversion.
-  const targets = await page.evaluate(() => {
-    const phone = document.querySelector('a[data-phone-link], a[href^="tel:"]');
-    const whatsapp = document.querySelector('a[data-wa-link], a[href*="wa.me"]');
-    if (!phone || !whatsapp) return { missing: !phone ? 'phone' : 'whatsapp' };
-    for (const el of [phone, whatsapp]) {
-      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
-    }
-    return { missing: null };
-  });
-  if (targets.missing) {
+  // Use real Playwright clicks (isTrusted=true); a capture-phase preventDefault listener
+  // prevents navigation without mutating hrefs or suppressing the production click handler.
+  const phone = page.locator('a[data-phone-link], a[href^="tel:"]').first();
+  const whatsapp = page.locator('a[data-wa-link], a[href*="wa.me"]').first();
+  if (!(await phone.count())) {
     await page.close();
-    throw new Error(label + ': missing ' + targets.missing + ' contact anchor in denied-consent test');
+    throw new Error(label + ': missing phone contact anchor in denied-consent test');
   }
+  if (!(await whatsapp.count())) {
+    await page.close();
+    throw new Error(label + ': missing WhatsApp contact anchor in denied-consent test');
+  }
+  await phone.click();
+  await whatsapp.click();
   const conversions = await page.evaluate(() => window.__gtagCalls.filter(a => a[0] === 'event' && a[1] === 'conversion').length);
   await page.close();
   if (conversions !== 0) throw new Error(label + ': Ads conversion fired with marketing consent denied (' + conversions + ')');
@@ -105,6 +105,8 @@ async function verifyConsentDenied(browser, url, label) {
         status: 200, contentType: 'application/javascript', body: '/* deterministic Google tag test stub */'
       }));
       await page.addInitScript(() => {
+        // Prevent test-anchor navigation while preserving trusted bubbling click events.
+        window.addEventListener('click', e => e.preventDefault(), true);
         localStorage.setItem('alrayan_consent_v2', JSON.stringify({ analytics: 'granted', marketing: 'granted' }));
         window.__gtagCalls = [];
         window.gtag = (...args) => window.__gtagCalls.push(args);
@@ -159,8 +161,8 @@ async function verifyConsentDenied(browser, url, label) {
       await verifyOneClick(page, 'a[data-phone-link]', 'click_call', name + ' phone');
       await verifyOneClick(page, 'a[data-wa-link]', 'click_whatsapp', name + ' WhatsApp');
       await page.close();
-      await verifyConsentDenied(browser, liveBase + route, name);
-      console.log(name + ': live call/WhatsApp GA4 + Ads and denied-consent checks PASS');
+      await verifyConsentDenied(browser, base + route, name);
+      console.log(name + ': local call/WhatsApp GA4 + Ads and denied-consent checks PASS');
     } catch (e) { failures.push(name + ': ' + e.message); }
   }
 
