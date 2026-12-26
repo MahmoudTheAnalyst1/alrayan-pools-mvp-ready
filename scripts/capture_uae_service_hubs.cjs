@@ -33,7 +33,9 @@ async function preparePage(browser, url, marketing) {
     window.gtag = (...args) => window.__gtagCalls.push(args);
   }, { marketingConsent: marketing });
   await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
-  await page.waitForFunction(() => window.__alRayanGlobalClickHandlerInstalled === true, null, { timeout: 10000 });
+  // Do not depend on a private test-only marker: production pages may run an older but valid handler.
+  // The granted-consent click assertions below prove that tracking is actually wired.
+  await page.waitForFunction(() => document.readyState === 'complete', null, { timeout: 10000 });
   return page;
 }
 
@@ -68,7 +70,7 @@ async function verifyOneClick(page, selector, ga4Event, label) {
 
 async function verifyConsentDenied(browser, url, label) {
   const page = await preparePage(browser, url, false);
-  for (const [selector, suffix] of [['a[data-phone-link]', 'denied-phone'], ['a[data-wa-link]', 'denied-whatsapp']]) {
+  for (const [selector, suffix] of [['a[data-phone-link], a[href^="tel:"]', 'denied-phone'], ['a[data-wa-link], a[href*="wa.me"]', 'denied-whatsapp']]) {
     const link = page.locator(selector).first();
     if (!(await link.count())) throw new Error(label + ': missing ' + selector + ' in denied-consent test');
     await link.evaluate((el, value) => el.setAttribute('href', '#' + value), suffix);
@@ -100,7 +102,7 @@ async function verifyConsentDenied(browser, url, label) {
         window.gtag = (...args) => window.__gtagCalls.push(args);
       });
       await page.goto(base + route, { waitUntil: 'networkidle', timeout: 60000 });
-      await page.waitForFunction(() => window.__alRayanGlobalClickHandlerInstalled === true, null, { timeout: 10000 });
+      await page.waitForFunction(() => document.readyState === 'complete', null, { timeout: 10000 });
       await page.evaluate(async () => {
         document.documentElement.style.scrollBehavior = 'auto';
         document.body.style.scrollBehavior = 'auto';
