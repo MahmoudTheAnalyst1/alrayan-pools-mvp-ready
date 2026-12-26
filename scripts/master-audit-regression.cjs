@@ -182,7 +182,8 @@ async function dataLayerSnapshot(page) {
     assert.ok(marketingOnlyRequests.some((url) => url.includes('clarity.ms/tag/abcde')), 'configured Clarity did not load after marketing consent');
     assert.ok(marketingOnlyRequests.some((url) => url.includes('connect.facebook.net/en_US/fbevents.js')), 'configured Meta Pixel did not load after marketing consent');
     assert.ok(marketingOnlyRequests.some((url) => url.includes('gtm.js?id=GTM-TEST123')), 'GTM did not load after marketing consent');
-    assert.ok(!marketingOnlyRequests.some((url) => url.includes('gtag/js')), 'GA4 loaded without analytics permission');
+    assert.ok(marketingOnlyRequests.some((url) => url.includes('/gtag/js?id=AW-18651048834')), 'Google tag did not load for opted-in Google Ads marketing');
+    assert.ok(!marketingOnlyRequests.some((url) => url.includes('/gtag/js?id=G-TEST12345')), 'GA4-specific loader was requested without analytics permission');
     const marketingConsentCommands = await dataLayerSnapshot(page);
     assert.ok(marketingConsentCommands.some((item) => item.kind === 'command' && item.name === 'consent' && item.action === 'default'),
       'Consent Mode defaults were not initialized for marketing-only consent');
@@ -204,11 +205,12 @@ async function dataLayerSnapshot(page) {
     await page.locator('.consent-banner').waitFor();
     await page.locator('input[name="analytics"]').check();
     await page.locator('[data-consent-save]').click();
-    await page.waitForFunction(() => !!document.getElementById('alrayan-ga4'));
+    await page.waitForFunction(() => !!document.getElementById('alrayan-google-tag'));
     saved = await page.evaluate(() => JSON.parse(localStorage.getItem('alrayan_consent_v2')));
     assert.equal(saved.analytics, 'granted');
     assert.equal(saved.marketing, 'denied', 'analytics acceptance implicitly accepted marketing');
-    assert.ok(thirdPartyRequests.some((url) => url.includes('/gtag/js?id=G-TEST12345')), 'GA4 did not load after analytics acceptance');
+    assert.ok(thirdPartyRequests.some((url) => url.includes('/gtag/js?id=AW-18651048834')), 'shared Google tag loader did not remain available after analytics acceptance');
+    assert.ok((await dataLayerSnapshot(page)).some((item) => item.kind === 'command' && item.name === 'config' && item.action === 'G-TEST12345'), 'GA4 config was not initialized after analytics acceptance');
     assert.ok(!thirdPartyRequests.some((url) => /gtm\.js|clarity\.ms|connect\.facebook\.net/.test(url)), 'marketing tag loaded after analytics-only acceptance');
 
     await page.evaluate(() => {
@@ -239,7 +241,7 @@ async function dataLayerSnapshot(page) {
     await page.locator('input[name="analytics"]').check();
     await page.locator('input[name="marketing"]').check();
     await page.locator('[data-consent-save]').click();
-    await page.waitForFunction(() => !!document.getElementById('alrayan-ga4') && !!document.getElementById('alrayan-gtm'));
+    await page.waitForFunction(() => !!document.getElementById('alrayan-google-tag') && !!document.getElementById('alrayan-gtm'));
     assert.ok(thirdPartyRequests.some((url) => url.includes('gtm.js?id=GTM-TEST123')), 'GTM did not load after marketing consent');
     const gaConfigCountBeforeRepeat = (await dataLayerSnapshot(page)).filter((item) => item.kind === 'command' && item.name === 'config' && item.action === 'G-TEST12345').length;
     const metaInitCountBeforeRepeat = (await fbqCalls()).filter((args) => args[0] === 'init').length;
