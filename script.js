@@ -615,7 +615,7 @@
         }
         if (target.matches('a[data-wa-link], a[href*="wa.me"]')) {
           track('click_whatsapp', { link_type: 'whatsapp' });
-          if (event.isTrusted) reportGoogleAdsContactConversion();
+          reportGoogleAdsContactConversion(event);
         }
         if (target.matches('[data-cta]')) track('cta_click', { cta_name: target.dataset.cta || 'unspecified' });
         if (target.matches('[data-service-inquiry]')) track('service_inquiry', { service: target.dataset.service || 'unspecified' });
