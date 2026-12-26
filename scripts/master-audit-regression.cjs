@@ -209,7 +209,7 @@ async function dataLayerSnapshot(page) {
     saved = await page.evaluate(() => JSON.parse(localStorage.getItem('alrayan_consent_v2')));
     assert.equal(saved.analytics, 'granted');
     assert.equal(saved.marketing, 'denied', 'analytics acceptance implicitly accepted marketing');
-    assert.ok(thirdPartyRequests.some((url) => url.includes('/gtag/js?id=AW-18651048834')), 'shared Google tag loader did not remain available after analytics acceptance');
+    assert.ok(await page.locator('#alrayan-google-tag[src*="gtag/js?id=AW-18651048834"]').count(), 'shared Google tag loader was not retained after analytics acceptance');
     assert.ok((await dataLayerSnapshot(page)).some((item) => item.kind === 'command' && item.name === 'config' && item.action === 'G-TEST12345'), 'GA4 config was not initialized after analytics acceptance');
     assert.ok(!thirdPartyRequests.some((url) => /gtm\.js|clarity\.ms|connect\.facebook\.net/.test(url)), 'marketing tag loaded after analytics-only acceptance');
 
