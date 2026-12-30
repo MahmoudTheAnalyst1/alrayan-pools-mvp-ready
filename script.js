@@ -259,7 +259,11 @@
     } catch (_) {}
     applyConsent();
     const banner = document.querySelector('.consent-banner');
-    if (banner) banner.remove();
+    if (banner) {
+      const restore = banner.dataset.reopened === "true";
+      banner.remove();
+      if (restore) document.querySelector('[data-open-consent-settings]')?.focus({ preventScroll: true });
+    }
   };
   // One native interaction can emit at most one Google Ads contact conversion.
   // The WeakSet deduplicates the same trusted event without suppressing a later real interaction.
@@ -289,6 +293,19 @@
     }
   };
 
+  const englishPage = /^en(?:-|$)/i.test(document.documentElement.lang);
+  const privacyCopy = englishPage ? {
+    settings: 'Privacy settings', label: 'Change analytics and marketing preferences',
+    heading: 'Privacy choices', detail: 'Optional tools are off by default. You can change this anytime.',
+    policy: 'Privacy policy', analytics: 'Analytics', marketing: 'Marketing and ads',
+    save: 'Save choices', reject: 'Reject all'
+  } : {
+    settings: 'إعدادات الخصوصية', label: 'تغيير موافقتي على التحليلات والتسويق',
+    heading: 'اختيارات الخصوصية', detail: 'الأدوات الاختيارية متوقفة تلقائيًا. يمكنك تغيير اختيارك في أي وقت.',
+    policy: 'سياسة الخصوصية', analytics: 'التحليلات', marketing: 'التسويق والإعلانات',
+    save: 'حفظ اختياراتي', reject: 'رفض الكل'
+  };
+
   const installConsentSettingsTrigger = () => {
     const footer = document.querySelector('.footer .copyright')
       || document.querySelector('.lux-footer-bottom')
@@ -301,8 +318,8 @@
     trigger.type = 'button';
     trigger.className = 'consent-settings-trigger';
     trigger.dataset.openConsentSettings = 'true';
-    trigger.textContent = 'إعدادات الخصوصية';
-    trigger.setAttribute('aria-label', 'تغيير موافقتي على التحليلات والتسويق');
+    trigger.textContent = privacyCopy.settings;
+    trigger.setAttribute('aria-label', privacyCopy.label);
     trigger.addEventListener('click', () => showConsentBanner(true));
     const wrapper = document.createElement('span');
     wrapper.className = 'privacy-settings-wrap';
@@ -316,11 +333,28 @@
     if (document.querySelector('.consent-banner')) return;
     const banner = document.createElement('aside');
     banner.className = 'consent-banner';
-    banner.setAttribute('aria-label', 'إعدادات الخصوصية');
-    banner.innerHTML = '<div class="consent-copy"><strong>اختيارات الخصوصية</strong><p>اختر بشكل مستقل السماح بالتحليلات أو أدوات التسويق والإعلانات. الرفض هو الوضع الافتراضي، ويمكنك تغيير كل اختيار أو سحبه لاحقاً.</p><a href="privacy.html">راجع سياسة الخصوصية</a></div><div class="consent-options"><label><input type="checkbox" name="analytics"> السماح بالتحليلات وقياس أداء الموقع</label><label><input type="checkbox" name="marketing"> السماح بأدوات التسويق والإعلانات</label></div><div class="consent-actions"><button type="button" class="btn btn-primary" data-consent-save>حفظ اختياراتي</button><button type="button" class="btn btn-outline consent-reject" data-consent-reject-all>رفض الكل</button></div>';
+    const copy = privacyCopy;
+    banner.setAttribute('aria-label', copy.settings);
+    banner.innerHTML = `
+      <div class="consent-copy">
+        <div class="consent-title"><strong>${copy.heading}</strong><a href="/privacy.html">${copy.policy}</a></div>
+        <p>${copy.detail}</p>
+      </div>
+      <div class="consent-options">
+        <label><input type="checkbox" name="analytics"> ${copy.analytics}</label>
+        <label><input type="checkbox" name="marketing"> ${copy.marketing}</label>
+      </div>
+      <div class="consent-actions">
+        <button type="button" class="btn btn-primary" data-consent-save>${copy.save}</button>
+        <button type="button" class="btn btn-outline consent-reject" data-consent-reject-all>${copy.reject}</button>
+      </div>`;
     document.body.appendChild(banner);
     const analytics = banner.querySelector('input[name="analytics"]');
     const marketing = banner.querySelector('input[name="marketing"]');
+    if (force) {
+      banner.dataset.reopened = "true";
+      analytics.focus({ preventScroll: true });
+    }
     analytics.checked = current.analytics === 'granted';
     marketing.checked = current.marketing === 'granted';
     banner.querySelector('[data-consent-save]').addEventListener('click', () => saveConsent(analytics.checked, marketing.checked));
@@ -366,12 +400,16 @@
     if (wa && wa.length >= 8) {
       document.querySelectorAll('[data-wa-link], a[href*="wa.me"]').forEach((link) => {
         const url = new URL('https://wa.me/' + wa);
-        if (service && emirate) url.searchParams.set('text', 'مرحبًا، أود الاستفسار عن خدمة ' + service + ' في ' + emirate + '.');
+        // Preserve the authored message, never forward unrelated query parameters.
+        const message = new URL(link.href, document.baseURI).searchParams.get('text');
+        if (message && (englishPage || !emirate)) url.searchParams.set('text', message);
+        else if (englishPage) url.searchParams.set('text', 'Hello Al Rayan Pools, I would like to ask about pool services.');
+        else if (service && emirate) url.searchParams.set('text', 'مرحبًا، أود الاستفسار عن خدمة ' + service + ' في ' + emirate + '.');
         else if (emirate) url.searchParams.set('text', 'مرحبًا، أود الاستفسار عن خدمات المسابح في ' + emirate + '.');
         link.href = url.toString();
         if (link.textContent.includes('YOUR_') || link.textContent.includes('PLACEHOLDER')) link.textContent = '056 802 0563';
         const visibleLabel = link.querySelector('span')?.textContent.trim() || link.textContent.trim();
-        link.setAttribute('aria-label', visibleLabel ? visibleLabel + ' - 056 802 0563' : 'تواصل مع الريان عبر واتساب على 056 802 0563');
+        link.setAttribute('aria-label', visibleLabel ? visibleLabel + ' - 056 802 0563' : (englishPage ? 'WhatsApp Al Rayan Pools' : 'تواصل مع الريان عبر واتساب على 056 802 0563'));
       });
     }
   };
