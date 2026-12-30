@@ -298,12 +298,12 @@
     settings: 'Privacy settings', label: 'Change analytics and marketing preferences',
     heading: 'Privacy choices', detail: 'Optional tools are off by default. You can change this anytime.',
     policy: 'Privacy policy', analytics: 'Analytics', marketing: 'Marketing and ads',
-    save: 'Save choices', reject: 'Reject all'
+    save: 'Save choices', accept: 'Accept all', reject: 'Reject all'
   } : {
     settings: 'إعدادات الخصوصية', label: 'تغيير موافقتي على التحليلات والتسويق',
     heading: 'اختيارات الخصوصية', detail: 'الأدوات الاختيارية متوقفة تلقائيًا. يمكنك تغيير اختيارك في أي وقت.',
     policy: 'سياسة الخصوصية', analytics: 'التحليلات', marketing: 'التسويق والإعلانات',
-    save: 'حفظ اختياراتي', reject: 'رفض الكل'
+    save: 'حفظ اختياراتي', accept: 'قبول الكل', reject: 'رفض الكل'
   };
 
   const installConsentSettingsTrigger = () => {
@@ -345,8 +345,9 @@
         <label><input type="checkbox" name="marketing"> ${copy.marketing}</label>
       </div>
       <div class="consent-actions">
-        <button type="button" class="btn btn-primary" data-consent-save>${copy.save}</button>
-        <button type="button" class="btn btn-outline consent-reject" data-consent-reject-all>${copy.reject}</button>
+        <button type="button" class="btn consent-all" data-consent-accept-all>${copy.accept}</button>
+        <button type="button" class="btn consent-all" data-consent-reject-all>${copy.reject}</button>
+        <button type="button" class="btn" data-consent-save>${copy.save}</button>
       </div>`;
     document.body.appendChild(banner);
     const analytics = banner.querySelector('input[name="analytics"]');
@@ -357,6 +358,7 @@
     }
     analytics.checked = current.analytics === 'granted';
     marketing.checked = current.marketing === 'granted';
+    banner.querySelector('[data-consent-accept-all]').addEventListener('click', () => saveConsent(true, true));
     banner.querySelector('[data-consent-save]').addEventListener('click', () => saveConsent(analytics.checked, marketing.checked));
     banner.querySelector('[data-consent-reject-all]').addEventListener('click', () => saveConsent(false, false));
   };
