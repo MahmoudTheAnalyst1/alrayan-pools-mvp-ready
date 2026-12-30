@@ -726,6 +726,16 @@ h1,h2,h3{ text-wrap:balance }
   box-shadow:0 10px 35px rgba(0,16,28,.20);backdrop-filter:blur(18px);
 }
 .brand,.lux-brand{color:var(--site-text)!important}
+/* Keep the full wordmark inside the existing header. Footer branding is independent. */
+.header .brand{min-width:144px;width:198px}
+.header .header-logo{display:block;width:100%;height:auto}
+@media(max-width:760px){
+  .header .brand{min-width:0;max-width:calc(100% - 70px)}
+}
+@media(min-width:761px) and (max-width:1150px){
+  /* Make room for the longer English service links next to the logo. */
+  html[dir="ltr"] .header .nav{gap:10px;line-height:1.35}
+}
 .brand-icon,.lux-brand-icon{
   background:linear-gradient(145deg,#0b3b57,#155b70)!important;
   color:var(--site-gold-light)!important;border:1px solid rgba(201,170,112,.65);

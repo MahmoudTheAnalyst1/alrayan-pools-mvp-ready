@@ -56,7 +56,8 @@ async function verifyState(page, analytics, marketing) {
 async function verifyPage(browser, file) {
   const context = await browser.newContext({ viewport: {width:390, height:844},
     isMobile:true, hasTouch:true, serviceWorkers:'block' });
-  const local = new Set(['/'+file, '/script.js', '/style.css', '/assets/site-config.js', '/assets/favicon.svg']);
+  const local = new Set(['/'+file, '/script.js', '/style.css', '/assets/site-config.js',
+    '/assets/al-rayan-logo.png', '/assets/al-rayan-icon.png']);
   const errors = [], external = [];
   await context.route('**/*', route => {
     const url = new URL(route.request().url());

@@ -104,6 +104,9 @@ def main():
             nonlocal ordinal, total_imgs
             tag = match.group(0)
             src, alt = attr(tag, "src"), attr(tag, "alt")
+            # The header wordmark is not a service photo and must not shift photo order.
+            if src == "/assets/al-rayan-logo.png":
+                return tag
             before = original[max(0, match.start()-1800):match.start()].lower()
             key = semantic_key(src, alt, page.relative_to(ROOT), before, ordinal)
             ordinal += 1

@@ -93,6 +93,10 @@ for page in html_files:
         src, alt = image.get("src", ""), image.get("alt", "")
         if not alt.strip():
             errors.append(f"Missing/empty image alt: {page.relative_to(ROOT)} -> {src or '(missing src)'}")
+        if src == "/assets/al-rayan-logo.png":
+            if (image.get("width"), image.get("height")) != ("198", "55") or "header-logo" not in image.get("class", "").split():
+                errors.append(f"Invalid header logo dimensions or class: {rel_page}")
+            continue
         if src in EXPECTED_ALT and alt != EXPECTED_ALT[src]:
             errors.append(f"Alt does not match manifest: {page.relative_to(ROOT)} -> {src}")
         if image.get("width") != "551" or image.get("height") != "230":
