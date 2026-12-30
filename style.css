@@ -1158,6 +1158,23 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 
 .privacy-settings-wrap{display:inline-flex;align-items:center;gap:4px;color:#d5e3ea;direction:rtl;unicode-bidi:isolate}
 
+/* Leave room below the assessment page preferences for the fixed Call and WhatsApp links. */
+.assessment-preferences{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  column-gap:10px;
+  font-size:14px;
+  padding-bottom:calc(80px + env(safe-area-inset-bottom, 0px));
+}
+.assessment-preferences .privacy-settings-wrap{display:inline-flex;font-size:inherit}
+.assessment-preferences a{font-size:inherit;min-height:44px}
+.assessment-preferences :is(a,button){scroll-margin-bottom:96px}
+@media(max-width:760px){
+  .assessment-preferences{padding-bottom:calc(64px + env(safe-area-inset-bottom, 0px))}
+}
+
 
 /* WCAG contrast repair: homepage emirates and services footer. */
 .lux-emirates-grid a b {
