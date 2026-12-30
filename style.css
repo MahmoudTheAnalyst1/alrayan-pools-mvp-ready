@@ -145,8 +145,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .consent-banner strong{color:var(--navy)}
 .consent-banner p{margin:5px 0;font-size:12px;color:var(--muted)}
 .consent-banner a{font-size:12px;color:#006f7d;font-weight:800;text-decoration:underline}
-.consent-actions{display:flex;gap:8px;flex-shrink:0}
-.consent-banner .consent-reject{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.consent-actions{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.28fr);
+  gap:8px;
+  width:340px;
+  flex-shrink:0;
+}
 .not-found{text-align:center;min-height:55vh}
 .not-found h1{font-size:clamp(60px,12vw,100px);line-height:1;color:var(--teal);margin:20px}
 .privacy-page{max-width:900px}
@@ -1036,30 +1041,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .service-page-image img,.emirate-hero-image img{max-width:551px!important}
 
 
-/* Consent choice contrast fix: keep both privacy actions clearly visible. */
-.consent-banner .consent-reject,
-.consent-banner button.consent-reject,
-.consent-banner .btn-outline.consent-reject {
-  background: #e7d7b7 !important;
-  color: #062b43 !important;
-  border: 2px solid #c9aa70 !important;
-  font-weight: 800 !important;
-  opacity: 1 !important;
-  box-shadow: 0 4px 14px rgba(6, 43, 67, .16) !important;
-}
-.consent-banner button[data-consent="accepted"] {
-  background: #087e83 !important;
-  color: #ffffff !important;
-  border: 2px solid #087e83 !important;
-  font-weight: 800 !important;
-  opacity: 1 !important;
-}
-.consent-banner .consent-reject:focus-visible,
-.consent-banner button[data-consent="accepted"]:focus-visible {
-  outline: 3px solid #c9aa70 !important;
-  outline-offset: 3px !important;
-}
-
 /* WCAG 2.2: keep footer contact links above the minimum touch-target size. */
 .footer a { min-height: 28px; display: flex; align-items: center; padding-block: 3px; box-sizing: border-box; }
 
@@ -1220,3 +1201,69 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .lux-services-foot span { color: #c2d0da !important; }
 .lux-services-foot a,
 .lux-text-link { color: #e7d7b7 !important; }
+
+/* Localised choices: leave contact actions usable on a first visit. */
+.consent-banner .consent-title{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.consent-banner .consent-title strong{font-size:15px;line-height:1.5}
+.consent-banner .consent-title a{display:inline-flex;align-items:center;min-height:28px}
+.consent-banner .consent-copy p{color:#405665!important;line-height:1.55;margin:2px 0;font-size:13px}
+.consent-banner .consent-options label{align-items:center;min-height:36px;cursor:pointer;font-weight:600}
+.consent-banner .consent-options input{margin:0}
+.consent-banner .consent-actions .btn{
+  min-height:46px;
+  width:100%;
+  padding:8px 5px;
+  font-size:14px;
+  font-weight:700;
+  line-height:1.4;
+  background:#fff;
+  color:#083a50;
+  border:2px solid #083a50;
+  border-radius:10px;
+  cursor:pointer;
+}
+.consent-banner .consent-actions .consent-all{background:#083a50;color:#fff}
+.consent-banner .consent-actions .consent-all:hover{background:#075854;border-color:#075854}
+.consent-banner .consent-actions [data-consent-save]:hover{background:#edf6f6}
+.consent-banner :focus-visible{outline:3px solid #097783!important;outline-offset:3px}
+.consent-banner{max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;bottom:max(10px,env(safe-area-inset-bottom))}
+html[dir="ltr"] .privacy-settings-wrap{direction:ltr}
+.contact-first .hero-actions .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
+.contact-first .hero-actions svg{width:20px;height:20px;flex:none}
+.contact-first .hero-actions .btn-outline{color:#fff!important;border:1px solid #68d4c6!important;background:#075854!important}
+.contact-first .hero-actions .btn-outline:hover{background:#00413e!important}
+.contact-first .hero-actions .btn:focus-visible{outline:3px solid #fff;outline-offset:4px}
+@media(max-width:960px){
+ .consent-banner{flex-direction:column;align-items:stretch;padding:12px 16px 14px;gap:6px;max-width:560px;left:10px;right:10px}
+ .consent-banner .consent-options{display:flex;flex-wrap:wrap;gap:2px 16px;min-width:0}
+ .consent-banner .consent-options label{min-height:40px}
+ .consent-banner .consent-actions{width:100%}
+ .consent-banner .consent-copy{flex:auto}
+}
+@media(max-width:680px){
+ .page-hero.contact-first{padding:23px 0 26px!important}
+ .contact-first .breadcrumbs{margin:0 0 16px;font-size:12px;line-height:1.5}
+ .contact-first .eyebrow{display:none}
+ .contact-first h1{font-size:clamp(26px,7.4vw,34px)!important;line-height:1.32!important;margin:0 0 10px!important}
+ .contact-first p:not(.eyebrow){margin:0!important;font-size:16px!important;line-height:1.65!important;color:#e4f0f3!important}
+ .contact-first .hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 0!important}
+ .contact-first .hero-actions .btn{padding:10px 5px!important;line-height:1.45;font-size:15px;min-width:0}
+ .consent-banner{padding:10px 14px 12px;gap:4px}
+ .consent-banner .consent-actions{gap:6px}
+ .consent-banner .consent-options{gap:0 12px}
+ .consent-banner .consent-options label{gap:6px}
+}
+@media(max-width:350px){
+ .consent-banner .consent-actions{gap:4px}
+ .consent-banner .consent-actions .btn{font-size:13px;padding-inline:2px}
+}
+@media(max-width:680px) and (max-height:665px){
+ .page-hero.contact-first{padding:14px 0 16px!important}
+ .contact-first .breadcrumbs{display:none}
+ .contact-first h1{font-size:24px!important;margin-bottom:6px!important}
+ .contact-first p:not(.eyebrow){font-size:14px!important;line-height:1.45!important}
+ .contact-first .hero-actions{margin-top:12px!important}
+}
+@media(max-height:500px){
+ .consent-banner{max-height:40dvh}
+}
