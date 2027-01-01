@@ -139,7 +139,7 @@ print(f"Local links/assets checked: {checked}")
 print(f"Unique image references: {len(image_refs)}")
 print("Image references and page counts:")
 for ref in sorted(image_refs):
-    target = ROOT / ref
+    target = ROOT / ref.lstrip("/")
     status = "OPEN" if target.is_file() else "MISSING"
     pages = len(image_usage.get(ref, set()))
     print(f" - {ref} [{status}; {pages} HTML pages]")
