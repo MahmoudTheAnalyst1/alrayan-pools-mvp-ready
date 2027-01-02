@@ -20,6 +20,7 @@ on:
       - 'scripts/url-alias-utils.cjs'
       - 'scripts/validate_service_jsonld.cjs'
       - 'scripts/validate-lead-tracking.cjs'
+      - 'scripts/test-contact-consent.cjs'
       - 'scripts/master-audit-regression.cjs'
       - 'scripts/capture_visual_review.cjs'
       - 'scripts/capture_uae_service_hubs.cjs'
@@ -90,6 +91,8 @@ jobs:
         run: node scripts/validate-lead-tracking.cjs
       - name: Validate JSON-LD on 91 Arabic services and 7 English landing pages
         run: node scripts/validate_service_jsonld.cjs
+      - name: Verify four-page consent and contact tracking isolation
+        run: node scripts/test-contact-consent.cjs
       - name: Test Arabic service journeys, English landing pages, full sitemap Axe and accessibility
         env:
           BASE_URL: http://127.0.0.1:4173
@@ -114,11 +117,21 @@ jobs:
         run: npx lighthouse http://127.0.0.1:4173/ --preset=desktop --form-factor=desktop --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-home-desktop.json --chrome-flags='--headless --no-sandbox' --quiet
       - name: Lighthouse mobile service page
         run: npx lighthouse http://127.0.0.1:4173/cities/dubai/pool-maintenance.html --preset=perf --form-factor=mobile --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-service-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
+      - name: Lighthouse desktop Dubai service page
+        run: npx lighthouse http://127.0.0.1:4173/cities/dubai/pool-maintenance.html --preset=desktop --form-factor=desktop --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-service-desktop.json --chrome-flags='--headless --no-sandbox' --quiet
+      - name: Lighthouse mobile Arabic maintenance page
+        run: npx lighthouse http://127.0.0.1:4173/ar/pool-maintenance-uae.html --preset=perf --form-factor=mobile --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-ar-maintenance-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
+      - name: Lighthouse desktop Arabic maintenance page
+        run: npx lighthouse http://127.0.0.1:4173/ar/pool-maintenance-uae.html --preset=desktop --form-factor=desktop --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-ar-maintenance-desktop.json --chrome-flags='--headless --no-sandbox' --quiet
+      - name: Lighthouse mobile English maintenance page
+        run: npx lighthouse http://127.0.0.1:4173/en/pool-maintenance-uae.html --preset=perf --form-factor=mobile --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-en-maintenance-mobile.json --chrome-flags='--headless --no-sandbox' --quiet
+      - name: Lighthouse desktop English maintenance page
+        run: npx lighthouse http://127.0.0.1:4173/en/pool-maintenance-uae.html --preset=desktop --form-factor=desktop --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=./lighthouse-en-maintenance-desktop.json --chrome-flags='--headless --no-sandbox' --quiet
       - name: Print measured performance, LCP and CLS
         run: |
           node - <<'NODE'
           const fs = require('fs');
-          for (const file of ['lighthouse-home-mobile.json','lighthouse-home-desktop.json','lighthouse-service-mobile.json']) {
+          for (const file of ['lighthouse-home-mobile.json','lighthouse-home-desktop.json','lighthouse-service-mobile.json','lighthouse-service-desktop.json','lighthouse-ar-maintenance-mobile.json','lighthouse-ar-maintenance-desktop.json','lighthouse-en-maintenance-mobile.json','lighthouse-en-maintenance-desktop.json']) {
             const report = JSON.parse(fs.readFileSync(file, 'utf8'));
             const audits = report.audits || {};
             const categories = ['performance','accessibility','seo','best-practices'];

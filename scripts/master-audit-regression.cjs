@@ -181,7 +181,7 @@ async function dataLayerSnapshot(page) {
     const marketingOnlyRequests = thirdPartyRequests.slice(requestsBeforeMarketingOnly);
     assert.ok(marketingOnlyRequests.some((url) => url.includes('clarity.ms/tag/abcde')), 'configured Clarity did not load after marketing consent');
     assert.ok(marketingOnlyRequests.some((url) => url.includes('connect.facebook.net/en_US/fbevents.js')), 'configured Meta Pixel did not load after marketing consent');
-    assert.ok(marketingOnlyRequests.some((url) => url.includes('gtm.js?id=GTM-TEST123')), 'GTM did not load after marketing consent');
+    assert.ok(!marketingOnlyRequests.some((url) => url.includes('gtm.js?id=GTM-TEST123')), 'GTM loaded despite direct GA4/Ads ownership and explicit container disablement');
     assert.ok(marketingOnlyRequests.some((url) => url.includes('/gtag/js?id=AW-18651048834')), 'Google tag did not load for opted-in Google Ads marketing');
     assert.ok(!marketingOnlyRequests.some((url) => url.includes('/gtag/js?id=G-TEST12345')), 'GA4-specific loader was requested without analytics permission');
     const marketingConsentCommands = await dataLayerSnapshot(page);
@@ -220,7 +220,7 @@ async function dataLayerSnapshot(page) {
     });
     await page.locator('a[href^="tel:"]').first().click();
     let events = await dataLayerSnapshot(page);
-    const callCountBeforeWithdrawal = events.filter((item) => item.kind === 'event' && item.name === 'click_call').length;
+    const callCountBeforeWithdrawal = events.filter((item) => item.kind === 'command' && item.name === 'event' && item.action === 'click_call' && item.params?.send_to === 'G-TEST12345').length;
     assert.equal(callCountBeforeWithdrawal, 1, 'analytics click event was not recorded exactly once');
 
     await page.locator('[data-open-consent-settings]').click();
@@ -231,7 +231,7 @@ async function dataLayerSnapshot(page) {
     assert.equal(await page.locator('#alrayan-google-tag').count(), 1, 'shared Google tag loader should remain installed after analytics withdrawal');
     await page.locator('a[href^="tel:"]').first().dispatchEvent('click');
     events = await dataLayerSnapshot(page);
-    assert.equal(events.filter((item) => item.kind === 'event' && item.name === 'click_call').length, callCountBeforeWithdrawal,
+    assert.equal(events.filter((item) => item.kind === 'command' && item.name === 'event' && item.action === 'click_call' && item.params?.send_to === 'G-TEST12345').length, callCountBeforeWithdrawal,
       'analytics event continued after analytics withdrawal');
 
 
@@ -241,8 +241,8 @@ async function dataLayerSnapshot(page) {
     await page.locator('input[name="analytics"]').check();
     await page.locator('input[name="marketing"]').check();
     await page.locator('[data-consent-save]').click();
-    await page.waitForFunction(() => !!document.getElementById('alrayan-google-tag') && !!document.getElementById('alrayan-gtm'));
-    assert.ok(thirdPartyRequests.some((url) => url.includes('gtm.js?id=GTM-TEST123')), 'GTM did not load after marketing consent');
+    await page.waitForFunction(() => !!document.getElementById('alrayan-google-tag'));
+    assert.ok(!thirdPartyRequests.some((url) => url.includes('gtm.js?id=GTM-TEST123')), 'GTM loader unexpectedly enabled after both consent categories');
     const gaConfigCountBeforeRepeat = (await dataLayerSnapshot(page)).filter((item) => item.kind === 'command' && item.name === 'config' && item.action === 'G-TEST12345').length;
     const metaInitCountBeforeRepeat = (await fbqCalls()).filter((args) => args[0] === 'init').length;
     const metaPageViewCountBeforeRepeat = (await fbqCalls()).filter((args) => args[0] === 'track' && args[1] === 'PageView').length;
@@ -303,12 +303,12 @@ async function dataLayerSnapshot(page) {
       form.requestSubmit();
       form.requestSubmit();
     });
-    const handoffEvents = (await dataLayerSnapshot(page)).filter((item) => item.kind === 'event' && item.name === 'quote_whatsapp_handoff_attempt');
+    const handoffEvents = (await dataLayerSnapshot(page)).filter((item) => item.kind === 'command' && item.name === 'event' && item.action === 'quote_whatsapp_handoff_attempt' && item.params?.send_to === 'G-TEST12345');
     assert.equal(handoffEvents.length, 1, 'duplicate quote_whatsapp_handoff_attempt event detected');
     assert.equal(handoffEvents[0].params.submission_status, 'whatsapp_handoff', 'handoff was not identified as a WhatsApp handoff');
     const handoffMessage = await page.evaluate(() => new URL(window.__lastOpenedWhatsAppUrl).searchParams.get('text'));
     assert.ok(handoffMessage.includes('المنطقة: منطقة اختبار آلي'), 'optional area field was not included in the WhatsApp request');
-    assert.equal((await dataLayerSnapshot(page)).filter((item) => item.kind === 'event' && item.name === 'generate_lead').length, 0,
+    assert.equal((await dataLayerSnapshot(page)).filter((item) => item.kind === 'command' && item.name === 'event' && item.action === 'generate_lead').length, 0,
       'WhatsApp handoff was incorrectly counted as a completed lead');
 
     await page.locator('[data-open-consent-settings]').click();
@@ -317,8 +317,8 @@ async function dataLayerSnapshot(page) {
     await page.locator('[data-consent-save]').click();
     assert.equal(await page.locator('#alrayan-google-tag').count(), 1,
       'shared Google tag loader should remain installed; analytics collection is disabled via ga-disable flag');
-    assert.equal(await page.locator('#alrayan-gtm').count(), 1,
-      'GTM marketing container was removed even though marketing consent remained accepted');
+    assert.equal(await page.locator('#alrayan-gtm').count(), 0,
+      'GTM was enabled despite the approved direct Google Tag implementation');
     assert.equal(await page.evaluate(() => window['ga-disable-G-TEST12345']), true,
       'GA4 disable flag was not set after analytics withdrawal with marketing still accepted');
     assert.ok((await fbqCalls()).some((args) => args[0] === 'consent' && args[1] === 'grant'),

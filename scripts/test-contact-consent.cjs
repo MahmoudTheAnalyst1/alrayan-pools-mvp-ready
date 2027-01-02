@@ -19,21 +19,18 @@ async function commands(page) {
 }
 
 async function verifyContacts(page, analytics, marketing) {
-  const expected = await page.evaluate(() => {
-    const cfg = window.AL_RAYAN_CONFIG;
-    return cfg.googleAdsConversionId + '/' + cfg.googleAdsConversionLabel;
-  });
-  assert.match(expected, /^AW-\d+\/[A-Za-z0-9_-]+$/);
+  const expectedGa4 = await page.evaluate(() => window.AL_RAYAN_CONFIG?.ga4MeasurementId);
+  assert.match(expectedGa4, /^G-[A-Z0-9]+$/, 'Consent test requires a configured GA4 destination');
   for (const [selector, event] of destinations) {
     const before = await commands(page);
     const link = page.locator('.hero-actions ' + selector);
     assert.match(await link.getAttribute('href'), event === 'click_call' ? /^tel:\+/ : /^https:\/\/wa\.me\//);
     await link.click();
     const added = (await commands(page)).slice(before.length);
-    assert.deepEqual(added, [
-      ...(analytics ? [[event, '']] : []),
-      ...[]
-    ], page.url() + ' ' + event + ' unexpected event count or destination');
+    assert.deepEqual(added, analytics ? [[event, expectedGa4]] : [],
+      page.url() + ' ' + event + ' must emit exactly one GA4 event to the configured property when analytics consent is granted');
+    assert.equal((await commands(page)).filter(([name]) => name === 'conversion').length, 0,
+      page.url() + ' ' + event + ' must not emit a Google Ads conversion from contact clicks');
   }
 }
 
