@@ -32,7 +32,7 @@ async function verifyContacts(page, analytics, marketing) {
     const added = (await commands(page)).slice(before.length);
     assert.deepEqual(added, [
       ...(analytics ? [[event, '']] : []),
-      ...(marketing ? [['conversion', expected]] : [])
+      ...[]
     ], page.url() + ' ' + event + ' unexpected event count or destination');
   }
 }

@@ -1277,3 +1277,9 @@ html[dir="ltr"] .privacy-settings-wrap{direction:ltr}
 @media(max-height:500px){
  .consent-banner{max-height:40dvh}
 }
+
+/* Reserve room below footer privacy controls for fixed contact buttons. */
+.footer, .lux-footer { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 760px) {
+  .footer, .lux-footer { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+}

@@ -53,7 +53,7 @@
     if (!hasConsent('marketing')) return {};
     try {
       const saved = JSON.parse(sessionStorage.getItem(ATTRIBUTION_SESSION_SLOT) || 'null');
-      if (!saved || !Number.isFinite(saved.capturedAt) || Date.now() - saved.capturedAt > 90 * 24 * 60 * 60 * 1000) return {};
+      if (!saved || !Number.isFinite(saved.capturedAt) || saved.capturedAt > Date.now() || Date.now() - saved.capturedAt > 90 * 24 * 60 * 60 * 1000) return {};
       const result = {};
       for (const key of ['gclid', 'gbraid', 'wbraid']) {
         const value = saved.identifiers && saved.identifiers[key];
@@ -111,49 +111,16 @@
     if (document.querySelector('script[src*="googletagmanager.com/gtag/js"]')) return;
     loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId), 'alrayan-google-tag');
   };
-  const updateGoogleConsent = () => {
-    if (typeof window.gtag !== 'function') return;
-    window.gtag('consent', 'update', {
-      analytics_storage: hasConsent('analytics') ? 'granted' : 'denied',
-      ad_storage: hasConsent('marketing') ? 'granted' : 'denied',
-      ad_user_data: hasConsent('marketing') ? 'granted' : 'denied',
-      ad_personalization: hasConsent('marketing') ? 'granted' : 'denied'
-    });
-  };
-
-  const loadAnalytics = () => {
-    if (!hasConsent('analytics')) return;
-    if (isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]+$/)) {
-      window['ga-disable-' + CONFIG.ga4MeasurementId] = false;
-      window.dataLayer = window.dataLayer || [];
-      window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
-      // Set Consent Mode defaults once, then update each category independently.
-      if (!window.__alRayanConsentDefaultsSet) {
-        window.gtag('consent', 'default', {
-          analytics_storage: 'denied', ad_storage: 'denied',
-          ad_user_data: 'denied', ad_personalization: 'denied'
-        });
-        window.__alRayanConsentDefaultsSet = true;
-      }
-      window.gtag('consent', 'update', {
-        analytics_storage: 'granted',
-        ad_storage: hasConsent('marketing') ? 'granted' : 'denied',
-        ad_user_data: hasConsent('marketing') ? 'granted' : 'denied',
-        ad_personalization: hasConsent('marketing') ? 'granted' : 'denied'
-      });
-      if (!window.__alRayanGa4Configured) {
-        window.gtag('js', new Date());
-        window.gtag('config', CONFIG.ga4MeasurementId, { anonymize_ip: true });
-        window.__alRayanGa4Configured = true;
-      }
-      loadGoogleTag(CONFIG.ga4MeasurementId);
-      updateGoogleConsent();
-    }
-  };
-
-  const loadMarketing = () => {
-    if (!hasConsent('marketing')) return;
-    // Establish Consent Mode even when marketing consent is granted without analytics consent.
+  // Single owner of Google initialization. No GTM container ID is a gtag destination here.
+  let lastGoogleConsent = '';
+  let googleInitialized = false;
+  const configuredGoogleDestinations = new Set();
+  const syncGoogleTag = () => {
+    const analytics = hasConsent('analytics');
+    const marketing = hasConsent('marketing');
+    const ga = CONFIG.ga4MeasurementId;
+    const ads = CONFIG.googleAdsConversionId;
+    if (isConfigured(ga, /^G-[A-Z0-9]+$/)) window['ga-disable-' + ga] = !analytics;
     window.dataLayer = window.dataLayer || [];
     window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
     if (!window.__alRayanConsentDefaultsSet) {
@@ -163,27 +130,33 @@
       });
       window.__alRayanConsentDefaultsSet = true;
     }
-    window.gtag('consent', 'update', {
-      analytics_storage: hasConsent('analytics') ? 'granted' : 'denied',
-      ad_storage: 'granted',
-      ad_user_data: 'granted',
-      ad_personalization: 'granted'
-    });
-    if (isConfigured(CONFIG.googleAdsConversionId, /^AW-[0-9]+$/) &&
-        isConfigured(CONFIG.googleAdsConversionLabel, /^[A-Za-z0-9_-]+$/)) {
-      if (!window.__alRayanAdsConversionConfigured) {
-        window.gtag('config', CONFIG.googleAdsConversionId);
-        window.__alRayanAdsConversionConfigured = true;
-      }
-      loadGoogleTag(CONFIG.googleAdsConversionId);
+    const state = `${analytics}:${marketing}`;
+    if (state !== lastGoogleConsent) {
+      window.gtag('consent', 'update', {
+        analytics_storage: analytics ? 'granted' : 'denied',
+        ad_storage: marketing ? 'granted' : 'denied',
+        ad_user_data: marketing ? 'granted' : 'denied',
+        ad_personalization: marketing ? 'granted' : 'denied'
+      });
+      lastGoogleConsent = state;
     }
-    // GTM is reserved for marketing tags only; direct GA4 remains owned by loadAnalytics().
-    // Do not place GA4 or other analytics tags in this container.
-    if (isConfigured(CONFIG.gtmId, /^GTM-[A-Z0-9]+$/) && !document.getElementById('alrayan-gtm')) {
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-      loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(CONFIG.gtmId), 'alrayan-gtm');
+    const destinations = [];
+    if (analytics && isConfigured(ga, /^G-[A-Z0-9]+$/)) destinations.push(ga);
+    if (marketing && isConfigured(ads, /^AW-[0-9]+$/)) destinations.push(ads);
+    if (!destinations.length) return;
+    if (!googleInitialized) {
+      window.gtag('js', new Date());
+      googleInitialized = true;
     }
+    for (const id of destinations) {
+      if (configuredGoogleDestinations.has(id)) continue;
+      window.gtag('config', id, id === ga ? { anonymize_ip: true } : {});
+      configuredGoogleDestinations.add(id);
+    }
+    loadGoogleTag(destinations[0]);
+  };
+  const loadMarketing = () => {
+    if (!hasConsent('marketing')) return;
     if (isConfigured(CONFIG.clarityProjectId, /^[a-z0-9]{5,20}$/i)) {
       if (typeof window.clarity === 'function') {
         window.clarity('consent', true);
@@ -218,7 +191,6 @@
     if (isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]+$/)) {
       window['ga-disable-' + CONFIG.ga4MeasurementId] = true;
     }
-    updateGoogleConsent();
     // Keep the shared Google tag loader in place; consent updates and GA disable flags stop collection.
   };
   const revokeMarketing = () => {
@@ -240,12 +212,12 @@
   const applyConsent = () => {
     const consent = readConsent();
     if (consent.configured && consent.marketing !== 'granted') stripAdClickIdsFromUrl();
-    if (hasConsent('analytics')) loadAnalytics();
-    else revokeAnalytics();
+    captureAdClickIds();
+    syncGoogleTag();
+    if (!hasConsent('analytics')) revokeAnalytics();
     if (hasConsent('marketing')) loadMarketing();
     else revokeMarketing();
-    updateGoogleConsent();
-    captureAdClickIds();
+
   };
   const saveConsent = (analytics, marketing) => {
     const next = {
@@ -265,26 +237,12 @@
       if (restore) document.querySelector('[data-open-consent-settings]')?.focus({ preventScroll: true });
     }
   };
-  // One native interaction can emit at most one Google Ads contact conversion.
-  // The WeakSet deduplicates the same trusted event without suppressing a later real interaction.
-  const reportedContactEvents = new WeakSet();
-  const reportGoogleAdsContactConversion = (event) => {
-    if (!event || !event.isTrusted || reportedContactEvents.has(event)) return;
-    if (!hasConsent('marketing')) return;
-    if (!isConfigured(CONFIG.googleAdsConversionId, /^AW-[0-9]+$/) ||
-        !isConfigured(CONFIG.googleAdsConversionLabel, /^[A-Za-z0-9_-]+$/)) return;
-    if (typeof window.gtag !== 'function') return;
-    reportedContactEvents.add(event);
-    window.gtag('event', 'conversion', {
-      send_to: CONFIG.googleAdsConversionId + '/' + CONFIG.googleAdsConversionLabel,
-      transport_type: 'beacon'
-    });
-  };
-
   const track = (name, parameters = {}) => {
     if (hasConsent('analytics')) {
-      pushEvent(name, parameters);
-      if (typeof window.gtag === 'function') window.gtag('event', name, parameters);
+      // Single GA4 event path; do not broadcast custom events to Ads or GTM.
+      if (typeof window.gtag === 'function' && isConfigured(CONFIG.ga4MeasurementId, /^G-[A-Z0-9]+$/)) {
+        window.gtag('event', name, { ...parameters, send_to: CONFIG.ga4MeasurementId });
+      }
     }
     // Only a confirmed lead event may be sent to an opted-in marketing pixel.
     // WhatsApp handoff attempts are not completed leads and are never mapped to Lead.
@@ -544,8 +502,8 @@
     wrapFloatingContactActions();
     applyPageContent();
     const savedConsent = readConsent();
-    if (savedConsent.configured) applyConsent();
-    else {
+    applyConsent();
+    if (!savedConsent.configured) {
       try { if (localStorage.getItem(LEGACY_CONSENT_KEY)) localStorage.removeItem(LEGACY_CONSENT_KEY); } catch (_) {}
       showConsentBanner();
     }
@@ -648,14 +606,12 @@
       window.__alRayanGlobalClickHandlerInstalled = true;
       document.addEventListener('click', (event) => {
         const target = event.target.closest && event.target.closest('a, button');
-        if (!target) return;
+        if (!target || !event.isTrusted) return;
         if (target.matches('a[data-phone-link], a[href^="tel:"]')) {
           track('click_call', { link_type: 'telephone' });
-          reportGoogleAdsContactConversion(event);
         }
         if (target.matches('a[data-wa-link], a[href*="wa.me"]')) {
           track('click_whatsapp', { link_type: 'whatsapp' });
-          reportGoogleAdsContactConversion(event);
         }
         if (target.matches('[data-cta]')) track('cta_click', { cta_name: target.dataset.cta || 'unspecified' });
         if (target.matches('[data-service-inquiry]')) track('service_inquiry', { service: target.dataset.service || 'unspecified' });
@@ -750,13 +706,8 @@
         'الخدمة: ' + details.service,
         'التفاصيل: ' + (data.get('details') || 'غير محدد')
       ]).join('\n');
-      // Preserve Google Ads click attribution for a later, manually confirmed WhatsApp lead.
-      // The click ID is included only when marketing consent allowed its capture.
-      const adClickIdentifiers = readAdClickIds();
-      const attributionReference = adClickIdentifiers.gclid || adClickIdentifiers.gbraid || adClickIdentifiers.wbraid || '';
-      const whatsappMessage = attributionReference
-        ? message + '\n' + (isEnglish ? 'Ad reference: ' : 'مرجع الإعلان: ') + attributionReference
-        : message;
+      // Never disclose raw advertising identifiers in WhatsApp messages.
+      const whatsappMessage = message;
       const url = 'https://wa.me/' + rawWa + '?text=' + encodeURIComponent(whatsappMessage);
 
       handoffInProgress = true;
@@ -826,8 +777,7 @@
             form_id: formId,
             submission_status: 'accepted'
           });
-          // Only a durable backend acceptance may count as a form conversion.
-          reportGoogleAdsContactConversion(event);
+          // Confirmed requests are imported only after private evidence review.
           const isEnglish = /^en(?:-|$)/i.test(document.documentElement.lang || '');
           if (status) status.textContent = isEnglish
             ? 'Your request was received successfully. Reference: ' + requestId
