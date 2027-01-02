@@ -75,20 +75,27 @@ const emirates = [
     const phoneClickEvents = await contactPage.evaluate(() => window.__qaGtagEvents.slice());
     const phoneConversions = phoneClickEvents.filter((args) => args[0] === 'event' && args[1] === 'conversion');
     const phoneAnalytics = phoneClickEvents.filter((args) => args[0] === 'event' && args[1] === 'click_call');
-    if (phoneConversions.length !== 1 || phoneAnalytics.length !== 1) {
-      throw new Error('Telephone click must emit exactly one Ads conversion and one click_call event; got conversions=' + phoneConversions.length + ', click_call=' + phoneAnalytics.length);
+    if (phoneConversions.length !== 0 || phoneAnalytics.length !== 1) {
+      throw new Error('Telephone click must emit no Ads conversion and exactly one click_call event; got conversions=' + phoneConversions.length + ', click_call=' + phoneAnalytics.length);
     }
-    if (phoneConversions[0][2]?.send_to !== 'AW-18651048834/MXikCImJ7NQdEILXwb1F') {
-      throw new Error('Telephone click emitted an unexpected Google Ads conversion destination');
+    if (phoneAnalytics[0][2]?.send_to !== 'G-W6K9DE9Q6P') {
+      throw new Error('Telephone click was not routed exclusively to the configured GA4 measurement ID');
     }
     await contactPage.locator('a[data-wa-link]').first().click();
     const contactClickEvents = await contactPage.evaluate(() => window.__qaGtagEvents.slice());
     const allContactConversions = contactClickEvents.filter((args) => args[0] === 'event' && args[1] === 'conversion');
     const whatsappAnalytics = contactClickEvents.filter((args) => args[0] === 'event' && args[1] === 'click_whatsapp');
-    if (allContactConversions.length !== 2 || whatsappAnalytics.length !== 1) {
-      throw new Error('WhatsApp click must add exactly one Ads conversion and one click_whatsapp event; total conversions=' + allContactConversions.length + ', click_whatsapp=' + whatsappAnalytics.length);
+    if (allContactConversions.length !== 0 || whatsappAnalytics.length !== 1) {
+      throw new Error('WhatsApp click must emit no Ads conversion and exactly one click_whatsapp event; total conversions=' + allContactConversions.length + ', click_whatsapp=' + whatsappAnalytics.length);
     }
-    console.log('PASS Playwright trusted telephone and WhatsApp clicks: one Google Ads conversion per distinct click, correct GA4 event names and destination; external actions blocked');
+    if (whatsappAnalytics[0][2]?.send_to !== 'G-W6K9DE9Q6P') {
+      throw new Error('WhatsApp click was not routed exclusively to the configured GA4 measurement ID');
+    }
+    const whatsappText = await contactPage.locator('a[data-wa-link]').first().evaluate(a => new URL(a.href).searchParams.get('text') || '');
+    if (/\b(?:gclid|gbraid|wbraid)\b/i.test(whatsappText)) {
+      throw new Error('Advertising click identifiers leaked into the WhatsApp contact message');
+    }
+    console.log('PASS trusted telephone/WhatsApp clicks: exactly one GA4 event per click, correct GA4 destination, zero Ads conversions and no click-ID leak; external actions blocked');
     await contactPage.close();
 
 

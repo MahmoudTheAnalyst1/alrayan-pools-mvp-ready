@@ -253,24 +253,38 @@ async function dataLayerSnapshot(page) {
     assert.equal(gaConfigCountAfterRepeat, gaConfigCountBeforeRepeat, 're-saving consent duplicated GA4 config/page_view initialization');
     assert.equal((await fbqCalls()).filter((args) => args[0] === 'init').length, metaInitCountBeforeRepeat, 're-saving consent duplicated Meta Pixel init');
     assert.equal((await fbqCalls()).filter((args) => args[0] === 'track' && args[1] === 'PageView').length, metaPageViewCountBeforeRepeat, 're-saving consent duplicated Meta PageView');
-    // A single real user click must emit exactly one Ads conversion per eligible contact action.
+    // Trusted contact clicks are analytics interactions, never confirmed Ads conversions.
     await page.evaluate(() => {
       document.addEventListener('click', (event) => {
         if (event.target.closest && event.target.closest('a[href^="tel:"], a[href*="wa.me"]')) event.preventDefault();
       }, true);
     });
+    const trackedCount = async (eventName) => (await dataLayerSnapshot(page)).filter((item) =>
+      item.kind === 'command' && item.name === 'event' && item.action === eventName &&
+      item.params?.send_to === 'G-TEST12345').length;
     const conversionCount = async () => (await dataLayerSnapshot(page)).filter((item) =>
-      item.kind === 'command' && item.name === 'event' && item.action === 'conversion' &&
-      item.params?.send_to === 'AW-18651048834/MXikCImJ7NQdEILXwb1F').length;
+      item.kind === 'command' && item.name === 'event' && item.action === 'conversion').length;
     const conversionsBeforeContactClicks = await conversionCount();
+    const callsBefore = await trackedCount('click_call');
+    const whatsappBefore = await trackedCount('click_whatsapp');
     await page.locator('a[href^="tel:"]').first().click();
-    assert.equal(await conversionCount(), conversionsBeforeContactClicks + 1,
-      'one phone click did not emit exactly one Google Ads conversion');
+    assert.equal(await trackedCount('click_call'), callsBefore + 1,
+      'one trusted phone click must record exactly one GA4 click_call event to the configured destination');
+    assert.equal(await conversionCount(), conversionsBeforeContactClicks,
+      'phone click incorrectly emitted an Ads conversion');
     await page.locator('a[href*="wa.me"]').first().click();
-    assert.equal(await conversionCount(), conversionsBeforeContactClicks + 2,
-      'one WhatsApp click did not emit exactly one Google Ads conversion');
+    assert.equal(await trackedCount('click_whatsapp'), whatsappBefore + 1,
+      'one trusted WhatsApp click must record exactly one GA4 click_whatsapp event to the configured destination');
+    assert.equal(await conversionCount(), conversionsBeforeContactClicks,
+      'WhatsApp click incorrectly emitted an Ads conversion');
+    const whatsappHref = await page.locator('a[href*="wa.me"]').first().getAttribute('href');
+    const whatsappMessage = new URL(whatsappHref, BASE_URL).searchParams.get('text') || '';
+    assert.doesNotMatch(whatsappMessage, /\b(?:gclid|gbraid|wbraid)\b/i,
+      'WhatsApp message leaked advertising click identifiers');
     await page.locator('a[href*="wa.me"]').first().dispatchEvent('click');
-    assert.equal(await conversionCount(), conversionsBeforeContactClicks + 2,
+    assert.equal(await trackedCount('click_whatsapp'), whatsappBefore + 1,
+      'synthetic WhatsApp click incorrectly emitted a GA4 contact event');
+    assert.equal(await conversionCount(), conversionsBeforeContactClicks,
       'synthetic WhatsApp click incorrectly emitted an Ads conversion');
 
     await page.reload({ waitUntil: 'domcontentloaded' });
