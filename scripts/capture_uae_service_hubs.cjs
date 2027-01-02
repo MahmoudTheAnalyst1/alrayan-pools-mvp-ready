@@ -16,7 +16,6 @@ const publishedTargets = [
 ];
 const out = path.join(process.cwd(), 'visual-review');
 fs.mkdirSync(out, { recursive: true });
-const conversionLabel = 'AW-18651048834/MXikCImJ7NQdEILXwb1F';
 
 async function preparePage(browser, url, marketing) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
@@ -48,23 +47,28 @@ async function verifyOneClick(page, selector, ga4Event, label) {
     ga4: window.__gtagCalls.filter(a => a[0] === 'event' && a[1] === eventName).length
   }), ga4Event);
   await link.click({ noWaitAfter: true });
-  await page.waitForFunction(({ eventName, prior }) => {
-    const calls = window.__gtagCalls || [];
-    return calls.filter(a => a[0] === 'event' && a[1] === 'conversion').length > prior.conversions &&
-      calls.filter(a => a[0] === 'event' && a[1] === eventName).length > prior.ga4;
-  }, { eventName: ga4Event, prior: before }, { timeout: 5000 });
+  await page.waitForFunction(({ eventName, prior }) =>
+    (window.__gtagCalls || []).filter(a => a[0] === 'event' && a[1] === eventName).length > prior.ga4,
+  { eventName: ga4Event, prior: before }, { timeout: 5000 });
   const after = await page.evaluate(eventName => ({
     conversions: window.__gtagCalls.filter(a => a[0] === 'event' && a[1] === 'conversion'),
     ga4: window.__gtagCalls.filter(a => a[0] === 'event' && a[1] === eventName)
   }), ga4Event);
-  if (after.conversions.length - before.conversions !== 1) {
-    throw new Error(label + ': expected exactly one Ads conversion per click; delta=' + (after.conversions.length - before.conversions));
+  if (after.conversions.length !== before.conversions) {
+    throw new Error(label + ': contact click incorrectly emitted an Ads conversion; delta=' + (after.conversions.length - before.conversions));
   }
   if (after.ga4.length - before.ga4 !== 1) {
     throw new Error(label + ': expected exactly one GA4 ' + ga4Event + ' event; delta=' + (after.ga4.length - before.ga4));
   }
-  if (after.conversions[after.conversions.length - 1][2]?.send_to !== conversionLabel) {
-    throw new Error(label + ': wrong Ads conversion destination');
+  const expectedGa4 = await page.evaluate(() => window.AL_RAYAN_CONFIG?.ga4MeasurementId);
+  if (!/^G-[A-Z0-9]+$/.test(expectedGa4) || after.ga4[after.ga4.length - 1][2]?.send_to !== expectedGa4) {
+    throw new Error(label + ': GA4 click event has an incorrect destination');
+  }
+  if (ga4Event === 'click_whatsapp') {
+    const message = await link.evaluate(a => new URL(a.href).searchParams.get('text') || '');
+    if (/\b(?:gclid|gbraid|wbraid)\b/i.test(message)) {
+      throw new Error(label + ': advertising click ID leaked into the WhatsApp message');
+    }
   }
 }
 
@@ -162,7 +166,7 @@ async function verifyConsentDenied(browser, url, label) {
       await verifyOneClick(page, 'a[data-wa-link]', 'click_whatsapp', name + ' WhatsApp');
       await page.close();
       await verifyConsentDenied(browser, base + route, name);
-      console.log(name + ': local call/WhatsApp GA4 + Ads and denied-consent checks PASS');
+      console.log(name + ': local GA4 clicks, zero Ads click conversions and denied-consent checks PASS');
     } catch (e) { failures.push(name + ': ' + e.message); }
   }
 
@@ -172,5 +176,5 @@ async function verifyConsentDenied(browser, url, label) {
     failures.forEach(f => console.error('FAIL ' + f));
     process.exit(1);
   }
-  console.log('PASS: five new pages + two published pages; exactly one matching GA4 event and one Ads conversion per trusted click; zero Ads conversions when marketing consent is denied.');
+  console.log('PASS: five new pages + two published pages; exactly one GA4 event per trusted click with correct destination and zero Ads click conversions.');
 })().catch(e => { console.error(e); process.exit(1); });

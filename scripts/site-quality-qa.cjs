@@ -3,6 +3,16 @@ const axe = require('axe-core');
 const { normalizeInternalUrlForAliasCheck } = require('./url-alias-utils.cjs');
 
 const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:4173';
+// gtag queues Arguments objects; older instrumentation may queue {event: ...} objects.
+// Normalize both formats so the QA checks real GA4 events without weakening counts.
+async function quoteEvents(page, names) {
+  return page.evaluate((eventNames) => (window.dataLayer || []).flatMap((entry) => {
+    if (entry && typeof entry === 'object' && eventNames.includes(entry.event)) return [entry];
+    const args = Array.from(entry || []);
+    return args[0] === 'event' && eventNames.includes(args[1])
+      ? [{ event: args[1], ...(args[2] || {}) }] : [];
+  }), names);
+}
 const services = [
   ['equipment-installation', 'تركيب معدات المسابح'],
   ['equipment-supply', 'توريد معدات المسابح'],
@@ -75,20 +85,27 @@ const emirates = [
     const phoneClickEvents = await contactPage.evaluate(() => window.__qaGtagEvents.slice());
     const phoneConversions = phoneClickEvents.filter((args) => args[0] === 'event' && args[1] === 'conversion');
     const phoneAnalytics = phoneClickEvents.filter((args) => args[0] === 'event' && args[1] === 'click_call');
-    if (phoneConversions.length !== 1 || phoneAnalytics.length !== 1) {
-      throw new Error('Telephone click must emit exactly one Ads conversion and one click_call event; got conversions=' + phoneConversions.length + ', click_call=' + phoneAnalytics.length);
+    if (phoneConversions.length !== 0 || phoneAnalytics.length !== 1) {
+      throw new Error('Telephone click must emit no Ads conversion and exactly one click_call event; got conversions=' + phoneConversions.length + ', click_call=' + phoneAnalytics.length);
     }
-    if (phoneConversions[0][2]?.send_to !== 'AW-18651048834/MXikCImJ7NQdEILXwb1F') {
-      throw new Error('Telephone click emitted an unexpected Google Ads conversion destination');
+    if (phoneAnalytics[0][2]?.send_to !== 'G-W6K9DE9Q6P') {
+      throw new Error('Telephone click was not routed exclusively to the configured GA4 measurement ID');
     }
     await contactPage.locator('a[data-wa-link]').first().click();
     const contactClickEvents = await contactPage.evaluate(() => window.__qaGtagEvents.slice());
     const allContactConversions = contactClickEvents.filter((args) => args[0] === 'event' && args[1] === 'conversion');
     const whatsappAnalytics = contactClickEvents.filter((args) => args[0] === 'event' && args[1] === 'click_whatsapp');
-    if (allContactConversions.length !== 2 || whatsappAnalytics.length !== 1) {
-      throw new Error('WhatsApp click must add exactly one Ads conversion and one click_whatsapp event; total conversions=' + allContactConversions.length + ', click_whatsapp=' + whatsappAnalytics.length);
+    if (allContactConversions.length !== 0 || whatsappAnalytics.length !== 1) {
+      throw new Error('WhatsApp click must emit no Ads conversion and exactly one click_whatsapp event; total conversions=' + allContactConversions.length + ', click_whatsapp=' + whatsappAnalytics.length);
     }
-    console.log('PASS Playwright trusted telephone and WhatsApp clicks: one Google Ads conversion per distinct click, correct GA4 event names and destination; external actions blocked');
+    if (whatsappAnalytics[0][2]?.send_to !== 'G-W6K9DE9Q6P') {
+      throw new Error('WhatsApp click was not routed exclusively to the configured GA4 measurement ID');
+    }
+    const whatsappText = await contactPage.locator('a[data-wa-link]').first().evaluate(a => new URL(a.href).searchParams.get('text') || '');
+    if (/\b(?:gclid|gbraid|wbraid)\b/i.test(whatsappText)) {
+      throw new Error('Advertising click identifiers leaked into the WhatsApp contact message');
+    }
+    console.log('PASS trusted telephone/WhatsApp clicks: exactly one GA4 event per click, correct GA4 destination, zero Ads conversions and no click-ID leak; external actions blocked');
     await contactPage.close();
 
 
@@ -263,10 +280,13 @@ const emirates = [
       if (!englishMessage.includes(phrase)) throw new Error('English WhatsApp message is missing: ' + phrase);
     }
     if (englishMessage.includes('الاسم:') || englishMessage.includes('الإمارة:')) throw new Error('English WhatsApp message contains Arabic field labels');
-    const englishQuoteEvents = await page.evaluate(() => (window.dataLayer || []).filter((item) => item && typeof item === 'object' && ['quote_form_start','quote_form_validation_error','quote_request_submit_attempt','quote_whatsapp_handoff_attempt','quote_request_confirmed'].includes(item.event)));
+    const englishQuoteEvents = await quoteEvents(page, ['quote_form_start','quote_form_validation_error','quote_request_submit_attempt','quote_whatsapp_handoff_attempt','quote_request_confirmed']);
     const countEvent = (name) => englishQuoteEvents.filter((item) => item.event === name).length;
     if (countEvent('quote_form_validation_error') !== 1 || countEvent('quote_request_submit_attempt') !== 1 || countEvent('quote_whatsapp_handoff_attempt') !== 1 || countEvent('quote_request_confirmed') !== 0) {
       throw new Error('English quote event separation or duplicate protection failed: ' + JSON.stringify(englishQuoteEvents));
+    }
+    if (englishQuoteEvents.some((item) => item.send_to !== 'G-W6K9DE9Q6P')) {
+      throw new Error('English quote event sent to a destination other than the configured GA4 property');
     }
     const analyticsPayload = JSON.stringify(englishQuoteEvents);
     for (const privateValue of ['QA English', '+971500000000', 'QA Community', 'Automated test only']) {
@@ -330,16 +350,19 @@ const emirates = [
     if (!backendFailureState.fieldsEnabled || !backendFailureState.submitEnabled) throw new Error('Backend rejection did not restore the form for retry');
     await page.locator('form.quote-form').evaluate((form) => form.requestSubmit());
     await page.waitForFunction(() => (document.querySelector('.form-status')?.textContent || '').includes('QA-LEAD-REF-0001'));
+    const backendEvents = await quoteEvents(page, ['quote_request_submit_attempt','quote_request_confirmed','quote_whatsapp_handoff_attempt']);
     const backendOutcome = await page.evaluate(() => {
-      const events = (window.dataLayer || []).filter((item) => item && typeof item === 'object' && ['quote_request_submit_attempt','quote_request_confirmed','quote_whatsapp_handoff_attempt'].includes(item.event));
       return {
-        events,
         fieldsEnabled: [...document.querySelectorAll('.quote-form input, .quote-form select, .quote-form textarea')].every((field) => !field.disabled),
         submitEnabled: [...document.querySelectorAll('.quote-form button[type="submit"], .quote-form input[type="submit"]')].every((button) => !button.disabled),
         status: document.querySelector('.form-status')?.textContent || '',
         whatsappCalls: window.__backendWhatsAppCalls.length
       };
     });
+    backendOutcome.events = backendEvents;
+    if (backendEvents.some((item) => item.send_to !== 'G-W6K9DE9Q6P')) {
+      throw new Error('Backend quote event sent to a destination other than the configured GA4 property');
+    }
     if (backendAttemptCount !== 2 || !backendCalls[0].key || backendCalls[0].key !== backendCalls[1].key) throw new Error('Backend retry did not reuse the same idempotency key');
     if (backendCalls[1].payload.name !== 'QA Backend Person' || backendCalls[1].payload.phone !== '+971500000001') throw new Error('Backend did not receive the expected test-only quote payload');
     if (backendOutcome.events.filter((item) => item.event === 'quote_request_submit_attempt').length !== 2
